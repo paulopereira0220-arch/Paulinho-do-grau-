@@ -1,13 +1,14 @@
 import { HUD_ABILITIES, type HudAbility, type Wait } from '../player/waits';
 import type { EventBus } from '../services/EventBus';
 import { el } from './dom';
+import { coinPicture, countUp } from './hero/coin';
 import bossBlood from './images/boss-blood.webp?inline';
 import bossFrame from './images/boss-frame.webp?inline';
 import frame from './images/hud-frame.webp';
 import fervorLiquid from './images/orb-fervor.webp?inline';
 import healthLiquid from './images/orb-health.webp?inline';
 
-const ICONS: Record<HudAbility, string> = {
+export const ICONS: Record<HudAbility, string> = {
   heal: '<path fill="#d9b979" d="M12.500 3h7v3.500h-7z"/><path fill="#cfc7bb" d="M13.500 6.500h5v6c5 1.500 8 5 8 9 0 5-4.500 8-10.500 8s-10.500-3-10.500-8c0-4 3-7.500 8-9z"/><path fill="#c4161c" d="M7.500 19.500c3-1.500 5.500 1 8.500.500s5.500-2 8.500-.500c.500 5-3 8-8.500 8s-9-3-8.500-8z"/>',
   attack:
     '<path fill="#cfc7bb" d="M27.500 3.500 26 11 14 23l-4-4L22 7z"/><path fill="#8b8494" d="M27.500 3.500 26 11 14 23l-2-2z"/><path fill="#d9b979" d="m7 17 8.500 8.500-2 1.500-3-2-3.500 4-3.500-3.500 4-3.500-2-3z"/>',
@@ -36,7 +37,9 @@ export class Hud {
   private readonly ashes = el('span', 'hud-ashes', '0');
   private readonly slots = new Map<HudAbility, Slot>();
   private readonly panel = el('div', 'hud-panel');
-  readonly element = el('div', 'hud', this.panel, this.boss);
+  private readonly coins = el('b', '', '0');
+  private readonly coinPill = el('div', 'hud-coins', coinPicture(), this.coins);
+  readonly element = el('div', 'hud', this.panel, this.boss, this.coinPill);
 
   constructor(bus: EventBus) {
     this.boss.style.setProperty('--boss-frame', `url(${bossFrame})`);
@@ -73,6 +76,12 @@ export class Hud {
     bus.on('ashes:changed', ({ amount, gained }) => {
       this.ashes.textContent = `${amount}`;
       if (gained > 0) this.restart(this.ashes, 'is-gaining');
+    });
+    bus.on('coins:changed', ({ amount, gained }) => {
+      countUp(this.coins, amount, gained === 0);
+      if (gained <= 0) return;
+      this.coinPill.dataset.gained = `+${gained.toLocaleString('pt-BR')}`;
+      this.restart(this.coinPill, 'is-gaining');
     });
     bus.on('player:spiked', () => this.restart(this.panel, 'is-hurt'));
     bus.on('player:denied', () => this.restart(this.slots.get('dimensional')!.element, 'is-denied'));

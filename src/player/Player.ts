@@ -1,10 +1,12 @@
 import type { Combatant, CombatSystem, Hit, HitOutcome } from '../core/combat/CombatSystem';
 import { bodyRect, type Rect } from '../core/geometry';
 import { StateMachine } from '../core/state-machine/StateMachine';
-import type { CombatConfig, PlayerConfig } from '../data';
+import { swordsConfig, type CombatConfig, type PlayerConfig, type SwordConfig } from '../data';
 import type { InputManager } from '../input/InputManager';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
+import { Specials, type Strike } from '../weapons/Specials';
+import { SwordPowers } from '../weapons/SwordPowers';
 import { PlayerCombat, type Grab, type PlayerAction } from './PlayerCombat';
 import { PlayerMotor, type PhysicsBody } from './PlayerMotor';
 import { AirAttackState } from './states/AirAttackState';
@@ -34,6 +36,10 @@ export interface PlayerParts {
   abilities: AbilitySource;
   vitals: Vitals;
   system: CombatSystem;
+  /** Espada na mão. Sem isto, é a inicial. */
+  sword?: () => SwordConfig;
+  solidAt?: (x: number, y: number) => boolean;
+  random?: () => number;
 }
 
 /** Lógica do jogador. O desenho fica em PlayerView. */
@@ -44,12 +50,28 @@ export class Player implements Combatant {
   readonly isExecutable = false;
   private readonly motor: PlayerMotor;
   private readonly combat: PlayerCombat;
+  private readonly powers: SwordPowers;
+  private readonly specials: Specials;
   private readonly machine: StateMachine<PlayerContext, PlayerStateName>;
 
   constructor(private readonly parts: PlayerParts) {
     const { config, combatConfig, body, input, bus, abilities, vitals, system } = parts;
     this.motor = new PlayerMotor(config, body);
-    this.combat = new PlayerCombat(combatConfig, vitals, system, this, this.motor, config.body, bus);
+    const { sword = () => swordsConfig[0]!, solidAt = (_x, y) => y >= 0, random = Math.random } = parts;
+    this.powers = new SwordPowers(sword, this, system, vitals, bus, random);
+    this.specials = new Specials(system, bus, solidAt, random);
+    this.combat = new PlayerCombat(
+      combatConfig,
+      vitals,
+      system,
+      this,
+      this.motor,
+      config.body,
+      bus,
+      sword,
+      this.powers,
+      this.specials,
+    );
     system.add(this);
     this.machine = new StateMachine<PlayerContext, PlayerStateName>(
       {
@@ -123,6 +145,15 @@ export class Player implements Combatant {
     };
   }
 
+  get sword(): SwordConfig {
+    return this.combat.sword();
+  }
+
+  /** Pedaços do golpe especial que ainda estão na sala. */
+  get strikes(): readonly Strike[] {
+    return this.specials.strikes;
+  }
+
   get facing(): 1 | -1 {
     return this.motor.facing;
   }
@@ -145,6 +176,12 @@ export class Player implements Combatant {
     this.combat.sense(dt);
     this.machine.update(dt);
     this.motor.apply(dt);
+    if (this.state !== 'dead') this.powers.fixedUpdate(dt);
+    this.specials.fixedUpdate(dt, this, (target, amount) => this.powers.touch(target, amount));
+  }
+
+  destroy(): void {
+    this.powers.destroy();
   }
 
   takeHit({ amount, direction }: Hit): HitOutcome {
@@ -156,7 +193,7 @@ export class Player implements Combatant {
       this.machine.change('idle');
       return 'parried';
     }
-    this.parts.vitals.damage(amount);
+    this.parts.vitals.damage(Math.max(1, Math.round(amount * this.powers.damageTaken)));
     this.combat.protect(player.hurtInvulnerability);
     this.motor.push(direction * player.hurtPush.x, player.hurtPush.y);
     this.machine.change(this.parts.vitals.health.isEmpty ? 'dead' : 'hurt');

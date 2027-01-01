@@ -1,13 +1,16 @@
 import type Phaser from 'phaser';
 import { HitFlash } from '../core/components/HitFlash';
-import { combatConfig, effectsConfig, playerViewConfig } from '../data';
+import { combatConfig, effectsConfig, playerViewConfig, type SwordConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
+import { STARTING_SWORD } from '../services/GameState';
+import { createBareHero } from '../weapons/swordArt';
 import { smooth } from '../world/cameraMath';
 import { TEXTURES } from '../world/placeholderTextures';
 import { GrabArm, grabFrame } from './GrabArm';
 import type { Player } from './Player';
 import type { PlayerAction } from './PlayerCombat';
-import { HERO_ACTIONS, HERO_ANIMATIONS, HERO_FRAME } from './sprites/heroArt';
+import { HeldSword } from './HeldSword';
+import { HERO_ACTIONS, HERO_ANIMATIONS, HERO_FRAME, SPECIAL_POSES } from './sprites/heroArt';
 import type { PlayerStateName } from './states/types';
 
 const TRAIL_TINT = 0x8a4cff;
@@ -22,8 +25,8 @@ interface Shown {
 }
 
 /** Cada fase do golpe tem os seus quadros. A preparação chega rápido à pose e segura nela. */
-function actionFrame({ name, phase, progress }: PlayerAction): Shown {
-  const art = HERO_ACTIONS[name];
+function actionFrame({ name, pose, phase, progress }: PlayerAction): Shown {
+  const art = pose ? SPECIAL_POSES[pose] : HERO_ACTIONS[name];
   const frames = art[phase];
   const pace = phase === 'windup' ? Math.sqrt(progress) : progress;
   return { frame: frames[Math.min(frames.length - 1, Math.floor(pace * frames.length))]!, shift: art.shift ?? 0 };
@@ -33,6 +36,7 @@ function actionFrame({ name, phase, progress }: PlayerAction): Shown {
 export class PlayerView {
   private readonly image: Phaser.GameObjects.Image;
   private readonly arm: GrabArm;
+  private readonly sword: HeldSword;
   private readonly unsubscribe: (() => void)[];
   /** Sombras roxas do dash, sempre as mesmas, reaproveitadas. */
   private readonly trail: { image: Phaser.GameObjects.Image; life: number }[];
@@ -48,7 +52,7 @@ export class PlayerView {
   private time = 0;
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     private readonly player: Player,
     bus: EventBus,
   ) {
@@ -62,7 +66,10 @@ export class PlayerView {
     }));
     this.image = create().setDepth(10);
     this.arm = new GrabArm(scene);
+    this.sword = new HeldSword(scene, player.sword);
+    this.equip(player.sword);
     this.unsubscribe = [
+      bus.on('sword:equipped', () => this.equip(player.sword)),
       bus.on('player:jumped', () => (this.stretch = playerViewConfig.jumpStretch)),
       bus.on('player:landed', () => {
         this.stretch = playerViewConfig.landSquash;
@@ -76,8 +83,19 @@ export class PlayerView {
     ];
   }
 
+  /** Troca a espada: o Paulinho perde a do desenho e segura a nova. */
+  private equip(sword: SwordConfig): void {
+    const own = sword.id === STARTING_SWORD;
+    const texture = own ? TEXTURES.player : createBareHero(this.scene.textures, sword);
+    const tint = own ? TRAIL_TINT : parseInt(sword.colors.main.slice(1), 16);
+    this.image.setTexture(texture, this.image.frame.name);
+    for (const { image } of this.trail) image.setTexture(texture, '0').setTintFill(tint);
+    this.sword.equip(sword);
+  }
+
   hide(): void {
     this.image.setVisible(false);
+    this.sword.hide();
     this.arm.hide();
   }
 
@@ -87,15 +105,18 @@ export class PlayerView {
     this.flash.update(dt);
     this.stretch = smooth(this.stretch, 1, playerViewConfig.squashTime, dt);
     const { frame, shift } = this.pickFrame();
+    const alpha = this.blink > 0 && Math.floor(this.blink * 16) % 2 ? 0.35 : 1;
+    const place = { x: Math.round(x) + shift * facing, y: Math.round(y), facing, stretch: this.stretch };
     this.image
       .setFrame(`${frame}`)
-      .setPosition(Math.round(x) + shift * facing, Math.round(y))
+      .setPosition(place.x, place.y)
       .setScale(facing / this.stretch, this.stretch)
       // Depois de levar dano ele pisca: está invencível por um instante.
-      .setAlpha(this.blink > 0 && Math.floor(this.blink * 16) % 2 ? 0.35 : 1);
+      .setAlpha(alpha);
     this.blink = Math.max(0, this.blink - dt);
     if (this.flash.isOn) this.image.setTintFill(0xffffff);
     else this.image.clearTint();
+    this.sword.render({ ...place, frame, alpha, flash: this.flash.isOn }, dt);
     this.arm.render(this.player.grab, x, y, facing);
     this.updateTrail(dt);
   }
@@ -104,6 +125,7 @@ export class PlayerView {
     for (const cancel of this.unsubscribe) cancel();
     for (const { image } of this.trail) image.destroy();
     this.arm.destroy();
+    this.sword.destroy();
     this.image.destroy();
   }
 

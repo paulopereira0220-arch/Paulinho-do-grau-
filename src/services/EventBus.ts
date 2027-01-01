@@ -1,6 +1,8 @@
+import type { AfflictionKind } from '../core/combat/Afflictions';
 import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
 
+import type { SwordId } from '../data';
 import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { Waits } from '../player/waits';
 
@@ -44,6 +46,20 @@ export interface GameEvents {
   'player:spiked': Place;
   /** Total de cinzas. `gained` é quanto acabou de entrar. */
   'ashes:changed': { amount: number; gained: number };
+  /** Total de moedas. `gained` é quanto entrou (ou saiu, se negativo). */
+  'coins:changed': { amount: number; gained: number };
+  'sword:bought': { id: SwordId };
+  'sword:equipped': { id: SwordId };
+  /** Faltam moedas. */
+  'shop:refused': undefined;
+  /** Poderes das espadas: o morto explodiu; o Paulinho recuperou vida. */
+  'sword:blast': Place;
+  'sword:mended': Place;
+  /** Golpe especial de uma espada da loja: saiu, um pedaço nasceu, um pedaço acertou a hora, um pedaço acabou. */
+  'special:cast': Place & { id: SwordId; facing: 1 | -1 };
+  'special:born': Place & { id: SwordId; index: number };
+  'special:beat': Place & { id: SwordId; beat: number; facing: 1 | -1 };
+  'special:spent': Place & { id: SwordId };
   'altar:used': undefined;
   'lever:pulled': undefined;
   /** Tocou em um mundo fechado. */
@@ -74,7 +90,7 @@ export interface GameEvents {
   'hint:show': { text: string | null };
   /** Hora de gravar o progresso. */
   'save:request': undefined;
-  'dimensional:charge': Place & { facing: 1 | -1; range: number; seconds: number };
+  'dimensional:charge': Place & { id: SwordId; facing: 1 | -1; range: number; seconds: number };
   'dimensional:end': undefined;
   'combat:hit': Place & {
     amount: number;
@@ -86,12 +102,14 @@ export interface GameEvents {
     bleeds: boolean;
     hitStop: number;
   };
+  /** Dano aos poucos, de fogo ou veneno. */
+  'combat:ache': Place & { amount: number; kind: AfflictionKind };
   'combat:parried': Place;
   /** O golpe parou em um escudo. */
   'combat:blocked': Place;
   'combat:posture-broken': Place;
   /** `gore` é o tamanho do estrago: 0 = não sangra, 1 = pequeno, 2 = enorme. */
-  'enemy:died': Place & { direction: 1 | -1; gore: number; ashes: number };
+  'enemy:died': Place & { direction: 1 | -1; gore: number; ashes: number; coins: number };
   /** Jato de sangue avulso, das mortes em pedaços. */
   'gore:spray': Place & { direction: 1 | -1; count: number; power: number };
   /** Agarrão: a espada corta as pernas, e depois cada pancada da cara no chão. */

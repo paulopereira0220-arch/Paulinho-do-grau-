@@ -28,6 +28,7 @@ import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyA
 import { victimParts, VICTIMS } from '../enemies/sprites/victimParts';
 import { demonParts } from '../enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
+import { createSwordTextures } from '../weapons/swordArt';
 import type { BodyPart } from '../effects/bodyPart';
 import { heroArm, heroParts } from '../player/heroParts';
 import { paintGloom, paintGlow, paintGroundShadow, paintOverhang } from './shadowArt';
@@ -207,6 +208,7 @@ const digitFrames = () =>
   Array.from({ length: 10 }, (_, digit) => ({ name: `${digit}`, draw: () => drawDigit(digit) }));
 
 export function createPlaceholderTextures(textures: Phaser.Textures.TextureManager): void {
+  createSwordTextures(textures);
   addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
   addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
   addPixels(textures, tilesTexture('frost'), () => paintTiles(FROST_STONE));

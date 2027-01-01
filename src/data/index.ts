@@ -14,6 +14,7 @@ import playerJson from './player.json';
 import playerViewJson from './playerView.json';
 import { bool, list, nullable, num, obj, oneOf, str, type Parsed } from './schema';
 import sceneryJson from './scenery.json';
+import swordsJson from './swords.json';
 import titleJson from './title.json';
 import touchJson from './touch.json';
 import worldsJson from './worlds.json';
@@ -86,6 +87,29 @@ const effectsSchema = obj({
   }),
 });
 
+/** Distância média, em pixels, entre dois enfeites iguais. 0 = não existe neste ambiente. */
+const spacing = num(0);
+const ambience = obj({
+  torch: spacing,
+  torchBlue: spacing,
+  lantern: spacing,
+  candles: spacing,
+  chandelier: spacing,
+  chain: spacing,
+  cage: spacing,
+  hanged: spacing,
+  banner: spacing,
+  bannerBlue: spacing,
+  spider: spacing,
+  bat: spacing,
+  rat: spacing,
+  ghost: spacing,
+  deadHand: spacing,
+  eyes: spacing,
+  drip: spacing,
+  bubble: spacing,
+});
+
 const scenerySchema = obj({
   /** Força do vento de 0 a 1, segundos entre rajadas e velocidade com que a rajada cruza a tela. */
   wind: obj({ calm: num(0, 1), gust: num(0, 1), gustEvery: num(1), travel: num(1) }),
@@ -94,6 +118,9 @@ const scenerySchema = obj({
   wisps: num(0, 12),
   crows: obj({ perRoom: num(0, 8), scareDistance: num(1), flock: num(0, 12), flockEvery: num(1) }),
   bellEvery: num(1),
+  ambience: obj({ graveyard: ambience, crypt: ambience, frost: ambience, blood: ambience }),
+  /** Relâmpagos do cemitério: segundos entre eles e força do clarão. */
+  storm: obj({ every: num(3), flash: num(0, 0.4) }),
   /** Breu que cerca o Paulinho: tamanho da luz e força da escuridão. */
   gloom: obj({ scale: num(4, 16), strength: num(0, 1) }),
 });
@@ -204,8 +231,9 @@ const enemyBase = {
   dyingTime: num(0),
   /** Tamanho do estrago ao morrer. */
   gore: num(0, 3),
-  /** Cinzas que deixa ao morrer. */
+  /** Cinzas e moedas que deixa ao morrer. */
   ashes: num(0),
+  coins: num(0),
   /** Recuo ao levar um golpe. */
   push: num(0),
   gravity: num(1),
@@ -381,6 +409,121 @@ const worldsSchema = list(
   }),
 );
 
+export const SWORD_IDS = [
+  'shadow',
+  'candle',
+  'wood',
+  'crystal',
+  'corn',
+  'shell',
+  'spider',
+  'water',
+  'floral',
+  'witch',
+  'ember',
+  'flesh',
+  'horn',
+  'elemental',
+] as const;
+export type SwordId = (typeof SWORD_IDS)[number];
+
+const swordsSchema = list(
+  obj({
+    id: oneOf(SWORD_IDS),
+    name: str(),
+    text: str(),
+    /** Em moedas. 0 = já vem com o Paulinho. */
+    price: num(0),
+    /** Cores do rastro e das faíscas. */
+    colors: obj({ dark: str(), main: str(), light: str() }),
+    /** O que solta da lâmina o tempo todo. */
+    aura: oneOf([
+      'energy',
+      'fire',
+      'leaf',
+      'sparkle',
+      'kernel',
+      'bubble',
+      'web',
+      'drop',
+      'petal',
+      'magic',
+      'smoke',
+      'blood',
+      'dust',
+      'duality',
+    ]),
+    /** Multiplicam os golpes de `sword`, em combat.json. */
+    damage: num(0.1, 5),
+    posture: num(0.1, 5),
+    /** Pixels a mais de alcance. */
+    reach: num(0, 40),
+    /** Duração dos golpes: menor que 1 = mais rápida. */
+    pace: num(0.5, 2),
+    /** O que `amount` e `time` querem dizer depende do poder (ver weapons/SwordPowers.ts). */
+    power: obj({
+      kind: oneOf([
+        'none',
+        'burn',
+        'regen',
+        'crit',
+        'feast',
+        'armor',
+        'poison',
+        'chill',
+        'bloom',
+        'hex',
+        'blast',
+        'leech',
+        'ram',
+        'duality',
+      ]),
+      name: str(),
+      text: str(),
+      amount: num(0),
+      time: num(0),
+    }),
+    /** O custo em fervor é o mesmo para todas: `dimensional.cost`, em combat.json. */
+    special: obj({
+      name: str(),
+      text: str(),
+      /** Como os pedaços do golpe se espalham (ver weapons/Specials.ts). */
+      pattern: oneOf([
+        'rift',
+        'homing',
+        'spread',
+        'row',
+        'bounce',
+        'bite',
+        'legs',
+        'runner',
+        'storm',
+        'meteors',
+        'reach',
+        'nova',
+      ]),
+      pose: oneOf(['rift', 'slam', 'raise', 'thrust', 'sweep', 'stand']),
+      windup: num(0),
+      recovery: num(0),
+      /** Dano e postura de cada acerto. */
+      damage: num(0),
+      posture: num(0),
+      /** Quantos pedaços, distância entre eles e segundos entre um e outro. */
+      count: num(1, 12),
+      spacing: num(0),
+      every: num(0),
+      life: num(0.05),
+      width: num(1),
+      height: num(1),
+      speed: num(0),
+      /** Momentos em que cada pedaço acerta, contados desde que ele nasce. */
+      beats: list(num(0)),
+      /** Segundos que o inimigo comum fica preso. */
+      stun: num(0),
+    }),
+  }),
+);
+
 const audioSchema = obj({
   masterVolume: num(0, 1),
   sounds: list(
@@ -409,12 +552,14 @@ export type EnemyConfig = Parsed<typeof enemyBaseSchema>;
 export type TouchConfig = Parsed<typeof touchSchema>;
 export type AudioConfig = Parsed<typeof audioSchema>;
 
+export type SwordConfig = Parsed<typeof swordsSchema>[number];
 export type WorldConfig = Parsed<typeof worldsSchema>[number];
 
 export const playerConfig = playerSchema(playerJson, 'player');
 export const playerViewConfig = playerViewSchema(playerViewJson, 'playerView');
 export const effectsConfig = effectsSchema(effectsJson, 'effects');
 export const sceneryConfig = scenerySchema(sceneryJson, 'scenery');
+export const swordsConfig = swordsSchema(swordsJson, 'swords');
 export const combatConfig = combatSchema(combatJson, 'combat');
 export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');
 export const impConfig = impSchema(impJson, 'enemies/imp');

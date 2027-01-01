@@ -1,12 +1,18 @@
+import type { SwordId } from '../data';
 import type { Services } from '../services';
 import { DebugPanel } from './DebugPanel';
 import { el } from './dom';
+import { HeroScreen, type HeroTab } from './hero/HeroScreen';
 import { Hud } from './Hud';
 import { MapScreen } from './MapScreen';
 import { PauseScreen } from './PauseScreen';
+import { swordById } from '../weapons/swords';
 import { TitleScreen, type TitleCallbacks } from './TitleScreen';
 
 const TOAST_MS = 2200;
+/** Duas espadas cruzadas. */
+const BAG =
+  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 2h4l8.500 9.500-2 2L4 5.500zM21 2h-4l-4 4.500 2 2L20 5.500zM10.500 11.500l2 2L9 17l1.500 1.500-1.500 1.500-2-2-3 3.500L2.500 20 6 17l-2-2 1.500-1.500L7 15zM15.500 13.500l-2 2L15 17l-1.500 1.500 1.500 1.500 2-2 3 3.500 1.500-1.500L18 17l2-2-1.500-1.500L17 15z"/></svg>';
 
 export interface UiCallbacks extends TitleCallbacks {
   onQuit: () => void;
@@ -22,6 +28,10 @@ export class UiRoot {
   private readonly toast = el('p', 'toast');
   private readonly map: MapScreen;
   private readonly mapButton = el('button', 'pause-button map-button', el('i', ''), el('i', ''), el('i', ''));
+  private readonly hero: HeroScreen;
+  private readonly bagButton = el('button', 'pause-button bag-button');
+  /** Nome do golpe especial, que aparece quando ele sai. */
+  private readonly special = el('p', 'special-name');
   private readonly hint = el('p', 'hint');
   private readonly fallen = el('p', 'fallen', 'Paulinho caiu');
   private readonly cinema = el('div', 'cinema', el('p', 'cinema-skip', 'Toque para pular'));
@@ -36,8 +46,18 @@ export class UiRoot {
     debug: boolean,
   ) {
     const { bus, pause } = services;
-    this.title = new TitleScreen(bus, callbacks);
-    this.pauseScreen = new PauseScreen({ onResume: () => pause.set('menu', false), onQuit: callbacks.onQuit });
+    this.hero = new HeroScreen(services, () => this.closeHero());
+    this.title = new TitleScreen(bus, { ...callbacks, onHero: (tab) => this.openHero(tab) });
+    this.pauseScreen = new PauseScreen({
+      onResume: () => pause.set('menu', false),
+      onShop: () => this.openHero('shop'),
+      onProfile: () => this.openHero('profile'),
+      onQuit: callbacks.onQuit,
+    });
+    this.bagButton.type = 'button';
+    this.bagButton.setAttribute('aria-label', 'Perfil e espadas');
+    this.bagButton.innerHTML = BAG;
+    this.bagButton.addEventListener('click', () => this.openHero('profile'));
     this.pauseButton.type = 'button';
     this.pauseButton.setAttribute('aria-label', 'Pausar');
     this.pauseButton.addEventListener('click', () => pause.set('menu', true));
@@ -55,13 +75,16 @@ export class UiRoot {
     parent.append(
       this.hud.element,
       this.mapButton,
+      this.bagButton,
       this.pauseButton,
       this.hint,
+      this.special,
       this.cinema,
       this.fallen,
       this.title.element,
       this.pauseScreen.element,
       this.map.element,
+      this.hero.element,
       this.toast,
       rotate,
     );
@@ -76,6 +99,7 @@ export class UiRoot {
       this.fallen.classList.remove('is-visible');
       this.showToast(name);
     });
+    bus.on('special:cast', ({ id }) => this.showSpecial(id));
     bus.on('notice', ({ text }) => this.showToast(text));
     bus.on('horde:wave', ({ wave, total }) => this.showToast(`Horda ${wave} de ${total}`));
     bus.on('player:fallen', () => this.fallen.classList.add('is-visible'));
@@ -86,7 +110,9 @@ export class UiRoot {
     bus.on('room:unknown', ({ roomId }) => this.showToast(`A sala "${roomId}" não existe`));
     bus.on('input:pressed', ({ action }) => {
       if (pause.has('portrait')) return;
-      if (this.mode === 'title') this.title.handle(action);
+      if (this.hero.isOpen) {
+        if (action === 'pause') this.closeHero();
+      } else if (this.mode === 'title') this.title.handle(action);
       else if (pause.has('map')) {
         if (action === 'map' || action === 'pause') pause.set('map', false);
       } else if (action === 'map' && !pause.has('menu')) pause.set('map', true);
@@ -95,8 +121,32 @@ export class UiRoot {
     });
   }
 
+  private openHero(tab: HeroTab): void {
+    this.hero.open(tab);
+    if (this.mode === 'game') this.services.pause.set('hero', true);
+    else this.title.rest(true);
+    this.refresh();
+  }
+
+  private closeHero(): void {
+    this.hero.close();
+    this.services.pause.set('hero', false);
+    if (this.mode === 'title') this.title.rest(false);
+    this.refresh();
+  }
+
+  private showSpecial(id: SwordId): void {
+    const { special, colors } = swordById(id);
+    this.special.textContent = special.name;
+    this.special.style.setProperty('--tone', colors.main);
+    this.special.classList.remove('is-visible');
+    void this.special.offsetWidth;
+    this.special.classList.add('is-visible');
+  }
+
   show(mode: 'title' | 'game'): void {
     this.mode = mode;
+    this.hero.close();
     this.endCinema();
     if (mode === 'title') this.title.open();
     else this.title.close();
@@ -122,8 +172,8 @@ export class UiRoot {
     this.title.element.hidden = playing;
     this.pauseScreen.element.hidden = !(playing && pause.has('menu'));
     this.hud.element.hidden = !playing;
-    const covered = !playing || pause.has('menu') || pause.has('map');
-    this.pauseButton.hidden = this.mapButton.hidden = covered;
+    const covered = !playing || pause.has('menu') || pause.has('map') || this.hero.isOpen;
+    this.pauseButton.hidden = this.mapButton.hidden = this.bagButton.hidden = covered;
     this.hint.hidden = this.fallen.hidden = covered;
     if (pause.has('map')) this.map.refresh();
     this.map.element.hidden = !(playing && pause.has('map'));

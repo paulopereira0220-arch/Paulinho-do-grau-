@@ -1,4 +1,5 @@
 import type { InputManager } from '../input/InputManager';
+import type { Armory } from '../weapons/Armory';
 import type { AudioManager } from './AudioManager';
 import type { ErrorLog } from './ErrorLog';
 import type { EventBus } from './EventBus';
@@ -14,6 +15,7 @@ export interface Services {
   readonly input: InputManager;
   readonly state: GameState;
   readonly save: SaveManager;
+  readonly armory: Armory;
   readonly vitals: Vitals;
   readonly router: RoomRouter;
   readonly pause: PauseController;

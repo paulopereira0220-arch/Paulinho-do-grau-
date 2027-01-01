@@ -51,6 +51,12 @@ export class Vitals {
     this.announce();
   }
 
+  heal(amount: number): void {
+    if (this.health.isEmpty || this.health.current >= this.health.max) return;
+    this.health.heal(amount);
+    this.announce();
+  }
+
   gainFlask(): void {
     this.flaskCount = Math.min(this.flaskCount + 1, this.config.healing.flasks);
     this.announce();

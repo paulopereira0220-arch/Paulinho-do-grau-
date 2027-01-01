@@ -9,6 +9,7 @@
   "dyingTime": 6.5,
   "gore": 1,
   "ashes": 60,
+  "coins": 2000,
   "push": 18,
   "gravity": 1300,
   "body": { "width": 54, "height": 106 },

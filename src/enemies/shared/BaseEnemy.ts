@@ -1,3 +1,4 @@
+import { Afflictions, type Affliction } from '../../core/combat/Afflictions';
 import { AttackTimeline, type AttackPhase } from '../../core/combat/AttackTimeline';
 import {
   attackArea,
@@ -46,6 +47,8 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   private swing: Swing | null = null;
   private counterOpen = false;
   private stunLeft = 0;
+  /** Fogo, veneno e frio das espadas. */
+  readonly afflictions = new Afflictions();
   /** Onde o Paulinho o segura. */
   private held: { x: number; floor: number } | null = null;
 
@@ -113,9 +116,12 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
 
   fixedUpdate(dt: number): void {
     this.previous = { x: this.x, y: this.y };
-    this.rest = Math.max(0, this.rest - dt);
+    this.ache(dt);
+    // Com frio, o tempo dele passa mais devagar. Preso na mão do Paulinho, não.
+    const { pace } = this.motor;
+    this.rest = Math.max(0, this.rest - dt * pace);
     this.posture.update(dt);
-    this.machine.update(dt);
+    this.machine.update(dt * pace);
     if (this.state !== 'stunned') this.counterOpen = false;
     this.motor.apply(dt);
   }
@@ -137,6 +143,40 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
       this.parts.bus.emit('combat:posture-broken', { x: this.x, y: this.y - this.config.body.height });
     } else if (this.state !== 'broken' && this.state !== 'stunned' && this.flinches) this.force('hurt');
     return 'damaged';
+  }
+
+  get isDefeated(): boolean {
+    return this.health.isEmpty;
+  }
+
+  afflict(affliction: Affliction): void {
+    if (this.health.isEmpty) return;
+    const { kind, amount } = affliction;
+    // Chefes sentem só metade do frio.
+    this.afflictions.add(kind === 'chill' && !this.flinches ? { ...affliction, amount: (1 + amount) / 2 } : affliction);
+  }
+
+  /** Raízes e gelo prendem os inimigos comuns. */
+  root(seconds: number): void {
+    if (this.flinches && !this.health.isEmpty && this.state !== 'broken' && this.state !== 'grabbed')
+      this.stun(seconds);
+  }
+
+  shove(force: number): void {
+    this.motor.velocityX *= force;
+  }
+
+  /** Dano que não interrompe o que ele está fazendo. */
+  private ache(dt: number): void {
+    if (this.health.isEmpty || this.state === 'grabbed') this.afflictions.clear();
+    for (const { kind, damage } of this.afflictions.update(dt)) {
+      if (this.health.isEmpty) break;
+      this.health.damage(damage);
+      const { height } = this.config.body;
+      this.parts.bus.emit('combat:ache', { x: this.x, y: this.y - height * 0.7, amount: damage, kind });
+      if (this.health.isEmpty) this.die();
+    }
+    this.motor.pace = this.afflictions.pace;
   }
 
   onParried(): void {
@@ -281,13 +321,14 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   private die(): void {
     this.force('dying');
     this.onDeath();
-    const { body, gore, ashes } = this.config;
+    const { body, gore, ashes, coins } = this.config;
     this.parts.bus.emit('enemy:died', {
       x: this.x,
       y: this.y - body.height / 2,
       direction: this.lastHitDirection,
       gore,
       ashes,
+      coins,
     });
   }
 }

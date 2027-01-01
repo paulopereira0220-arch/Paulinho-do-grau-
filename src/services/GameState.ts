@@ -1,4 +1,8 @@
+import { type SwordId } from '../data';
 import { STARTING_ABILITIES, type AbilityId } from '../abilities/abilities';
+
+/** A espada do desenho original. */
+export const STARTING_SWORD: SwordId = 'shadow';
 
 /** Cinzas que ficaram onde o Paulinho caiu. */
 export interface DroppedAshes {
@@ -23,6 +27,12 @@ export interface Progress {
   ashes: number;
   dropped: DroppedAshes | null;
   deaths: number;
+  /** Inimigos mortos. */
+  kills: number;
+  coins: number;
+  /** Espadas compradas e a que está na mão. */
+  swords: string[];
+  sword: string;
   /** null = cheio. */
   health: number | null;
   flasks: number | null;
@@ -43,6 +53,11 @@ export class GameState {
 
   reset(): void {
     this.current = this.fresh();
+  }
+
+  /** Salas de teste usam as moedas e as espadas do save, sem mexer nele. */
+  carryArsenal({ coins, swords, sword }: Progress): void {
+    Object.assign(this.current, { coins, sword, swords: [...swords] });
   }
 
   restore(progress: Progress): void {
@@ -77,6 +92,33 @@ export class GameState {
 
   gainAshes(amount: number): void {
     this.current.ashes += amount;
+  }
+
+  countKill(): void {
+    this.current.kills++;
+  }
+
+  /** As moedas não se perdem ao morrer. */
+  gainCoins(amount: number): void {
+    this.current.coins += amount;
+  }
+
+  ownsSword(id: SwordId): boolean {
+    return this.current.swords.includes(id);
+  }
+
+  /** Falso se já tem ou se faltam moedas. */
+  buySword(id: SwordId, price: number): boolean {
+    if (this.ownsSword(id) || this.current.coins < price) return false;
+    this.current.coins -= price;
+    this.current.swords.push(id);
+    return true;
+  }
+
+  equipSword(id: SwordId): boolean {
+    if (!this.ownsSword(id) || this.current.sword === id) return false;
+    this.current.sword = id;
+    return true;
   }
 
   rememberVitals(health: number, flasks: number): void {
@@ -116,6 +158,10 @@ export class GameState {
       ashes: 0,
       dropped: null,
       deaths: 0,
+      kills: 0,
+      coins: 0,
+      swords: [STARTING_SWORD],
+      sword: STARTING_SWORD,
       health: null,
       flasks: null,
     };

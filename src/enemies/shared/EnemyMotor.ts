@@ -8,6 +8,8 @@ const FLOOR_CONTACT_SPEED = 12;
 export class EnemyMotor {
   velocityX = 0;
   velocityY = 0;
+  /** Parte da velocidade que sobra com o frio das espadas. */
+  pace = 1;
   /** Voando, a gravidade não age. */
   flying = false;
 
@@ -39,15 +41,15 @@ export class EnemyMotor {
 
   apply(dt: number): void {
     if (this.flying) {
-      this.body.setVelocity(this.velocityX, this.velocityY);
+      this.body.setVelocity(this.velocityX * this.pace, this.velocityY * this.pace);
       return;
     }
     if (this.onFloor) {
       this.velocityY = 0;
-      this.body.setVelocity(this.velocityX, FLOOR_CONTACT_SPEED);
+      this.body.setVelocity(this.velocityX * this.pace, FLOOR_CONTACT_SPEED);
       return;
     }
     this.velocityY = Math.min(MAX_FALL, this.velocityY + this.gravity * dt);
-    this.body.setVelocity(this.velocityX, this.velocityY);
+    this.body.setVelocity(this.velocityX * this.pace, this.velocityY);
   }
 }

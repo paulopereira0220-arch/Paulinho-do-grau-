@@ -1,14 +1,13 @@
 import { settle, tryDash } from './transitions';
 import type { PlayerState } from './types';
 
-/** Corte Dimensional: forte e sempre crítico, mas lento. Errar custa caro. */
+/** Golpe especial da espada na mão. A inicial tem o Corte Dimensional: forte e sempre crítico, mas lento. */
 export const DimensionalState: PlayerState = {
   name: 'dimensional',
   enter({ input, motor, combat, bus, position }) {
     if (input.moveX !== 0) motor.face(input.moveX);
-    combat.beginDimensional();
-    const { windup, range } = combat.config.dimensional.attack;
-    bus.emit('dimensional:charge', { ...position(), facing: motor.facing, range, seconds: windup });
+    const { id } = combat.sword();
+    bus.emit('dimensional:charge', { ...position(), id, facing: motor.facing, ...combat.beginDimensional() });
   },
   update(context, dt) {
     const { motor, combat } = context;

@@ -1,5 +1,6 @@
 import type { AttackConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
+import type { Affliction } from './Afflictions';
 import { contactPoint, overlaps, type Rect } from '../geometry';
 
 export type Team = 'player' | 'enemy';
@@ -32,8 +33,14 @@ export interface Combatant {
   readonly isCounterOpen: boolean;
   /** Postura quebrada: pode ser executado. */
   readonly isExecutable: boolean;
+  /** Já morreu e só está caindo. */
+  readonly isDefeated?: boolean;
   takeHit(hit: Hit): HitOutcome;
   onParried(): void;
+  /** Poderes das espadas: só quem sente precisa ter. Queimar, prender no lugar e empurrar mais longe. */
+  afflict?(affliction: Affliction): void;
+  root?(seconds: number): void;
+  shove?(force: number): void;
 }
 
 /** Inimigo que o Paulinho consegue agarrar. Chefes, bonecos e projéteis não têm isto. */
@@ -63,6 +70,8 @@ export interface Swing {
   critical: boolean;
   direction: 1 | -1;
   struck: Set<Combatant>;
+  /** Chamado para cada um que o golpe machucou. */
+  onDamaged?(target: Combatant, amount: number): void;
 }
 
 /** Junta todos que lutam na sala e decide o resultado de cada golpe. */
@@ -80,6 +89,11 @@ export class CombatSystem {
 
   remove(fighter: Combatant): void {
     this.fighters.delete(fighter);
+  }
+
+  /** Todos os que lutam contra este time e ainda estão de pé. */
+  rivalsOf(team: Team): Combatant[] {
+    return [...this.fighters].filter((fighter) => fighter.team !== team && !fighter.isDefeated);
   }
 
   /** Aplica o golpe em quem estiver na área. Devolve quantos foram machucados agora. */
@@ -112,6 +126,7 @@ export class CombatSystem {
         bleeds: target.bleeds,
         hitStop: attack.hitStop,
       });
+      swing.onDamaged?.(target, amount);
     }
     return damaged;
   }

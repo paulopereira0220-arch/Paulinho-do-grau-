@@ -9,6 +9,7 @@
   "dyingTime": 0.7,
   "gore": 1.4,
   "ashes": 12,
+  "coins": 10,
   "push": 60,
   "gravity": 1300,
   "body": { "width": 24, "height": 50 },
@@ -30,6 +31,17 @@
     "hitStop": 0.08
   },
   "secondThrust": { "chance": 0.4, "windup": 0.34 },
-  "bash": { "damage": 12, "posture": 0, "windup": 0.55, "active": 0.9, "recovery": 0.7, "range": 10, "top": -44, "height": 40, "lunge": 0, "hitStop": 0.08 },
+  "bash": {
+    "damage": 12,
+    "posture": 0,
+    "windup": 0.55,
+    "active": 0.9,
+    "recovery": 0.7,
+    "range": 10,
+    "top": -44,
+    "height": 40,
+    "lunge": 0,
+    "hitStop": 0.08
+  },
   "bashRun": { "chance": 0.45, "near": 70, "far": 190, "speed": 200, "crashStun": 1.1 }
 }

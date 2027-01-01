@@ -1,5 +1,6 @@
 import { PixelCanvas } from '../../art/PixelCanvas';
 import { loadPixels } from '../../core/loadPixels';
+import type { SwordConfig } from '../../data';
 import type { PlayerActionName } from '../PlayerCombat';
 import heroSheet from './hero.png?inline';
 
@@ -57,6 +58,19 @@ export const HERO_ACTIONS: Record<PlayerActionName, HeroActionArt> = {
   parry: { windup: [41], active: [40], recovery: [41, 57] },
 };
 
+/** Pose de quem usa o golpe especial de uma espada da loja. A da inicial é a de `dimensional`. */
+export const SPECIAL_POSES: Record<SwordConfig['special']['pose'], HeroActionArt> = {
+  rift: HERO_ACTIONS.dimensional,
+  // Espada lá no alto e depois cravada no chão.
+  slam: { windup: [12, 13, 14], active: [15, 16], recovery: [17, 18, 19] },
+  // Junta a força na mão livre.
+  raise: { windup: [60, 61, 62, 63, 64], active: [65, 60], recovery: [61, 62, 57] },
+  thrust: HERO_ACTIONS.attack3,
+  sweep: HERO_ACTIONS.attack2,
+  // Abaixado, com a espada para trás, enquanto tudo acontece em volta.
+  stand: { windup: [42, 43], active: [43, 42], recovery: [43, 42, 43, 57] },
+};
+
 let sheet: PixelCanvas | null = null;
 
 /** Lê a folha antes de o jogo abrir. Ela vai dentro do próprio código e não depende da internet. */
@@ -64,6 +78,9 @@ export async function loadHeroArt(): Promise<void> {
   const rows = Math.ceil(HERO_SHEET.count / HERO_SHEET.columns);
   sheet = await loadPixels(heroSheet, HERO_FRAME.width * HERO_SHEET.columns, HERO_FRAME.height * rows);
 }
+
+/** A folha inteira, para quem precisa fazer uma cópia. */
+export const heroPixels = (): PixelCanvas => sheet!;
 
 export function heroFrame(index: number): PixelCanvas {
   const { width, height } = HERO_FRAME;

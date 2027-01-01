@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -457,7 +457,7 @@ async function arenas() {
 
 // ---------- Altar, morte, cura, atalho e minichefe ----------
 const SAVE_KEY = 'paulinho-do-grau.save';
-async function openSave(changes) {
+async function openSave({ version = 2, ...changes }) {
   const phone = await openPhone(844, 390);
   const progress = {
     roomId: 'S3',
@@ -476,7 +476,7 @@ async function openSave(changes) {
   await phone.page.goto(`${url}?debug=1`);
   await phone.page.evaluate(
     ([key, text]) => localStorage.setItem(key, text),
-    [SAVE_KEY, JSON.stringify({ version: 2, progress })],
+    [SAVE_KEY, JSON.stringify({ version, progress })],
   );
   await phone.page.reload();
   await startFrom(phone, 'Continuar');
@@ -754,6 +754,96 @@ async function tower() {
   check('sem o demônio, a torre abre', await open.waitFor(async () => (await open.stats()).room === 'S7'));
 }
 
+/** Mata, ganha moedas, compra na loja, equipa no perfil e tudo fica guardado. */
+async function shop() {
+  const phone = await openSave({ roomId: 'S2', version: 4, coins: 395, kills: 0, swords: ['shadow'], sword: 'shadow' });
+  const { page } = phone;
+  const coins = () => page.locator('.hud-coins b').textContent();
+  await page.keyboard.down('ArrowRight');
+  const limit = Date.now() + 25000;
+  while (Date.now() < limit && (await coins()) === '395') {
+    await page.keyboard.press('KeyJ');
+    await phone.wait(140);
+  }
+  await page.keyboard.up('ArrowRight');
+  check('matar um inimigo dá 10 moedas', await phone.waitFor(async () => (await coins()) === '405'), await coins());
+
+  await page.getByRole('button', { name: 'Perfil e espadas' }).tap();
+  check('o botão das espadas abre o perfil', await page.locator('.profile').isVisible());
+  check('a mochila começa com uma espada', (await page.locator('.bag-cell:not(.is-empty)').count()) === 1);
+  await phone.wait(900);
+  await phone.shot('33-perfil');
+  await page.locator('.hero-tab', { hasText: 'Loja' }).tap();
+  await page.locator('.shop-card', { hasText: 'Fim dos Tempos' }).scrollIntoViewIfNeeded();
+  await page.locator('.shop-card', { hasText: 'Fim dos Tempos' }).tap();
+  await page.locator('.shop-act').tap();
+  check('sem moedas não compra', (await page.locator('.shop-act').textContent()).startsWith('Faltam'));
+  await page.locator('.shop-card', { hasText: 'Lâmina de Cristal' }).scrollIntoViewIfNeeded();
+  await page.locator('.shop-card', { hasText: 'Lâmina de Cristal' }).tap();
+  await phone.shot('34-loja');
+  await page.locator('.shop-act').tap();
+  await phone.wait(500);
+  await phone.shot('35-comprou');
+  const bought = await phone.saved();
+  check('a compra desconta e fica guardada', bought.coins === 5 && bought.swords.join() === 'shadow,crystal');
+  await page.locator('.hero-tab', { hasText: 'Perfil' }).tap();
+  await page.locator('.bag-cell').nth(1).tap();
+  await page.getByRole('button', { name: 'Equipar' }).tap();
+  check('equipar muda a espada', (await phone.saved()).sword === 'crystal');
+  await phone.wait(900);
+  await phone.shot('36-equipou');
+  await page.getByRole('button', { name: 'Fechar' }).tap();
+  check('fechar volta ao jogo', await page.locator('.touch').isVisible());
+
+  // No título, sem jogo aberto, a loja usa o mesmo save.
+  await page.reload();
+  await page.locator('.title-side-button', { hasText: 'Perfil' }).tap();
+  check('o perfil também abre no título', (await page.locator('.bag-cell:not(.is-empty)').count()) === 2);
+  check('com as moedas do save', (await page.locator('.hero-purse b').textContent()) === '5');
+  await page.locator('.bag-cell').nth(0).tap();
+  await page.getByRole('button', { name: 'Equipar' }).tap();
+  const { sword, roomId } = await phone.saved();
+  check('e a troca fica guardada', sword === 'shadow' && roomId === 'S2');
+}
+
+/** Cada espada da loja solta o golpe dela. */
+async function specials() {
+  const ids = ['candle', 'wood', 'crystal', 'corn', 'shell', 'spider', 'water', 'floral', 'witch', 'ember'];
+  ids.push('flesh', 'horn', 'elemental');
+  const phone = await openSave({
+    roomId: 'S2',
+    version: 4,
+    coins: 0,
+    kills: 0,
+    swords: ['shadow', ...ids],
+    sword: ids[0],
+  });
+  const { page } = phone;
+  await page.locator('.debug-button').first().tap();
+  await page.getByRole('button', { name: /Invencível/ }).tap();
+  const shown = [];
+  for (let i = 0; i < ids.length; i++) {
+    await page.getByRole('button', { name: 'Perfil e espadas' }).tap();
+    if (i > 0) {
+      await page
+        .locator('.bag-cell')
+        .nth(i + 1)
+        .tap();
+      await page.getByRole('button', { name: 'Equipar' }).tap();
+    }
+    await page.getByRole('button', { name: 'Fechar' }).tap();
+    await page.getByRole('button', { name: 'Encher fervor' }).tap();
+    await page.keyboard.press('KeyI');
+    await phone.waitFor(async () => {
+      const name = await page.locator('.special-name').textContent();
+      return name && name !== shown.at(-1);
+    });
+    shown.push(await page.locator('.special-name').textContent());
+    await phone.wait(900);
+  }
+  check('os 13 golpes especiais saem, cada um com o seu nome', new Set(shown).size === 13, shown.join(', '));
+}
+
 const scenarios = {
   controls,
   journey,
@@ -769,6 +859,8 @@ const scenarios = {
   grab,
   devour,
   tower,
+  shop,
+  specials,
 };
 const chosen = process.argv.slice(2);
 await Promise.all(

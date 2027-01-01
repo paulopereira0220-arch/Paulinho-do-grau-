@@ -1,4 +1,5 @@
 import type { AttackPhase } from '../core/combat/AttackTimeline';
+import type { Afflictions } from '../core/combat/Afflictions';
 import type { Combatant, CombatSystem } from '../core/combat/CombatSystem';
 import type { Health } from '../core/components/Health';
 import type { Posture } from '../core/components/Posture';
@@ -28,6 +29,8 @@ export interface Enemy extends Combatant {
   readonly holdTime?: number | null;
   /** Segundos desde que o Paulinho o agarrou; null = está solto. */
   readonly grabTime?: number | null;
+  /** Fogo, veneno e frio das espadas. */
+  readonly afflictions?: Afflictions;
   fixedUpdate(dt: number): void;
 }
 

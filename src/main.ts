@@ -1,8 +1,10 @@
 import { App } from './App';
 import { loadEnemyArt } from './enemies/sprites/enemyArt';
 import { loadHeroArt } from './player/sprites/heroArt';
+import { loadSwordArt } from './weapons/swordArt';
 import { ErrorLog } from './services/ErrorLog';
 import './ui/styles.css';
+import './ui/hero/hero.css';
 
 // Primeiro de tudo, para também registrar erros da abertura.
 const errors = new ErrorLog(window);
@@ -14,7 +16,8 @@ for (const type of ['gesturestart', 'dblclick', 'contextmenu']) {
 document.addEventListener(
   'touchmove',
   (event) => {
-    if (!(event.target instanceof Element && event.target.closest('.debug-body'))) event.preventDefault();
+    // Só as listas compridas podem rolar.
+    if (!(event.target instanceof Element && event.target.closest('.debug-body, .scrolls'))) event.preventDefault();
   },
   { passive: false },
 );
@@ -23,7 +26,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch((error: unknown) => errors.record(error));
 }
 
-await Promise.all([loadEnemyArt(), loadHeroArt()]);
+await Promise.all([loadEnemyArt(), loadHeroArt(), loadSwordArt()]);
 new App(
   document.querySelector<HTMLElement>('#game')!,
   document.querySelector<HTMLElement>('#ui')!,

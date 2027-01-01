@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { combatConfig, effectsConfig } from '../data';
 import type { Enemy } from '../enemies/Enemy';
 import type { EventBus, GameEvents } from '../services/EventBus';
+import { STARTING_SWORD } from '../services/GameState';
 import { smooth } from '../world/cameraMath';
 import { TEXTURES } from '../world/placeholderTextures';
 import { viewOf } from '../core/GameCamera';
@@ -11,6 +12,9 @@ import { RiftPipeline } from './RiftPipeline';
 
 const VIOLET = 0x8a3ffc;
 const CRITICAL = 0xffd23e;
+/** O fundo escurece enquanto o golpe especial acontece. */
+const SPECIAL_GLOOM = 0.7;
+const ACHE_COLORS = { burn: 0xff9a2e, poison: 0xe060d0, chill: 0x9ae6ff } as const;
 const CUT_HEIGHT = combatConfig.dimensional.attack.top + combatConfig.dimensional.attack.height / 2;
 
 interface FloatingNumber {
@@ -42,6 +46,7 @@ export class CombatEffects {
   private charge: (Rift & { time: number; seconds: number }) | null = null;
   private rift: (Rift & { life: number }) | null = null;
   private pipeline: RiftPipeline | null = null;
+  private gloom = 0;
   private shakeTime = 0;
   private shakePixels = 0;
 
@@ -123,8 +128,17 @@ export class CombatEffects {
         this.shake('heavy');
       }),
       bus.on('dimensional:charge', (charge) => {
-        this.charge = { ...charge, y: charge.y + CUT_HEIGHT, time: 0 };
+        // As espadas da loja têm a própria preparação, em SpecialsView.
+        if (charge.id === STARTING_SWORD) this.charge = { ...charge, y: charge.y + CUT_HEIGHT, time: 0 };
+        this.gloom = charge.seconds + 0.1;
       }),
+      bus.on('special:cast', () => {
+        this.gloom = SPECIAL_GLOOM;
+        this.shake('dimensional');
+      }),
+      bus.on('special:beat', ({ id }) => this.shake(id === 'witch' ? 'heavy' : 'execution')),
+      bus.on('sword:blast', () => this.shake('execution')),
+      bus.on('combat:ache', ({ x, y, amount, kind }) => this.showNumber(x, y - 20, amount, ACHE_COLORS[kind], 1)),
       bus.on('dimensional:end', () => (this.charge = null)),
     ];
   }
@@ -251,7 +265,8 @@ export class CombatEffects {
   }
 
   private renderShade(dt: number): void {
-    const target = this.charge || this.rift ? effectsConfig.riftDarkness : 0;
+    this.gloom = Math.max(0, this.gloom - dt);
+    const target = this.charge || this.rift || this.gloom > 0 ? effectsConfig.riftDarkness : 0;
     const alpha = smooth(this.shade.alpha, target, 0.07, dt);
     this.shade.setSize(this.scene.scale.width, this.scene.scale.height).setAlpha(alpha < 0.01 ? 0 : alpha);
   }

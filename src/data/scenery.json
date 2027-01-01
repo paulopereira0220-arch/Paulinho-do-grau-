@@ -1,9 +1,113 @@
 {
-  "wind": { "calm": 0.25, "gust": 0.75, "gustEvery": 7, "travel": 260 },
-  "grass": { "touchRadius": 22 },
-  "leaves": { "every": 0.32, "max": 26 },
+  "wind": {
+    "calm": 0.25,
+    "gust": 0.75,
+    "gustEvery": 7,
+    "travel": 260
+  },
+  "grass": {
+    "touchRadius": 22
+  },
+  "leaves": {
+    "every": 0.32,
+    "max": 26
+  },
   "wisps": 4,
-  "crows": { "perRoom": 3, "scareDistance": 76, "flock": 5, "flockEvery": 16 },
+  "crows": {
+    "perRoom": 3,
+    "scareDistance": 76,
+    "flock": 5,
+    "flockEvery": 16
+  },
   "bellEvery": 9,
-  "gloom": { "scale": 8, "strength": 0.8 }
+  "gloom": {
+    "scale": 8,
+    "strength": 0.8
+  },
+  "ambience": {
+    "graveyard": {
+      "torch": 0,
+      "torchBlue": 0,
+      "lantern": 250,
+      "candles": 330,
+      "chandelier": 0,
+      "chain": 300,
+      "cage": 420,
+      "hanged": 0,
+      "banner": 0,
+      "bannerBlue": 0,
+      "spider": 0,
+      "bat": 420,
+      "rat": 360,
+      "ghost": 330,
+      "deadHand": 210,
+      "eyes": 190,
+      "drip": 0,
+      "bubble": 0
+    },
+    "crypt": {
+      "torch": 170,
+      "torchBlue": 0,
+      "lantern": 0,
+      "candles": 230,
+      "chandelier": 340,
+      "chain": 210,
+      "cage": 330,
+      "hanged": 420,
+      "banner": 240,
+      "bannerBlue": 0,
+      "spider": 260,
+      "bat": 400,
+      "rat": 280,
+      "ghost": 420,
+      "deadHand": 480,
+      "eyes": 330,
+      "drip": 170,
+      "bubble": 0
+    },
+    "frost": {
+      "torch": 0,
+      "torchBlue": 150,
+      "lantern": 0,
+      "candles": 300,
+      "chandelier": 0,
+      "chain": 190,
+      "cage": 360,
+      "hanged": 0,
+      "banner": 0,
+      "bannerBlue": 190,
+      "spider": 480,
+      "bat": 0,
+      "rat": 0,
+      "ghost": 260,
+      "deadHand": 0,
+      "eyes": 360,
+      "drip": 240,
+      "bubble": 0
+    },
+    "blood": {
+      "torch": 180,
+      "torchBlue": 0,
+      "lantern": 0,
+      "candles": 240,
+      "chandelier": 330,
+      "chain": 150,
+      "cage": 230,
+      "hanged": 260,
+      "banner": 0,
+      "bannerBlue": 0,
+      "spider": 0,
+      "bat": 380,
+      "rat": 0,
+      "ghost": 0,
+      "deadHand": 0,
+      "eyes": 300,
+      "drip": 90,
+      "bubble": 70
+    }
+  },
+  "storm": {
+    "every": 11,
+    "flash": 0.2
+  }
 }

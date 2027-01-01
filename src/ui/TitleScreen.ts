@@ -2,6 +2,9 @@ import type { Action } from '../input/actions';
 import type { EventBus } from '../services/EventBus';
 import { el } from './dom';
 import { canUseFullscreen, isFullscreen, toggleFullscreen } from './fullscreen';
+import { coinPicture } from './hero/coin';
+import type { HeroTab } from './hero/HeroScreen';
+import { PROFILE_ICON } from './hero/icons';
 import { Menu, type MenuItem } from './Menu';
 import logo from './title/images/logo.webp';
 import { TitleArt } from './title/TitleArt';
@@ -15,6 +18,11 @@ export interface TitleCallbacks {
   savedFlags: () => readonly string[];
   onContinue: () => void;
   onNewGame: () => void;
+}
+
+interface TitleOptions extends TitleCallbacks {
+  /** Abre o perfil ou a loja. */
+  onHero: (tab: HeroTab) => void;
 }
 
 const MARK =
@@ -33,7 +41,7 @@ export class TitleScreen {
 
   constructor(
     bus: EventBus,
-    private readonly callbacks: TitleCallbacks,
+    private readonly callbacks: TitleOptions,
   ) {
     this.worlds = new WorldScreen(bus, () => this.showMain());
     const image = el('img', 'title-logo');
@@ -50,6 +58,7 @@ export class TitleScreen {
         this.menu.element,
         el('p', 'title-motto', 'Toda lenda tem um começo'),
       ),
+      el('nav', 'title-side', this.sideButton('Perfil', 'profile'), this.sideButton('Loja', 'shop')),
       el('p', 'version', `Versão ${__APP_VERSION__} (${__APP_BUILD__})`),
     );
     this.element = el('section', 'screen title', this.art.element, this.main, this.worlds.element);
@@ -63,6 +72,23 @@ export class TitleScreen {
       if (document.hidden) this.art.stop();
       else this.art.start();
     });
+  }
+
+  /** Atalhos do canto: o perfil e a loja. */
+  private sideButton(label: string, tab: HeroTab): HTMLElement {
+    const icon = el('span', 'title-side-icon');
+    if (tab === 'shop') icon.append(coinPicture());
+    else icon.innerHTML = PROFILE_ICON;
+    const button = el('button', 'title-side-button', icon, label);
+    button.type = 'button';
+    button.addEventListener('click', () => this.callbacks.onHero(tab));
+    return button;
+  }
+
+  /** Com outra tela por cima, o quadro vivo descansa. */
+  rest(resting: boolean): void {
+    if (resting) this.art.stop();
+    else this.art.start();
   }
 
   open(): void {

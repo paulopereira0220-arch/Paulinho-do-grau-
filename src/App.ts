@@ -18,6 +18,7 @@ import { PauseController } from './services/PauseController';
 import { RoomRouter } from './services/RoomRouter';
 import { SaveManager } from './services/SaveManager';
 import { Vitals } from './services/Vitals';
+import { Armory } from './weapons/Armory';
 import { UiRoot } from './ui/UiRoot';
 import { rooms, START_ROOM_ID } from './world/roomRegistry';
 
@@ -53,6 +54,7 @@ export class App {
       state,
       errors,
       save: new SaveManager(() => window.localStorage),
+      armory: new Armory(state, bus),
       vitals: new Vitals(combatConfig, bus),
       router: new RoomRouter(rooms, state, bus),
       pause: new PauseController(bus, input),
@@ -77,7 +79,10 @@ export class App {
         savedFlags: () => this.loadSave()?.flags ?? [],
         onContinue: () => this.continueGame(),
         onNewGame: () => this.newGame(),
-        onQuit: () => this.showTitle(),
+        onQuit: () => {
+          this.saveGame();
+          this.showTitle();
+        },
         onTeleport: (roomId) => this.openTestRoom(roomId),
       },
       params.get('debug') === '1',
@@ -134,7 +139,8 @@ export class App {
   private saveGame(): void {
     if (!this.savingEnabled) return;
     const { state, vitals, save } = this.services;
-    state.rememberVitals(vitals.health.current, vitals.flasks);
+    // No título e caído no chão, a vida que vale é a que já estava guardada.
+    if (this.playing && !vitals.health.isEmpty) state.rememberVitals(vitals.health.current, vitals.flasks);
     save.save(state.progress);
   }
 
@@ -161,6 +167,8 @@ export class App {
   }
 
   private openTestRoom(roomId: string): void {
+    const saved = this.playing ? null : this.loadSave();
+    if (saved) this.services.state.carryArsenal(saved);
     this.savingEnabled = false;
     this.services.state.enterRoom(roomId, null);
     this.startRoom();
@@ -172,6 +180,7 @@ export class App {
     state.enterRoom(state.progress.roomId, state.progress.doorId);
     pause.set('menu', false);
     pause.set('map', false);
+    pause.set('hero', false);
     input.releaseAll();
     this.playing = true;
     this.game.scene.stop(TitleScene.KEY);
@@ -183,7 +192,13 @@ export class App {
 
   private showTitle(): void {
     this.playing = false;
+    // A loja e o perfil também abrem no título, com as moedas e as espadas do save.
+    const saved = this.loadSave();
+    if (saved) this.services.state.restore(saved);
+    else this.services.state.reset();
+    this.savingEnabled = saved !== null;
     this.services.pause.set('menu', false);
+    this.services.pause.set('hero', false);
     this.touch.setActive(false);
     this.game.scene.stop(RoomScene.KEY);
     this.game.scene.start(TitleScene.KEY);
@@ -192,9 +207,11 @@ export class App {
 
   /** O portal do chefe leva à escolha de mundo. Na primeira vez, as correntes do próximo se quebram. */
   private leaveByPortal(flag: string, first: boolean): void {
+    const { flags } = this.services.state.progress;
+    const saved = this.savingEnabled;
     this.showTitle();
-    const note = this.savingEnabled ? null : 'Sala de teste: isto não fica salvo';
-    this.ui.arriveByPortal(this.services.state.progress.flags, first ? flag : null, note);
+    const note = saved ? null : 'Sala de teste: isto não fica salvo';
+    this.ui.arriveByPortal(flags, first ? flag : null, note);
   }
 
   private canvasSize(): { width: number; height: number } {
@@ -230,7 +247,10 @@ export class App {
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        if (this.playing) pause.set('menu', true);
+        if (this.playing) {
+          pause.set('menu', true);
+          this.saveGame();
+        }
         audio.suspend();
       } else {
         audio.resume();

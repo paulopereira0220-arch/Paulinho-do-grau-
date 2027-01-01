@@ -10,6 +10,9 @@ Fale comigo em português do Brasil, com linguagem simples. Código e nomes de a
 > e a arma dele é uma **espadona de energia roxa**, não mais as garras. Onde este documento fala em garras, chifres ou casaco
 > vermelho, vale o novo desenho. Dano da espada: 10, 10 e 20 na sequência; 12 no ar. O resto das regras continua igual.
 
+> **Mudança do dono (versão 0.5.7):** cada inimigo dá 10 moedas e o chefe, 2.000. As moedas compram 13 espadas na loja, cada uma com
+> um poder e um golpe especial próprios. As espadas ficam no arsenal, na página de perfil.
+
 ## 1. Visão do jogo
 
 **Nome do jogo:** [NOME DO JOGO] (padrão provisório: Paulinho do Grau)

@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), versão 0.5.6, com o agarrão, o portal do chefe, as hordas e os golpes novos dos inimigos, aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Etapa atual:** 5 (Mundo), versão 0.5.7, com moedas, loja de espadas, perfil e cenário vivo, aguardando aprovação. Etapas 1 a 4 aprovadas.
 
 ## Comandos
 
@@ -80,6 +80,13 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   e `player/GrabArm.ts`, o braço. Inimigo novo só pode ser agarrado se tiver `head` no `rig` de `enemyArt.ts`.
 - **Barra de vida:** `src/ui/Hud.ts`, embaixo: globo de vida, globo de fervor e seis habilidades com o tempo de espera.
   Os tempos vêm de `Player.waits` pelo evento `player:waits`. A moldura `hud-frame.webp` tem 654 x 164 pontos; no CSS, `--u` é um ponto.
+- **Espadas:** `data/swords.json` (preço, números, poder e especial) e `src/weapons/`. `Armory` cuida de moedas, compra e troca; `SwordPowers`, dos poderes;
+  `Specials`, dos golpes especiais (só regra); `effects/SpecialsView.ts` desenha cada um. Fogo, veneno e frio ficam em `core/combat/Afflictions.ts`.
+  O `hero.png` não muda: em jogo, `swordArt.ts` faz uma cópia sem a espada (`blade-mask.png`) e `HeldSword` desenha a equipada no punho (`bladeGrip.json`).
+- **Espada nova:** uma linha em `swords.webp` na ordem de `SWORD_IDS`, um item em `swords.json`, um caso em `SpecialsView` e um em `specialPicture.ts`.
+- **Perfil e loja:** `src/ui/hero/`. `HeroScreen` tem as duas abas; abre no título, na pausa e no botão das espadas. No título usa as moedas e as espadas do save.
+  Salas de teste usam as espadas do save, mas não gravam nada. Listas que rolam precisam da classe `scrolls`.
+- **Enfeites vivos:** `world/scenery/ambiencePlan.ts` escolhe os lugares (sempre iguais) e `Ambience.ts` anima. Distâncias por ambiente em `ambience`, no `scenery.json`.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
@@ -124,6 +131,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   As chances ficam em `chance`, nos arquivos de cada inimigo. Continua valendo: 2 atacam ao mesmo tempo e 1 atira.
 - **Agarrão** (pedido do dono, a partir de um vídeo de outro jogo: copiamos só a ideia do movimento, com os nossos desenhos): corta as pernas e bate a cara do inimigo no chão três vezes. Sempre mata inimigo comum, passa pelo escudo
   e ninguém acerta o Paulinho durante a cena. Por isso tem 5 s de espera. Não funciona no demônio nem no boneco de treino. No vazio, só estica a mão e não gasta a espera.
+- **Moedas** (pedido do dono): 10 por inimigo e 2.000 pelo chefe (`coins` em cada inimigo). Não se perdem ao morrer; as cinzas, sim. Boneco de treino não dá nada.
+  Quem já tinha vencido o demônio recebeu as 2.000 na conversão do save. Novo jogo recomeça sem espadas compradas.
+- **Loja:** 13 espadas de 150 a 3.500 moedas, cada uma com um poder e um golpe especial só dela, no botão Corte (mesmo custo de fervor). A Espadona Sombria continua igual.
+- **Arte das espadas e da moeda:** pintada por nós a partir das referências do dono, na versão tenebrosa que ele pediu. Não copiar as referências para o projeto.
+- **Perfil:** só mostra coisas que existem no jogo; nada de enfeite sem função.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.

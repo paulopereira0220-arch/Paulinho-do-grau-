@@ -1,8 +1,8 @@
 import { list, nullable, num, obj, str } from '../data/schema';
 import { STARTING_ABILITIES } from '../abilities/abilities';
-import type { Progress } from './GameState';
+import { STARTING_SWORD, type Progress } from './GameState';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 const STORAGE_KEY = 'paulinho-do-grau.save';
 const TEXT_PREFIX = 'PAULINHO:';
 
@@ -40,6 +40,15 @@ const MIGRATIONS: Record<number, Migration> = {
       progress: { ...progress, abilities: [...new Set([...progress.abilities, ...STARTING_ABILITIES])] },
     };
   },
+  // Na versão 4 chegaram as moedas e as espadas. Quem já tinha vencido o demônio recebe o prêmio dele.
+  3: (data) => {
+    const progress = data.progress as Progress;
+    const coins = progress.flags.includes('demonio-derrotado') ? 2000 : 0;
+    return {
+      version: 4,
+      progress: { ...progress, kills: 0, coins, swords: [STARTING_SWORD], sword: STARTING_SWORD },
+    };
+  },
 };
 
 const progressSchema = obj({
@@ -52,6 +61,10 @@ const progressSchema = obj({
   ashes: num(0),
   dropped: nullable(obj({ roomId: str(), x: num(), y: num(), amount: num(0) })),
   deaths: num(0),
+  kills: num(0),
+  coins: num(0),
+  swords: list(str()),
+  sword: str(),
   health: nullable(num(0)),
   flasks: nullable(num(0)),
 });

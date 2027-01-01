@@ -1,4 +1,4 @@
-import type { AudioConfig } from '../data';
+import type { AudioConfig, SwordId } from '../data';
 import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { EventBus } from './EventBus';
 
@@ -11,6 +11,34 @@ const ATTACK_SOUNDS: Record<PlayerAttackName, string> = {
   airAttack: 'sword',
   dimensional: 'rift',
   execute: 'execute',
+};
+
+/** Sons dos golpes especiais: ao soltar, quando cada pedaço nasce e quando ele morde. */
+const CAST_SOUNDS: Partial<Record<SwordId, string>> = {
+  candle: 'fireball',
+  wood: 'lever',
+  crystal: 'postureBreak',
+  corn: 'laugh',
+  water: 'geyser',
+  horn: 'roar',
+  flesh: 'rip',
+  witch: 'charge',
+};
+const BORN_SOUNDS: Partial<Record<SwordId, string>> = {
+  candle: 'fireball',
+  crystal: 'parry',
+  wood: 'geyser',
+  spider: 'sword',
+  ember: 'fireball',
+};
+const BEAT_SOUNDS: Partial<Record<SwordId, string>> = {
+  shell: 'slam',
+  ember: 'slam',
+  flesh: 'rip',
+  witch: 'rift',
+  elemental: 'rift',
+  floral: 'block',
+  spider: 'swordHeavy',
 };
 
 /**
@@ -56,6 +84,22 @@ export class AudioManager {
       this.muffle(true);
     });
     bus.on('dimensional:end', () => this.muffle(false));
+    bus.on('special:cast', ({ id }) => {
+      this.muffle(false);
+      this.play(CAST_SOUNDS[id] ?? 'rift');
+    });
+    bus.on('special:born', ({ id }) => this.play(BORN_SOUNDS[id] ?? 'burst'));
+    bus.on('special:beat', ({ id }) => this.play(BEAT_SOUNDS[id] ?? 'hit'));
+    bus.on('special:spent', () => this.play('burst'));
+    bus.on('sword:blast', () => this.play('slam'));
+    bus.on('sword:bought', () => {
+      for (const sound of ['coin', 'altar']) this.play(sound);
+    });
+    bus.on('sword:equipped', () => this.play('parry'));
+    bus.on('shop:refused', () => this.play('denied'));
+    bus.on('coins:changed', ({ gained }) => {
+      if (gained > 0) this.play('coin');
+    });
     bus.on('world:refused', () => this.play('block'));
     bus.on('world:entered', () => this.play('roar'));
     bus.on('chains:strained', () => this.play('block'));

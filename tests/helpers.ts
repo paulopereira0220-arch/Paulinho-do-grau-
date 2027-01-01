@@ -37,7 +37,11 @@ export class FakeBody implements PhysicsBody {
 }
 
 /** Um jogador completo sem Phaser, pronto para receber comandos. */
-export function createPlayer(body: PhysicsBody, abilities: readonly AbilityId[] = []) {
+export function createPlayer(
+  body: PhysicsBody,
+  abilities: readonly AbilityId[] = [],
+  extra: Partial<ConstructorParameters<typeof Player>[0]> = {},
+) {
   const bus = new EventBus();
   const input = new InputManager(bus, 'touch');
   const vitals = new Vitals(combatConfig, bus);
@@ -51,6 +55,7 @@ export function createPlayer(body: PhysicsBody, abilities: readonly AbilityId[] 
     vitals,
     system,
     abilities: { hasAbility: (id) => abilities.includes(id) },
+    ...extra,
   });
   return { bus, input, vitals, system, player };
 }

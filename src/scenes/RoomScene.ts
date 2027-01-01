@@ -4,9 +4,11 @@ import { GameCamera } from '../core/GameCamera';
 import { CombatSystem } from '../core/combat/CombatSystem';
 import { cameraConfig, combatConfig, playerConfig } from '../data';
 import { AshMotes } from '../effects/AshMotes';
+import { CoinShower } from '../effects/CoinShower';
 import { CombatEffects } from '../effects/CombatEffects';
 import { Devouring } from '../effects/Devouring';
 import { MovementEffects } from '../effects/MovementEffects';
+import { SpecialsView } from '../effects/SpecialsView';
 import { Summoning } from '../effects/Summoning';
 import type { Enemy, EnemyParts } from '../enemies/Enemy';
 import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
@@ -68,6 +70,8 @@ export class RoomScene extends Phaser.Scene {
   private exploration!: Exploration;
   private props!: RoomProps;
   private motes!: AshMotes;
+  private coins!: CoinShower;
+  private specials!: SpecialsView;
   private canUse = false;
   private projectiles!: Projectiles;
   private projectilesView!: ProjectilesView;
@@ -96,7 +100,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { bus, input, router, state, vitals } = this.services;
+    const { bus, input, router, state, vitals, armory } = this.services;
     const entry = router.currentEntry();
     this.room = entry.room;
     this.leaving = false;
@@ -128,6 +132,7 @@ export class RoomScene extends Phaser.Scene {
       this.physics.add.collider(this.body.gameObject, wall);
     }
 
+    const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
     const system = new CombatSystem(bus, combatConfig.criticalMultiplier);
     this.player = new Player({
       config: playerConfig,
@@ -138,8 +143,9 @@ export class RoomScene extends Phaser.Scene {
       abilities: { hasAbility: (id) => this.room.lends.includes(id) || state.hasAbility(id) },
       vitals,
       system,
+      sword: () => armory.equipped,
+      solidAt,
     });
-    const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
     this.projectiles = new Projectiles(system, bus, solidAt);
     this.enemyParts = {
       system,
@@ -168,6 +174,8 @@ export class RoomScene extends Phaser.Scene {
     this.effects = new CombatEffects(this, bus, solidAt);
     this.movement = new MovementEffects(this, this.player, bus);
     this.motes = new AshMotes(this, bus);
+    this.coins = new CoinShower(this, bus, solidAt);
+    this.specials = new SpecialsView(this, bus, () => this.player.strikes);
     this.hitStop = 0;
     this.devouring = null;
     this.skipCinema = false;
@@ -187,6 +195,7 @@ export class RoomScene extends Phaser.Scene {
     vitals.announce();
     router.position = this.previous;
     bus.emit('ashes:changed', { amount: state.progress.ashes, gained: 0 });
+    armory.announce();
     bus.emit('hint:show', { text: null });
     bus.emit('room:entered', { roomId: this.room.id, name: this.room.name });
   }
@@ -222,6 +231,8 @@ export class RoomScene extends Phaser.Scene {
     this.effects.render(dt);
     this.movement.render(actorDt);
     this.motes.render(actorDt, { x, y });
+    this.coins.render(actorDt, { x, y });
+    this.specials.render(actorDt, actorAlpha, { x, y, facing: this.player.facing }, actors);
     this.props.render(dt);
     this.aimCamera(x, y, dt);
     this.scenery.update({ x, y }, dt);
@@ -423,8 +434,9 @@ export class RoomScene extends Phaser.Scene {
       bus.on('grab:slam', ({ last }) => (this.hitStop = last ? combatConfig.execution.attack.hitStop : 0.05)),
       bus.on('combat:parried', () => (this.hitStop = combatConfig.parry.hitStop)),
       bus.on('player:died', () => this.onPlayerDied()),
-      bus.on('enemy:died', ({ ashes }) => {
+      bus.on('enemy:died', ({ ashes, coins }) => {
         this.exploration.collect(ashes);
+        this.services.armory.reward(coins);
         const boss = this.enemies.find(({ enemy }) => enemy.bossName && enemy.state === 'dying')?.enemy;
         if (boss) this.spotlight ??= { enemy: boss, left: cameraConfig.closeUp.bossDeathTime };
       }),
@@ -443,6 +455,9 @@ export class RoomScene extends Phaser.Scene {
       this.effects.destroy();
       this.movement.destroy();
       this.motes.destroy();
+      this.coins.destroy();
+      this.specials.destroy();
+      this.player.destroy();
       this.props.destroy();
       this.summoning.destroy();
       for (const { view } of this.enemies) view.destroy();

@@ -110,6 +110,7 @@ export class TrainingDummy implements Enemy {
         direction,
         gore: 0,
         ashes: 0,
+        coins: 0,
       });
     } else if (strength === 'execution') {
       this.machine.change('idle');

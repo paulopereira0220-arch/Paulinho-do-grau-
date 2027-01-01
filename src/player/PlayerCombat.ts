@@ -7,9 +7,11 @@ import {
   type HitStrength,
   type Swing,
 } from '../core/combat/CombatSystem';
-import type { AttackConfig, CombatConfig, PlayerConfig } from '../data';
+import type { AttackConfig, CombatConfig, PlayerConfig, SwordConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
+import type { Specials } from '../weapons/Specials';
+import type { SwordPowers } from '../weapons/SwordPowers';
 import type { PlayerMotor } from './PlayerMotor';
 import { NO_WAIT, type Wait } from './waits';
 
@@ -19,6 +21,8 @@ export type PlayerActionName = PlayerAttackName | 'parry';
 
 export interface PlayerAction {
   name: PlayerActionName;
+  /** Pose do golpe especial desta espada. */
+  pose: SwordConfig['special']['pose'] | null;
   phase: AttackPhase;
   /** De 0 a 1 dentro da fase. */
   progress: number;
@@ -33,6 +37,9 @@ export interface Grab {
 /** Da cabeça até o meio do corpo de quem está caído. */
 const FACE_DISTANCE = 30;
 
+/** Tempo na pose depois de lançar o golpe especial. */
+const CAST_TIME = 0.12;
+
 const COMBO_NAMES = ['attack1', 'attack2', 'attack3'] as const;
 
 /** Golpes, aparo e invencibilidade do jogador. */
@@ -45,6 +52,8 @@ export class PlayerCombat {
   private safeTime = 0;
   private grabbing: Grab | null = null;
   private grabCooldown = 0;
+  /** Espada da loja cujo golpe especial está sendo preparado. */
+  private casting: SwordConfig | null = null;
 
   constructor(
     readonly config: CombatConfig,
@@ -54,11 +63,15 @@ export class PlayerCombat {
     private readonly motor: PlayerMotor,
     private readonly body: PlayerConfig['body'],
     private readonly bus: EventBus,
+    readonly sword: () => SwordConfig,
+    private readonly powers: SwordPowers,
+    private readonly specials: Specials,
   ) {}
 
   get action(): PlayerAction | null {
     if (!this.timeline || !this.actionName) return null;
-    return { name: this.actionName, phase: this.timeline.phase, progress: this.timeline.phaseProgress };
+    const { phase, phaseProgress: progress } = this.timeline;
+    return { name: this.actionName, pose: this.casting?.special.pose ?? null, phase, progress };
   }
 
   /** Quanto falta para a ação atual terminar. */
@@ -128,15 +141,26 @@ export class PlayerCombat {
     const attack = combo[index]!;
     this.comboStep = (index + 1) % combo.length;
     this.comboTimer = comboWindow;
-    this.begin(COMBO_NAMES[index]!, attack, index === combo.length - 1 ? 'heavy' : 'light');
+    this.begin(COMBO_NAMES[index]!, this.armed(attack), index === combo.length - 1 ? 'heavy' : 'light');
   }
 
   beginAir(): void {
-    this.begin('airAttack', this.config.sword.air, 'light');
+    this.begin('airAttack', this.armed(this.config.sword.air), 'light');
   }
 
-  beginDimensional(): void {
-    this.begin('dimensional', this.config.dimensional.attack, 'dimensional', true);
+  /** O golpe especial é o da espada na mão. Devolve a preparação e o alcance, para o desenho. */
+  beginDimensional(): { seconds: number; range: number } {
+    const sword = this.sword();
+    const { pattern, windup, recovery, width } = sword.special;
+    if (pattern === 'rift') {
+      const { attack } = this.config.dimensional;
+      this.begin('dimensional', attack, 'dimensional', true);
+      return { seconds: attack.windup, range: attack.range };
+    }
+    this.actionName = 'dimensional';
+    this.casting = sword;
+    this.timeline = new AttackTimeline({ windup, active: CAST_TIME, recovery });
+    return { seconds: windup, range: width };
   }
 
   beginExecution(): void {
@@ -204,6 +228,7 @@ export class PlayerCombat {
     const before = this.timeline.phase;
     this.timeline.advance(dt);
     const released = before === 'windup' && this.timeline.phase === 'active';
+    if (released && this.casting) this.specials.cast(this.casting, this.owner, this.motor.facing);
     if (this.swing && this.timeline.phase === 'active') {
       const { x, y } = this.owner;
       if (released) {
@@ -213,7 +238,8 @@ export class PlayerCombat {
       const area = attackArea(this.swing.attack, x, y, this.body.width, this.motor.facing);
       const damaged = this.system.strike(this.swing, area);
       const usedSword = this.swing.strength === 'light' || this.swing.strength === 'heavy';
-      if (damaged > 0 && usedSword) this.vitals.gainFervor(damaged * this.config.sword.fervorPerHit);
+      if (damaged > 0 && usedSword)
+        this.vitals.gainFervor(damaged * this.config.sword.fervorPerHit * this.powers.fervorScale);
     }
     return released;
   }
@@ -222,6 +248,20 @@ export class PlayerCombat {
     this.timeline = null;
     this.swing = null;
     this.actionName = null;
+    this.casting = null;
+  }
+
+  /** O mesmo golpe, com a força, o alcance e o peso da espada na mão. */
+  private armed(attack: AttackConfig): AttackConfig {
+    const { damage, posture, reach, pace } = this.sword();
+    return {
+      ...attack,
+      damage: Math.round(attack.damage * damage),
+      posture: attack.posture * posture,
+      range: attack.range + reach,
+      windup: attack.windup * pace,
+      recovery: attack.recovery * pace,
+    };
   }
 
   resetCombo(): void {
@@ -231,6 +271,15 @@ export class PlayerCombat {
   private begin(name: PlayerAttackName, attack: AttackConfig, strength: HitStrength, critical = false): void {
     this.actionName = name;
     this.timeline = new AttackTimeline(attack);
-    this.swing = { attacker: this.owner, attack, strength, critical, direction: this.motor.facing, struck: new Set() };
+    const bySword = strength === 'light' || strength === 'heavy';
+    this.swing = {
+      attacker: this.owner,
+      attack,
+      strength,
+      critical: critical || (bySword && this.powers.rollCritical()),
+      direction: this.motor.facing,
+      struck: new Set(),
+      onDamaged: (target, amount) => this.powers.touch(target, amount),
+    };
   }
 }

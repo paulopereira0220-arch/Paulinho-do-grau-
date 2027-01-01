@@ -1417,3 +1417,15 @@ body {
   -webkit-user-select: text;
   touch-action: pan-y;
 }
+
+/* Tela baixa: os botões da pausa ficam em duas colunas, para todos caberem. */
+@media (max-height: 400px) {
+  .pause .menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(560px, 90vw);
+  }
+  .pause .menu-button:first-child {
+    grid-column: 1 / -1;
+  }
+}

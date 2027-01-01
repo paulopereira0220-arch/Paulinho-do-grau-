@@ -7,6 +7,7 @@ import { BloodHall } from '../BloodHall';
 import { CryptBackdrop } from '../CryptBackdrop';
 import { TEXTURES } from '../placeholderTextures';
 import { roomPixelSize, type RoomData, type RoomTheme } from '../roomData';
+import { Ambience } from './Ambience';
 import { Crows } from './Crows';
 import { Foreground } from './Foreground';
 import { GrassField } from './GrassField';
@@ -41,6 +42,7 @@ export class LivingScenery {
   private readonly wind = new Wind();
   /** Capim, corvos e silhuetas da frente só existem ao ar livre. */
   private readonly outdoors: { grass: GrassField; crows: Crows; foreground: Foreground } | null;
+  private readonly ambience: Ambience;
   private readonly leaves: Phaser.GameObjects.Particles.ParticleEmitter[];
   private readonly gloom: Phaser.GameObjects.Image;
   private backdrop: Backdrop | CryptBackdrop | BloodHall;
@@ -61,6 +63,7 @@ export class LivingScenery {
             foreground: new Foreground(scene, roomPixelSize(room).height),
           }
         : null;
+    this.ambience = new Ambience(scene, room);
     const { texture, tints, speed, fall, life = 6000 } = FALLING[room.theme];
     // Só há luz perto do Paulinho; o resto do cenário cai no breu. Os personagens ficam por cima, com as cores cheias.
     const { strength, scale } = sceneryConfig.gloom;
@@ -91,6 +94,7 @@ export class LivingScenery {
     const { width } = viewOf(this.scene);
     this.wind.update(dt);
     this.backdrop.update(scrollX, this.wind, scrollY, player);
+    this.ambience.update(this.wind, player, dt);
     if (this.outdoors) {
       const { grass, crows, foreground } = this.outdoors;
       grass.update(this.wind, scrollX, scrollX + width, player, dt);
