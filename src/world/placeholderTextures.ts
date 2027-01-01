@@ -57,6 +57,7 @@ import {
   PROP_FRAMES,
 } from './propArt';
 import { createValeTextures } from './vale/valeArt';
+import { createVomitTextures } from './vomit/vomitArt';
 import type { RoomTheme } from './roomData';
 import { CRYPT_STONE, FROST_STONE, GRAVEYARD_STONE, paintTiles } from './tileArt';
 import {
@@ -230,6 +231,7 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   createFiendTextures(textures);
   createShotTextures(textures);
   createValeTextures(textures);
+  createVomitTextures(textures);
   createWidowTextures(textures);
   for (const kind of Object.keys(FIEND_ART) as FiendKind[]) addParts(textures, victimTexture(kind), fiendParts(kind));
   addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));

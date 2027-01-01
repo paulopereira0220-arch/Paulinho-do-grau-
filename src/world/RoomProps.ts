@@ -7,7 +7,8 @@ import { RelicView, RingerView, ShrineView, type SacredView } from './SacredView
 import { TEXTURES } from './placeholderTextures';
 import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
 import { NestView } from './vale/NestView';
-import { isValeTheme, TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
+import { FountainView } from './vomit/FountainView';
+import { isValeTheme, isVomitTheme, TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
 
 const CANDLE = 0xffd088;
 const MOTES = 3;
@@ -22,6 +23,7 @@ export class RoomProps {
   private readonly ashes: Phaser.GameObjects.Image[] = [];
   private readonly sacred: SacredView[] = [];
   private readonly nest: NestView[] = [];
+  private fountain: FountainView | null = null;
   private portal: PortalView | null = null;
   private readonly stop: () => void;
   private time = 0;
@@ -51,6 +53,7 @@ export class RoomProps {
       else if (prop.kind === 'relic')
         this.sacred.push(new RelicView(scene, place, () => !prop.flag || state.hasFlag(prop.flag)));
       else if (prop.kind === 'lever') this.addSwitch(place, prop.flag, 'lever-off', 'lever-on', 4);
+      else if (prop.kind === 'fountain') this.fountain = new FountainView(scene, place);
       else if (prop.kind === 'cocoon' || prop.kind === 'web' || prop.kind === 'eggs') {
         const width = room.tiles[0]!.length * TILE_SIZE;
         this.nest.push(new NestView(scene, prop.kind, place, this.nest.length, width));
@@ -76,6 +79,7 @@ export class RoomProps {
     this.time += dt;
     for (const view of this.sacred) view.render(dt, hero);
     for (const view of this.nest) view.render(this.time, hero);
+    this.fountain?.render(this.time, hero);
     for (const { image, phase } of this.flames) image.setFrame(`${Math.floor(this.time * 9 + phase) % FLAME_FRAMES}`);
     for (const glow of this.glows) {
       const flicker = Math.sin(this.time * 7 + glow.phase) * 0.05 + Math.sin(this.time * 19 + glow.phase * 3) * 0.03;
@@ -94,6 +98,7 @@ export class RoomProps {
   destroy(): void {
     this.stop();
     for (const view of this.nest) view.destroy();
+    this.fountain?.destroy();
   }
 
   private addImage({ x, y }: { x: number; y: number }, frame: PropFrame, depth: number): Phaser.GameObjects.Image {
@@ -173,7 +178,7 @@ export class RoomProps {
             .tileSprite(start * TILE_SIZE, (y + 1) * TILE_SIZE - 9, (x - start + 1) * TILE_SIZE, 12, TEXTURES.water)
             .setOrigin(0)
             .setAlpha(0.72)
-            .setTint(isValeTheme(this.room.theme) ? 0xb4ff50 : 0xffffff)
+            .setTint(isValeTheme(this.room.theme) ? 0xb4ff50 : isVomitTheme(this.room.theme) ? 0xc01810 : 0xffffff)
             .setDepth(11),
         );
       }

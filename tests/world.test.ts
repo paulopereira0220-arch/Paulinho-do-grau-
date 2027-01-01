@@ -19,13 +19,14 @@ const STARTS: (string | null)[] = worldsConfig.map(({ start }) => start);
 const doorTile = ({ arrive }: DoorData) => `${arrive.x},${arrive.y}`;
 const room = (id: string): RoomData => rooms.get(id)!;
 /** Salas que foram feitas para o pulo duplo. */
-const LATE = ['S7', 'S8', 'S10', ...inWorld('sulfur').map(({ id }) => id)];
+const LATE = ['S7', 'S8', 'S10', ...[...inWorld('sulfur'), ...inWorld('vomit')].map(({ id }) => id)];
 
 describe('mundos', () => {
   it('cada mundo tem as suas salas e começa na primeira', () => {
     const ids = (world: string) => inWorld(world).map(({ id }) => id);
     expect(ids('blood').sort()).toEqual(['S1', 'S10', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']);
     expect(ids('sulfur').sort()).toEqual(['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9']);
+    expect(ids('vomit').sort()).toEqual(['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8']);
     expect(START_ROOM_ID).toBe('S1');
     for (const { id, start } of worldsConfig) if (start) expect(room(start).world).toBe(id);
   });
@@ -55,31 +56,34 @@ describe('mundos', () => {
     }
   });
 
-  it.each(['blood', 'sulfur'])('%s: cada sala ocupa um lugar só seu no mapa, encostada nas vizinhas', (world) => {
-    const phase = inWorld(world);
-    const cells = new Map<string, string>();
-    for (const { id, map, tiles } of phase) {
-      for (let x = 0; x < Math.floor(tiles[0]!.length / 40); x++) {
-        for (let y = 0; y < tiles.length / 22; y++) {
-          const key = `${map!.x + x},${map!.y + y}`;
-          expect(cells.get(key), `${id} em ${key}`).toBeUndefined();
-          cells.set(key, id);
+  it.each(['blood', 'sulfur', 'vomit'])(
+    '%s: cada sala ocupa um lugar só seu no mapa, encostada nas vizinhas',
+    (world) => {
+      const phase = inWorld(world);
+      const cells = new Map<string, string>();
+      for (const { id, map, tiles } of phase) {
+        for (let x = 0; x < Math.floor(tiles[0]!.length / 40); x++) {
+          for (let y = 0; y < tiles.length / 22; y++) {
+            const key = `${map!.x + x},${map!.y + y}`;
+            expect(cells.get(key), `${id} em ${key}`).toBeUndefined();
+            cells.set(key, id);
+          }
         }
       }
-    }
-    for (const from of phase) {
-      for (const door of from.doors) {
-        if (door.gate || door.area.x === 0) continue;
-        const [x, y] = [
-          from.map!.x + Math.round(from.tiles[0]!.length / 40),
-          from.map!.y + Math.floor(door.area.y / 22),
-        ];
-        // O Relicário fica em cima do Ossuário; todas as outras ficam à direita.
-        const key = door.id === 'secret' ? `${x - 1},${y - 1}` : `${x},${y}`;
-        expect(cells.get(key), `${from.id}.${door.id}`).toBe(door.to.room);
+      for (const from of phase) {
+        for (const door of from.doors) {
+          if (door.gate || door.area.x === 0) continue;
+          const [x, y] = [
+            from.map!.x + Math.round(from.tiles[0]!.length / 40),
+            from.map!.y + Math.floor(door.area.y / 22),
+          ];
+          // O Relicário fica em cima do Ossuário; todas as outras ficam à direita.
+          const key = door.id === 'secret' ? `${x - 1},${y - 1}` : `${x},${y}`;
+          expect(cells.get(key), `${from.id}.${door.id}`).toBe(door.to.room);
+        }
       }
-    }
-  });
+    },
+  );
 
   describe.each(phase.map((item) => [item.id, item] as const))('%s', (id, item) => {
     const spots = [

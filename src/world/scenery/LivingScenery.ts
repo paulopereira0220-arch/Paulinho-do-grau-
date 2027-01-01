@@ -6,13 +6,14 @@ import { Backdrop } from '../Backdrop';
 import { BloodHall } from '../BloodHall';
 import { CryptBackdrop } from '../CryptBackdrop';
 import { TEXTURES } from '../placeholderTextures';
-import { isOutdoors, isValeTheme, roomPixelSize, type RoomData, type RoomTheme } from '../roomData';
+import { isOutdoors, isValeTheme, isVomitTheme, roomPixelSize, type RoomData, type RoomTheme } from '../roomData';
 import { ValeBackdrop } from '../vale/ValeBackdrop';
+import { VomitBackdrop } from '../vomit/VomitBackdrop';
 import { Ambience } from './Ambience';
 import { Crows } from './Crows';
 import { Foreground } from './Foreground';
 import { GrassField } from './GrassField';
-import type { GrassTheme } from './livingArt';
+import { GRASS_LOOKS, type GrassTheme } from './livingArt';
 import { Wind } from './Wind';
 
 /** O que cai no ar de cada ambiente: folhas lá fora, poeira na cripta e neve perto do chefe. No salão do demônio pinga sangue. */
@@ -41,16 +42,26 @@ const FALLING: Record<
   swamp: { texture: TEXTURES.spark, tints: [0xc8ff60, 0xffc050, 0x50ffd0], speed: 0.14, fall: -0.45, pace: 2.4 },
   waxcave: { texture: TEXTURES.spark, tints: [0xffd060, 0xff9030, 0x8cff50], speed: 0.1, fall: -0.7, pace: 2.2 },
   titans: { texture: TEXTURES.leaf, tints: [0x9abc38, 0xd4e878, 0x5c8c28, 0xa01812], speed: 0.6, fall: 0.8, pace: 1.3 },
+  // No Vômito do Belzebu voam pétalas mortas, poeira vermelha dos vitrais e brasas de sangue.
+  terrace: {
+    texture: TEXTURES.leaf,
+    tints: [0x9c1018, 0x6e3420, 0xc83a2a, 0x3a1810],
+    speed: 0.9,
+    fall: 0.9,
+    pace: 1.9,
+  },
+  belfry: { texture: TEXTURES.spark, tints: [0xd83a50, 0x7c8474, 0xffb060], speed: 0.14, fall: 0.5, pace: 1.6 },
+  fountain: { texture: TEXTURES.spark, tints: [0xff3018, 0xff7a30, 0xa01010], speed: 0.12, fall: -0.8, pace: 2.8 },
 };
 const RISING_FROM = 130;
 
-type RoomBackdrop = Backdrop | CryptBackdrop | BloodHall | ValeBackdrop;
+type RoomBackdrop = Backdrop | CryptBackdrop | BloodHall | ValeBackdrop | VomitBackdrop;
 
 /** Junta tudo o que se mexe no cenário. É só desenho: nada aqui muda as regras do jogo. */
 export class LivingScenery {
   private readonly wind = new Wind();
   /** Capim, corvos e silhuetas da frente só existem ao ar livre. */
-  private readonly outdoors: { grass: GrassField; crows: Crows; foreground: Foreground } | null;
+  private readonly outdoors: { grass: GrassField | null; crows: Crows; foreground: Foreground } | null;
   private readonly ambience: Ambience;
   private readonly leaves: Phaser.GameObjects.Particles.ParticleEmitter[];
   private readonly gloom: Phaser.GameObjects.Image;
@@ -66,7 +77,7 @@ export class LivingScenery {
     this.backdrop = this.createBackdrop();
     this.outdoors = isOutdoors(room.theme)
       ? {
-          grass: new GrassField(scene, room, room.theme as GrassTheme),
+          grass: room.theme in GRASS_LOOKS ? new GrassField(scene, room, room.theme as GrassTheme) : null,
           crows: new Crows(scene, room, bus),
           foreground: new Foreground(scene, roomPixelSize(room).height),
         }
@@ -75,7 +86,8 @@ export class LivingScenery {
     const { texture, tints, speed, fall, life = 6000 } = FALLING[room.theme];
     // Só há luz perto do Paulinho; o resto do cenário cai no breu. Os personagens ficam por cima, com as cores cheias.
     const { scale } = sceneryConfig.gloom;
-    const strength = sceneryConfig.gloom[isValeTheme(room.theme) ? 'vale' : 'strength'];
+    const strength =
+      sceneryConfig.gloom[isValeTheme(room.theme) ? 'vale' : isVomitTheme(room.theme) ? 'vomit' : 'strength'];
     this.gloom = scene.add.image(0, 0, TEXTURES.gloom).setScale(scale).setAlpha(strength).setDepth(7.5);
     // Atrás e na frente do personagem, para dar profundidade.
     this.leaves = [
@@ -106,7 +118,7 @@ export class LivingScenery {
     this.ambience.update(this.wind, player, dt);
     if (this.outdoors) {
       const { grass, crows, foreground } = this.outdoors;
-      grass.update(this.wind, scrollX, scrollX + width, player, dt);
+      grass?.update(this.wind, scrollX, scrollX + width, player, dt);
       crows.update(player, width, dt);
       foreground.update(camera, this.wind);
     }
@@ -133,6 +145,7 @@ export class LivingScenery {
     if (theme === 'blood') return new BloodHall(this.scene, this.room);
     const bottom = roomPixelSize(this.room).height + cameraConfig.bottomMargin - cameraConfig.viewHeight;
     if (isValeTheme(theme)) return new ValeBackdrop(this.scene, theme, bottom);
+    if (isVomitTheme(theme)) return new VomitBackdrop(this.scene, theme, bottom);
     return new CryptBackdrop(this.scene, theme, bottom);
   }
 }

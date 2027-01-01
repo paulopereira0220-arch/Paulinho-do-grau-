@@ -20,16 +20,34 @@ export const ENEMY_KINDS = [
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
-export const ROOM_THEMES = ['graveyard', 'crypt', 'frost', 'blood', 'swamp', 'waxcave', 'titans'] as const;
+export const ROOM_THEMES = [
+  'graveyard',
+  'crypt',
+  'frost',
+  'blood',
+  'swamp',
+  'waxcave',
+  'titans',
+  'terrace',
+  'belfry',
+  'fountain',
+] as const;
 export type RoomTheme = (typeof ROOM_THEMES)[number];
 /** Ambientes do Vale do Enxofre: floresta, caverna de cera e pântano dos gigantes. Desenhos em vale/. */
 export const VALE_THEMES = ['swamp', 'waxcave', 'titans'] as const satisfies readonly RoomTheme[];
 export type ValeTheme = (typeof VALE_THEMES)[number];
 export const isValeTheme = (theme: RoomTheme): theme is ValeTheme =>
   (VALE_THEMES as readonly RoomTheme[]).includes(theme);
-/** Ambientes a céu aberto: o alto da sala é o céu, e há capim e silhuetas na frente. */
+/** Ambientes do Vômito do Belzebu: adro, campanário e salão da fonte. Desenhos em vomit/. */
+export const VOMIT_THEMES = ['terrace', 'belfry', 'fountain'] as const satisfies readonly RoomTheme[];
+export type VomitTheme = (typeof VOMIT_THEMES)[number];
+export const isVomitTheme = (theme: RoomTheme): theme is VomitTheme =>
+  (VOMIT_THEMES as readonly RoomTheme[]).includes(theme);
+/** Ambientes com pedra e fundo pintados em folhas grandes. */
+export const isPaintedTheme = (theme: RoomTheme): boolean => isValeTheme(theme) || isVomitTheme(theme);
+/** Ambientes a céu aberto: o alto da sala é o céu, e há corvos e silhuetas na frente. */
 export const isOutdoors = (theme: RoomTheme): boolean =>
-  theme === 'graveyard' || theme === 'swamp' || theme === 'titans';
+  theme === 'graveyard' || theme === 'swamp' || theme === 'titans' || theme === 'terrace';
 /** Altar, alavanca, portal, sineira, sino da bênção e relíquia se usam; o resto é enfeite. */
 export const PROP_KINDS = [
   'altar',
@@ -44,6 +62,7 @@ export const PROP_KINDS = [
   'cocoon',
   'web',
   'eggs',
+  'fountain',
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 

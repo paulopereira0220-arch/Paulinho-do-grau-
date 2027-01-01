@@ -4,10 +4,11 @@ import { viewOf } from '../../core/GameCamera';
 import { sceneryConfig } from '../../data';
 import { SHOP_TEXTURES } from '../../weapons/swordArt';
 import { TEXTURES } from '../placeholderTextures';
-import { isSolid, isValeTheme, TILE_SIZE, type RoomData, type RoomTheme } from '../roomData';
+import { isSolid, isValeTheme, isVomitTheme, TILE_SIZE, type RoomData, type RoomTheme } from '../roomData';
 import { planAmbience, type AmbienceKind, type AmbienceSpot } from './ambiencePlan';
 import { BEHIND, flicker, frameAt, SHINING, Swing, type Moment, type Ornament, type Point } from './ornament';
 import { valeOrnaments } from './valeOrnaments';
+import { vomitOrnaments } from './vomitOrnaments';
 import type { Wind } from './Wind';
 
 const FIRE = 0xffa040;
@@ -18,6 +19,9 @@ const DRIPS: Partial<Record<RoomTheme, number>> = {
   swamp: 0xd01812,
   waxcave: 0xe8d490,
   titans: 0xd01812,
+  terrace: 0xd01812,
+  belfry: 0xa81410,
+  fountain: 0xe02018,
 };
 const ACID = 0x9cff3a;
 /** Ponta do braço do poste, em relação ao pé dele. */
@@ -41,7 +45,7 @@ export class Ambience {
     this.ornaments = planAmbience(room).map((spot) => ({ spot, ...build[spot.kind](spot) }));
     this.nextBolt = sceneryConfig.storm.every * 0.5;
     this.storm =
-      room.theme === 'graveyard'
+      room.theme === 'graveyard' || room.theme === 'terrace'
         ? {
             bolt: scene.add
               .image(0, -12, SHOP_TEXTURES.living, 'storm-0')
@@ -50,7 +54,7 @@ export class Ambience {
               .setScrollFactor(0)
               .setVisible(false),
             flash: scene.add
-              .rectangle(0, 0, 10, 10, 0xdff2ff)
+              .rectangle(0, 0, 10, 10, room.theme === 'terrace' ? 0xb088ff : 0xdff2ff)
               .setOrigin(0)
               .setDepth(-15)
               .setScrollFactor(0)
@@ -135,6 +139,7 @@ export class Ambience {
       drip: (spot) => this.drip(spot),
       bubble: (spot) => this.bubble(spot),
       ...valeOrnaments(this.scene),
+      ...vomitOrnaments(this.scene),
     };
   }
 
@@ -390,6 +395,7 @@ export class Ambience {
   private bubble({ x, y, seed }: AmbienceSpot) {
     const foam = this.sprite('bubble-0', x, y + 2, 6).setOrigin(0.5, 1);
     if (isValeTheme(this.room.theme)) foam.setTint(ACID);
+    else if (isVomitTheme(this.room.theme)) foam.setTint(0xff3020);
     const every = 1.4 + seed * 2.2;
     return {
       images: [foam],

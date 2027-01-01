@@ -17,8 +17,6 @@ import waxcaveNear from './images/waxcave-near.webp';
 import waxcaveTiles from './images/waxcave-tiles.webp';
 import atlas from './propsAtlas.json';
 
-/** Cada camada tem 1024 x 448 pontos e se repete de lado. `ground` é a linha do chão pintado. */
-export const VALE_LAYER = { width: 1024, height: 448, ground: 392 } as const;
 export type ValeLayer = 'far' | 'canopy' | 'mid' | 'near';
 export type ValeProp = keyof typeof atlas;
 /** Enfeites do ninho da Viúva. */

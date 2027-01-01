@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, melted)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, melted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -742,12 +742,15 @@ async function slay(room, names) {
     }
     const now = await phone.stats();
     left = now.enemies;
-    if (now.room !== room) break;
-    // Encostou na parede, passou por todos ou está quase na porta: vira.
+    if (now.room !== room) {
+      check(`${room}: o robô de teste continua na sala`, false, `foi para ${now.room} saindo de ${last}`);
+      break;
+    }
+    // Encostou na parede, passou por todos ou está chegando perto de uma porta: vira (um golpe ou empurrão já o faria sair da sala).
     // O verme some debaixo da terra e vem até ele: melhor esperar no lugar, batendo para os dois lados.
     waiting = room === 'T8' && left === 1 && now.x > 480;
     if (waiting) toward = toward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
-    else if (Math.abs(now.x - last) < 6 || now.x > 670 || now.x < 130)
+    else if (Math.abs(now.x - last) < 6 || now.x > 590 || now.x < 170)
       toward = now.x > 360 ? 'ArrowLeft' : 'ArrowRight';
     last = now.x;
   }
@@ -816,7 +819,7 @@ async function widow() {
   check('ela vale 2.000 moedas', (await phone.saved()).coins >= 2000);
 }
 
-/** O portal da Viúva solta o terceiro mundo, que ainda está sendo criado. */
+/** O portal da Viúva solta o terceiro mundo, e dá para entrar nele. */
 async function widowPortal() {
   const phone = await openSave({ ...IN_THE_NEST, flags: [...WON, 'viuva-derrotada'] });
   check('dá para chegar ao portal dela', await phone.reach(552));
@@ -830,8 +833,44 @@ async function widowPortal() {
   await phone.wait(900);
   check('só o Inferno continua preso', (await phone.page.locator('.world.is-locked').count()) === 1);
   await phone.page.getByRole('button', { name: /^Vômito do Belzebu/ }).tap();
-  const soon = phone.page.getByText('ainda está sendo criado');
-  check('e ele avisa que ainda está sendo criado', await phone.waitFor(() => soon.isVisible(), 4000));
+  await phone.page.locator('.touch-button').first().waitFor({ timeout: 20000 });
+  await phone.wait(900);
+  check('e dá para entrar nele', (await phone.stats()).room === 'B1');
+}
+
+const FREED = [...WON, 'viuva-derrotada', 'mundo-vencido:sulfur'];
+const IN_THE_VOMIT = { ...IN_THE_NEST, world: 'Vômito do Belzebu', flags: FREED };
+
+/** O terceiro mundo: descansar no altar, seguir para a direita e ver o mapa dele. */
+async function vomit() {
+  const phone = await openSave({ ...IN_THE_VOMIT, roomId: 'B1', altarRoomId: 'B1', camps: ['S8', 'V8'] });
+  await phone.shot('46-adro');
+  check('o Vômito do Belzebu tem um altar na entrada', await phone.reach(216));
+  await phone.tap('interact');
+  check('descansar salva o altar de lá', await phone.waitFor(async () => (await phone.saved()).camps.includes('B1')));
+  await phone.page.keyboard.down('ArrowRight');
+  check('o adro leva ao jardim', await phone.waitFor(async () => (await phone.stats()).room === 'B2', 20000));
+  await phone.page.keyboard.up('ArrowRight');
+  await phone.wait(900);
+  await phone.page.getByRole('button', { name: 'Mapa' }).tap();
+  await phone.wait(300);
+  await phone.shot('47-mapa-do-vomito');
+}
+
+/** Cada ambiente do terceiro mundo abre e não tem inimigos ainda. */
+async function vomitRooms() {
+  for (const [roomId, doorId] of [
+    ['B3', 'east'],
+    ['B5', 'east'],
+    ['B6', 'west'],
+    ['B8', 'west'],
+  ]) {
+    const phone = await openSave({ ...IN_THE_VOMIT, roomId, doorId, altarRoomId: 'B7', camps: ['S8', 'V8', 'B7'] });
+    await phone.wait(1500);
+    const { room, enemies } = await phone.stats();
+    check(`${roomId} abre pela porta ${doorId}`, room === roomId && enemies === 0, `${room} ${enemies}`);
+    await phone.shot(`48-${roomId}-${doorId}`);
+  }
 }
 
 /** Morrer para a Viúva: a cena do ácido, até sobrarem os ossos. */
@@ -1138,6 +1177,8 @@ const scenarios = {
   tombs,
   widow,
   widowPortal,
+  vomit,
+  vomitRooms,
   melted,
   horde,
   grab,

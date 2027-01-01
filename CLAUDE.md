@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 7 (Vale do Enxofre), versão 0.8.0: chefe do Vale e avisos com letras de sangue, aguardando aprovação. Etapas 1 a 6 e o Vale (V1 a V8) aprovados.
-Depois da aprovação: polimento (opções, copiar o save) e, no fim, o APK.
+**Etapa atual:** terceiro mundo, Vômito do Belzebu, versão 0.9.0: **só o cenário** (B1 a B8, sem inimigos), aguardando aprovação. Banho Sangrento e Vale do Enxofre, com as chefias, aprovados.
+Depois da aprovação: inimigos comuns desse mundo (o dono manda as imagens), depois o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
 
@@ -72,7 +72,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   O Paulinho 3D (`hero.webp`) é o recorte da imagem do dono, espelhado; `sway.png` diz o que o vento mexe (vermelho = capa, verde = cabelo, azul = saia).
   Castelo e céu são pintura nossa. O castelo fica preso à direita e ele, à esquerda. Sem WebGL aparece a mesma cena parada.
 - **Escolha de mundo:** `src/ui/worlds/WorldScreen.ts`, depois de Jogar, Continuar ou Novo jogo. Mundos em `data/worlds.json`; a regra de abrir fica em `world/worlds.ts`.
-  Cada mundo abre com a marca `worldFlag(id)` do anterior no save, gravada ao entrar no portal do chefe (objeto `portal` da sala, com `flag` e `needs`). Mundo aberto com `ready: false` avisa que ainda está sendo criado.
+  Cada mundo abre com a marca `worldFlag(id)` do anterior no save, gravada ao entrar no portal do chefe (objeto `portal` da sala, com `flag` e `needs`). Mundo aberto com `start: null` avisa que ainda está sendo criado.
 - **Portal do chefe:** regra em `Exploration` (`openPortal`, `cross`), desenho em `world/PortalView.ts`. Depois do escuro, `App.leaveByPortal` abre a escolha de mundo e
   `ui/worlds/ChainBreak.ts` mostra as correntes do próximo mundo se quebrando (`brokenChains.ts` corta a imagem em pedaços). Só na primeira vez.
 - **Hordas:** `hordes` no arquivo da sala; regra em `world/Hordes.ts`, desenho em `effects/Summoning.ts`. A sala cria os monstros em `RoomScene.addEnemy`.
@@ -101,7 +101,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
 - Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio, `^` espinho, `~` água rasa. As portas são de mão dupla.
-- **Sala nova:** siga `docs/NEW_ROOM.md`. Banho Sangrento: `S1` a `S8` e `S10`. Vale do Enxofre: `V1` a `V9` (a V9 é o ninho da chefe).
+- **Sala nova:** siga `docs/NEW_ROOM.md`. Banho Sangrento: `S1` a `S8` e `S10`. Vale do Enxofre: `V1` a `V9` (a V9 é o ninho da chefe). Vômito do Belzebu: `B1` a `B3` (adro), `B4` a `B6` (campanário), `B7` e `B8` (salão da fonte, lugar do chefe).
 - **Mundos no save:** cada sala tem `world`; `camps` guarda o último altar de cada mundo, e `App.continueGame` volta para ele. O mapa só mostra o mundo atual.
 - **Monstros do Vale:** uma classe só, `src/enemies/fiend/Fiend.ts`, com golpes descritos em `data/enemies/{butcher,hound,bones,worm}.json` (`fiendSchema`). Golpe novo costuma ser só um item em `moves`.
   Só podem ser agarrados com metade da vida (`grab.below`); a barra fica dourada para avisar. Testes em `tests/fiends.test.ts`.
@@ -113,6 +113,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Letras de sangue:** avisos, dicas e nomes de sala passam por `ui/bloodText.ts` (fonte Nosifer, licença livre em `public/assets/fonts/`). Textos longos, menus e números continuam na fonte normal, para dar para ler.
 - **Cenário do Vale:** `src/world/vale/`. `ValeBackdrop` desenha as camadas e as peças vivas do fundo (`livingSpots.json`); `scenery/valeOrnaments.ts`, os enfeites presos à sala. `isValeTheme` e `isOutdoors` ficam em `roomData.ts`.
   As pedras são um desenho grande cortado em tiles (`valeTiles.ts`), por isso a textura continua de um tile para o outro.
+- **Cenário do Vômito do Belzebu:** `src/world/vomit/`, com temas `terrace`, `belfry` e `fountain`. `VomitBackdrop` e `ValeBackdrop` herdam de `world/painted/PaintedBackdrop.ts` (camadas que se repetem e peças vivas de `livingSpots.json`).
+  `FountainView` é a fonte da B8 (objeto `fountain` da sala); `scenery/vomitOrnaments.ts`, os enfeites. No adro a primeira linha da sala é céu: segura o jogador, mas não aparece. A lua abre o olho a cada 13 s.
 - `world/Exploration.ts` tem as regras fora da luta (altar, alavanca, passagens, espinhos, dicas, cinzas), testáveis sem Phaser.
   `world/RoomProps.ts` só desenha. `world/mapModel.ts` monta o mapa e `ui/MapScreen.ts` mostra.
 - `tests/world.test.ts` percorre todas as salas com a física real (`tests/reach.ts`): caminho possível, sem ficar preso, da esquerda para a direita.
@@ -149,7 +151,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   A escolha é obrigatória depois de tocar o sino, para não dar para sortear de novo. Valem junto com os poderes das espadas.
 - **Raimundinha** (nome dado pelo dono), a sineira cega, fica no Refúgio e também na Gruta das velas, no Vale, e conversa com o Paulinho, que responde debochado. O sininho em cima dela avisa que há novidade.
 - **Relíquia** (S10): +20 de vida máxima para sempre, marca `relicario`. Novo jogo recomeça sem ela.
-- **Viúva do Enxofre** (nome nosso, o dono pode trocar): 820 de vida, dez golpes, 2.000 moedas. Aparece igual ao GIF do dono. Vencê-la abre o portal para o Vômito do Belzebu, ainda com `ready: false`.
+- **Viúva do Enxofre** (nome nosso, o dono pode trocar): 820 de vida, dez golpes, 2.000 moedas. Aparece igual ao GIF do dono. Vencê-la abre o portal para o Vômito do Belzebu.
 - **Mundos:** Banho Sangrento (a fase 1), Vale do Enxofre, Vômito do Belzebu e, embaixo, Inferno Absoluto. Save novo começa só com o primeiro aberto.
   Quem abre o próximo é o Demônio de Chifres, pelo portal que surge onde ele morreu (pedido do dono). Em saves em que ele já morreu, o portal espera no meio da sala. O Azhariel foi descartado pelo dono. Emblemas pintados por nós no estilo da referência do dono.
 - **Hordas** em S2, S4, S5 e S7. Não trancam as portas, voltam ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
@@ -166,6 +168,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
 - Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T9` (Viúva), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
+
+- **Vômito do Belzebu:** três ambientes a partir das imagens do dono (adro com lua laranja, campanário com sinos, salão da fonte de sangue), pintados por nós no mesmo estilo. As referências parecem ser de jogos comerciais: não copiar para o projeto. Ele quer bastante sombra, textura e sangue.
 
 - **Caminho da esquerda para a direita:** entrar pela esquerda e sair pela direita, em todas as salas. Pedido do dono.
 

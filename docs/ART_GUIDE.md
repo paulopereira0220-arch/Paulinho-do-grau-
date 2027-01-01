@@ -116,3 +116,11 @@ Pintado por nós no estilo das referências do dono, que são de outros autores 
 - **Chefe:** `src/enemies/widow/images/widow.png` é o GIF do dono, pixel por pixel. Não repintar. Ácido, garras, cabelo e ossos são folhas separadas, pintadas por nós.
 - **Ninho:** `nest.webp` (casulos, teias e ovos).
 - Regra do lugar: textura em tudo, sangue em tudo e sempre algo se mexendo.
+
+## Vômito do Belzebu
+
+- **Regra do dono:** muito contraste, sombra pesada, textura em tudo e sangue. Só se vê bem o que está perto de vela, tocha, vitral ou lua.
+- **Adro (`terrace`):** lua laranja enorme, que às vezes abre um olho; céu roxo, catedral carmesim ao longe, torres com vitral aceso, estátuas chorando sangue e gárgulas que vomitam.
+- **Campanário (`belfry`):** tijolo verde-escuro, sinos de bronze que balançam, com um enforcado no lugar do badalo, engrenagens e vitrais quebrados com o céu vermelho atrás.
+- **Salão da fonte (`fountain`):** tijolo em brasa, raízes de carne, espinheiros e a fonte com três mortos que respiram e choram sangue.
+- Camadas de 1024 x 448, com o chão pintado na linha 392, como no Vale.

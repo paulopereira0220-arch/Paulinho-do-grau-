@@ -2,6 +2,7 @@ import { random } from '../../art/noise';
 import { sceneryConfig } from '../../data';
 import { isSolid, TILE_SIZE, type RoomData } from '../roomData';
 import valeAtlas from '../vale/propsAtlas.json';
+import vomitAtlas from '../vomit/propsAtlas.json';
 import atlas from './livingAtlas.json';
 
 export type AmbienceKind = keyof (typeof sceneryConfig.ambience)['crypt'];
@@ -43,6 +44,15 @@ const SHAPES: Partial<Record<AmbienceKind, Shape>> = {
   lantern: { hold: 'floor', ...size(atlas.post) },
   banner: { hold: 'ceiling', ...size(atlas.banner) },
   bannerBlue: { hold: 'ceiling', ...size(atlas.bannerBlue) },
+  tollBell: { hold: 'ceiling', ...size(vomitAtlas.bell) },
+  crucified: { hold: 'floor', ...size(vomitAtlas.crucified) },
+  idol: { hold: 'floor', ...size(vomitAtlas.idol) },
+  spiked: { hold: 'floor', ...size(vomitAtlas.spiked) },
+  torchRed: { hold: 'floor', ...size(vomitAtlas.torchred) },
+  candelabra: { hold: 'floor', ...size(vomitAtlas.candelabra) },
+  roses: { hold: 'ceiling', ...size(vomitAtlas.roses) },
+  berries: { hold: 'floor', ...size(vomitAtlas.berries) },
+  maggots: { hold: 'floor', ...size(vomitAtlas.maggots) },
   corpse: { hold: 'ceiling', ...size(valeAtlas.body) },
   impaled: { hold: 'floor', ...size(valeAtlas.impaled) },
   guts: { hold: 'ceiling', ...size(valeAtlas.guts) },
@@ -64,6 +74,7 @@ const SHAPES: Partial<Record<AmbienceKind, Shape>> = {
   ghost: { hold: 'wall', ...size(atlas.ghost), up: 84 },
   bat: { hold: 'wall', ...size(atlas.bat), up: 124 },
   eyes: { hold: 'wall', ...size(atlas.eyes), up: 46 },
+  swarm: { hold: 'wall', width: 40, height: 30, up: 84 },
 };
 
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -78,7 +89,9 @@ export function planAmbience(room: RoomData): AmbienceSpot[] {
   const wet = (x: number, y: number) => room.tiles[y]?.[x] === '~';
   const taken: Box[] = [
     ...room.doors.map(({ area }) => around(area.x, area.y, area.w, area.h, 1)),
-    ...room.props.map(({ x, y }) => around(x - 1, y - 3, 3, 4, 1)),
+    ...room.props.map(({ kind, x, y }) =>
+      kind === 'fountain' ? around(x - 9, y - 14, 19, 15, 1) : around(x - 1, y - 3, 3, 4, 1),
+    ),
   ];
 
   const places: Record<Hold, { x: number; y: number; floor: number }[]> = {
@@ -98,7 +111,7 @@ export function planAmbience(room: RoomData): AmbienceSpot[] {
       if (isSolid(room, x, end)) {
         places.floor.push({ x: at, y: end * TILE_SIZE, floor: end * TILE_SIZE });
         places.wall.push({ x: at, y: end * TILE_SIZE, floor: end * TILE_SIZE });
-        if (isSolid(room, x, y - 1) && (room.theme !== 'graveyard' || y > 2))
+        if (isSolid(room, x, y - 1) && ((room.theme !== 'graveyard' && room.theme !== 'terrace') || y > 2))
           places.ceiling.push({ x: at, y: y * TILE_SIZE, floor: end * TILE_SIZE });
       }
       y = end;

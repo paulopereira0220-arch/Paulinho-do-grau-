@@ -1,16 +1,19 @@
 import type Phaser from 'phaser';
 import { cameraConfig } from '../data';
 import { TEXTURES, tilesTexture } from './placeholderTextures';
-import { isSolid, isValeTheme, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
+import { isPaintedTheme, isSolid, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
 import { edgeFrame, OPEN, TILE_FRAMES } from './tileArt';
 import { VALE_TILES, valePiece } from './vale/valeTiles';
+
+/** No adro a primeira linha é céu: não pende nada dela. */
+const underSky = (room: RoomData, y: number): boolean => room.theme === 'terrace' && y === 0;
 
 /** Monta a sala na cena: tiles com colisão e parede em volta. */
 export function buildRoom(scene: Phaser.Scene, room: RoomData): Phaser.Tilemaps.TilemapLayer {
   const size = roomPixelSize(room);
   paintSurroundings(scene, room, size);
 
-  const pick = isValeTheme(room.theme) ? valeTile : tileFrame;
+  const pick = isPaintedTheme(room.theme) ? valeTile : tileFrame;
   const data = room.tiles.map((row, y) => [...row].map((_, x) => pick(room, x, y)));
   const map = scene.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
   const stone = tilesTexture(room.theme);
@@ -18,7 +21,9 @@ export function buildRoom(scene: Phaser.Scene, room: RoomData): Phaser.Tilemaps.
   const layer = tileset && map.createLayer(0, tileset, 0, 0);
   if (!layer) throw new Error(`Não foi possível montar a sala ${room.id}`);
   layer.setCollisionByExclusion([-1]);
-  if (isValeTheme(room.theme)) hangFringe(scene, room, stone);
+  if (isPaintedTheme(room.theme)) hangFringe(scene, room, stone);
+  // No adro não há teto: a borda de cima segura o jogador, mas o que se vê é o céu.
+  if (room.theme === 'terrace') layer.forEachTile((tile) => tile.setAlpha(tile.y === 0 ? 0 : 1));
   hangShadows(scene, room);
   return layer as Phaser.Tilemaps.TilemapLayer;
 }
@@ -41,7 +46,7 @@ function tileFrame(room: RoomData, x: number, y: number): number {
   return edgeFrame(mask, x * 7 + y * 13);
 }
 
-/** No Vale a pedra é um desenho grande cortado em tiles: por isso a textura continua de um para o outro. */
+/** No Vale e no Vômito do Belzebu a pedra é um desenho grande cortado em tiles: por isso a textura continua de um para o outro. */
 function valeTile(room: RoomData, x: number, y: number): number {
   const frame = tileFrame(room, x, y);
   if (frame < 0) return frame;
@@ -54,7 +59,7 @@ function valeTile(room: RoomData, x: number, y: number): number {
 function hangFringe(scene: Phaser.Scene, room: RoomData, stone: string): void {
   const data = room.tiles.map((row, y) =>
     [...row].map((_, x) =>
-      y > 0 && !isSolid(room, x, y) && isSolid(room, x, y - 1)
+      y > 0 && !underSky(room, y - 1) && !isSolid(room, x, y) && isSolid(room, x, y - 1)
         ? VALE_TILES.fringe * VALE_TILES.columns + valePiece(x, y)
         : -1,
     ),
@@ -67,6 +72,7 @@ function hangFringe(scene: Phaser.Scene, room: RoomData, stone: string): void {
 /** Uma faixa de sombra debaixo de cada plataforma e do teto. */
 function hangShadows(scene: Phaser.Scene, room: RoomData): void {
   room.tiles.forEach((row, y) => {
+    if (underSky(room, y)) return;
     const hangs = (x: number) => isSolid(room, x, y) && y + 1 < room.tiles.length && !isSolid(room, x, y + 1);
     for (let x = 0; x < row.length; x++) {
       if (!hangs(x)) continue;

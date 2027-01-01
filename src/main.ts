@@ -5,6 +5,7 @@ import { loadShotArt } from './enemies/projectiles/shotArt';
 import { loadHeroArt } from './player/sprites/heroArt';
 import { loadSwordArt } from './weapons/swordArt';
 import { loadValeArt } from './world/vale/valeArt';
+import { loadVomitArt } from './world/vomit/vomitArt';
 import { loadWidowArt } from './enemies/widow/widowArt';
 import { ErrorLog } from './services/ErrorLog';
 import './ui/styles.css';
@@ -37,6 +38,7 @@ await Promise.all([
   loadHeroArt(),
   loadSwordArt(),
   loadValeArt(),
+  loadVomitArt(),
   loadWidowArt(),
 ]);
 new App(

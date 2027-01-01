@@ -5,6 +5,7 @@
 > - O **Azhariel foi descartado**. A seção 7 e a sala S9 não existem mais. Quem fecha a fase 1 é o Demônio de Chifres, e o portal dele abre o próximo mundo.
 > - O jogo tem quatro mundos. O segundo, **Vale do Enxofre**, tem as salas V1 a V9, três ambientes (floresta, caverna de cera e pântano dos gigantes) e quatro monstros mais fortes: açougueiro, cão de piche, carregador de túmulo e verme da dama de ferro.
 > - Chefe do Vale: a **Viúva do Enxofre**, exatamente igual ao GIF do dono, na sala V9. Dez golpes, com ácido, cabelo e veias de ouro; com metade da vida ela ruge e ganha mais dois. Quem morre para ela derrete até sobrarem os ossos. Vencê-la abre o portal para o Vômito do Belzebu.
+> - O terceiro mundo, **Vômito do Belzebu**, tem as salas B1 a B8 e três ambientes: o adro sob a lua podre, o campanário e o salão da fonte dos três mortos. Por enquanto é só cenário; os inimigos e o chefe ainda vão entrar.
 
 Você é o programador principal e game designer técnico deste projeto. Vamos construir a base de um Metroidvania 2D de ação, com a primeira fase jogável do início ao chefe. O código precisa ser organizado para eu acrescentar fases, inimigos, armas e habilidades depois, sem reescrever o que já existe.
 

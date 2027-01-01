@@ -1,6 +1,6 @@
 [
   { "id": "blood", "name": "Banho Sangrento", "emblem": "blood", "opensAfter": null, "start": "S1" },
   { "id": "sulfur", "name": "Vale do Enxofre", "emblem": "sulfur", "opensAfter": "blood", "start": "V1" },
-  { "id": "vomit", "name": "Vômito do Belzebu", "emblem": "fly", "opensAfter": "sulfur", "start": null },
+  { "id": "vomit", "name": "Vômito do Belzebu", "emblem": "fly", "opensAfter": "sulfur", "start": "B1" },
   { "id": "inferno", "name": "Inferno Absoluto", "emblem": "inferno", "opensAfter": "vomit", "start": null }
 ]
