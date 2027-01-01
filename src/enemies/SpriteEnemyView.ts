@@ -22,11 +22,11 @@ export interface EnemySprite {
 /** Ritmo do tremor da brasa que avisa do golpe. */
 const WARNING_SPEED = 32;
 /** Golpes em arco. A estocada da lança e a investida não deixam rastro. */
-const SWINGS = new Set(['punch', 'hammer']);
+const SWINGS = new Set(['punch', 'hammer', 'rake']);
 
 /** Desenho comum dos inimigos: quadro, clarão, brasa de aviso, rastro, barrinhas e queda. */
 export class SpriteEnemyView implements EnemyView {
-  private readonly image: Phaser.GameObjects.Image;
+  protected readonly image: Phaser.GameObjects.Image;
   /** Brasa na arma durante a preparação: é o aviso do golpe. */
   private readonly glow: Phaser.GameObjects.Image;
   private readonly swing: Phaser.GameObjects.Image;
@@ -80,7 +80,7 @@ export class SpriteEnemyView implements EnemyView {
     else this.image.clearTint();
     this.warn(frame, x, y);
     this.drawSwing(x, y);
-    if (enemy.state === 'dying') this.topple(dt);
+    if (enemy.state === 'dying') this.die(dt);
     this.bars.draw(x, y - sprite.barsHeight, enemy, enemy.state !== 'dying', dt);
   }
 
@@ -114,7 +114,7 @@ export class SpriteEnemyView implements EnemyView {
     const { scale } = ENEMY_ART[this.sprite.art];
     const step = Math.min(SLASH_STEPS - 1, Math.floor(this.time * 40));
     swing
-      .setFrame(`${enemy.state === 'hammer' ? 'attack3' : 'attack1'}-${step}`)
+      .setFrame(`${enemy.state === 'punch' ? 'attack1' : 'attack3'}-${step}`)
       .setPosition(
         Math.round(x + enemy.facing * enemy.hurtbox.width * 1.3),
         Math.round(y - enemy.hurtbox.height * 0.55),
@@ -124,7 +124,7 @@ export class SpriteEnemyView implements EnemyView {
   }
 
   /** Cai de costas e some. Os pedaços e a poça ficam por conta do sangue. */
-  private topple(dt: number): void {
+  protected die(dt: number): void {
     this.dying = Math.min(1, this.dying + dt / this.sprite.dyingTime);
     const fall = Math.min(1, this.dying * 1.8);
     this.image

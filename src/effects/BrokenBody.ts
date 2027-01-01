@@ -1,0 +1,159 @@
+import Phaser from 'phaser';
+import type { EventBus } from '../services/EventBus';
+import type { BodyPart } from './bodyPart';
+
+const GRAVITY = 820;
+const QUARTER = Math.PI / 2;
+
+interface Piece {
+  part: BodyPart;
+  image: Phaser.GameObjects.Image;
+  loose: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  spin: number;
+  nextDrop: number;
+}
+
+export interface BodyPlace {
+  /** Ponto dos pés. */
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  rotation?: number;
+}
+
+/** Corpo feito de pedaços: inteiro, ele se move junto; cada pedaço arrancado voa, quica e sangra sozinho. */
+export class BrokenBody<Name extends string> {
+  private readonly pieces: Map<Name, Piece>;
+  private place: Required<BodyPlace> = { x: 0, y: 0, facing: 1, rotation: 0 };
+
+  constructor(
+    scene: Phaser.Scene,
+    texture: string,
+    parts: readonly BodyPart[],
+    /** Os pés dentro da imagem. */
+    private readonly feet: { x: number; y: number },
+    private readonly scale: number,
+    depth: number,
+    private readonly bus: EventBus,
+    private readonly solidAt: (x: number, y: number) => boolean,
+  ) {
+    this.pieces = new Map(
+      parts.map((part) => {
+        const image = scene.add
+          .image(0, 0, texture, part.name)
+          .setOrigin(part.pivot.x / part.canvas.width, part.pivot.y / part.canvas.height)
+          .setDepth(depth);
+        return [
+          part.name as Name,
+          { part, image, loose: false, x: 0, y: 0, vx: 0, vy: 0, spin: 0, nextDrop: 0 } satisfies Piece,
+        ];
+      }),
+    );
+  }
+
+  /** Posição do corpo. Só leva junto o que ainda não foi arrancado. */
+  moveTo({ x, y, facing, rotation = 0 }: BodyPlace): void {
+    this.place = { x, y, facing, rotation };
+    const [cos, sin] = [Math.cos(rotation), Math.sin(rotation)];
+    for (const piece of this.pieces.values()) {
+      if (piece.loose) continue;
+      const dx = (piece.part.pivot.x - this.feet.x) * this.scale * facing;
+      const dy = (piece.part.pivot.y - this.feet.y) * this.scale;
+      piece.x = x + dx * cos - dy * sin;
+      piece.y = y + dx * sin + dy * cos;
+      piece.image.setRotation(rotation);
+      this.draw(piece);
+    }
+  }
+
+  /** Arranca um pedaço. */
+  rip(name: Name, vx: number, vy: number, size = 1): void {
+    const piece = this.pieces.get(name)!;
+    if (piece.loose) return;
+    Object.assign(piece, { loose: true, vx, vy, spin: (vx / 26) * (0.7 + Math.random() * 0.6) });
+    this.bus.emit('gore:rip', { x: piece.x, y: piece.y, direction: vx < 0 ? -1 : 1, size });
+  }
+
+  /** Jato de sangue do lugar onde o pedaço está (ou estava). */
+  bleed(name: Name, count: number, power: number): void {
+    const { part } = this.pieces.get(name)!;
+    const { x, y, facing, rotation } = this.place;
+    const dx = (part.pivot.x - this.feet.x) * this.scale * facing * 0.6;
+    const dy = (part.pivot.y - this.feet.y) * this.scale;
+    this.bus.emit('gore:spray', {
+      x: x + dx * Math.cos(rotation) - dy * Math.sin(rotation),
+      y: y + dx * Math.sin(rotation) + dy * Math.cos(rotation),
+      direction: Math.random() < 0.5 ? -1 : 1,
+      count,
+      power,
+    });
+  }
+
+  tint(color: number | null): void {
+    for (const { image } of this.pieces.values()) {
+      if (color === null) image.clearTint();
+      else image.setTintFill(color);
+    }
+  }
+
+  setAlpha(alpha: number): void {
+    for (const { image } of this.pieces.values()) image.setAlpha(alpha);
+  }
+
+  update(dt: number): void {
+    for (const piece of this.pieces.values()) if (piece.loose) this.fly(piece, dt);
+  }
+
+  destroy(): void {
+    for (const { image } of this.pieces.values()) image.destroy();
+  }
+
+  private fly(piece: Piece, dt: number): void {
+    const { image, part } = piece;
+    // Pedaço comprido sempre termina deitado: a volta mais próxima em que o lado fino fica para baixo.
+    const tall = part.half.y > part.half.x ? 1 : 0;
+    const flat = Math.round((image.rotation / QUARTER - tall) / 2) * 2 + tall;
+    const lying = Math.min(part.half.x, part.half.y) * this.scale;
+    const before = piece.x;
+    piece.vy += GRAVITY * dt;
+    piece.x += piece.vx * dt;
+    piece.y += piece.vy * dt;
+    if (this.solidAt(piece.x + Math.sign(piece.vx) * 6, piece.y)) {
+      piece.x = before;
+      piece.vx *= -0.35;
+      piece.spin *= -0.6;
+    }
+    const grounded = piece.vy > 0 && this.solidAt(piece.x, piece.y + lying);
+    if (grounded) {
+      if (piece.vy > 120) {
+        this.bus.emit('gore:spray', {
+          x: piece.x,
+          y: piece.y,
+          direction: piece.vx < 0 ? -1 : 1,
+          count: 6,
+          power: 0.6,
+        });
+      }
+      while (this.solidAt(piece.x, piece.y + lying - 1)) piece.y -= 1;
+      piece.vy = piece.vy > 120 ? piece.vy * -0.32 : 0;
+      piece.vx *= 0.6;
+      // Ele assenta deitado em vez de parar na quina.
+      piece.spin = (flat * QUARTER - image.rotation) * 9;
+    }
+    image.rotation += piece.spin * dt;
+    piece.nextDrop -= dt;
+    if (piece.nextDrop <= 0 && Math.abs(piece.vy) + Math.abs(piece.vx) > 60) {
+      piece.nextDrop = 0.05;
+      this.bus.emit('gore:spray', { x: piece.x, y: piece.y, direction: 1, count: 1, power: 0.2 });
+    }
+    this.draw(piece);
+  }
+
+  private draw({ image, x, y }: Piece): void {
+    image.setPosition(Math.round(x), Math.round(y)).setScale(this.place.facing * this.scale, this.scale);
+  }
+}

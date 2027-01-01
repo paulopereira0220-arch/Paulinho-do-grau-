@@ -1,4 +1,5 @@
 import { PixelCanvas, type Point } from '../art/PixelCanvas';
+import type { HeroPart } from './heroParts';
 import type { HeroPose } from './heroPoses';
 
 /** Tamanho de cada quadro e posição do chão dentro dele. */
@@ -320,19 +321,80 @@ function drawHead(canvas: PixelCanvas, [hx, hy]: Point, { hair, wave, flutter, b
   );
 }
 
+const WOUND = '#7a0a0a';
+const WOUND_LIGHT = '#c81e14';
+const BONE = '#efe4cc';
+
+/** Carne viva com o osso aparecendo, onde o pedaço foi arrancado. */
+function drawWound(canvas: PixelCanvas, [x, y]: Point, size: number): void {
+  canvas.ellipse(x, y, size, size, WOUND);
+  canvas.ellipse(x, y, size - 1.4, size - 1.4, WOUND_LIGHT);
+  canvas.rect(x - 1, y - 1, 2, 2, BONE);
+}
+
+/** Um pedaço do corpo sozinho, com a ferida na emenda. */
+export function drawHeroPart(part: HeroPart, pose: HeroPose): PixelCanvas {
+  const canvas = new PixelCanvas(HERO_FRAME.width, HERO_FRAME.height, HERO_FRAME.originX, HERO_FRAME.originY);
+  const { hip, chest, head, shoulders, hips } = jointsOf(pose);
+  const limb = (near: boolean, arm: boolean): void => {
+    const from = (arm ? shoulders : hips)[near ? 1 : 0]!;
+    if (arm) drawArm(canvas, from, near ? pose.nearHand : pose.farHand, near);
+    else drawLeg(canvas, from, near ? pose.nearFoot : pose.farFoot, near);
+    drawWound(canvas, from, arm ? 3 : 3.5);
+  };
+  const painters: Record<HeroPart, () => void> = {
+    torso() {
+      drawCoat(canvas, pose, chest);
+      drawTorso(canvas, pose, chest);
+      drawCollar(canvas, chest);
+      for (const shoulder of shoulders) drawWound(canvas, shoulder, 3);
+      drawWound(canvas, [hip[0], hip[1] + 2], 4);
+      drawWound(canvas, [chest[0], chest[1] - 3], 3.5);
+    },
+    head() {
+      drawWound(canvas, [head[0], head[1] + 5], 3);
+      drawHead(canvas, head, pose);
+    },
+    nearArm: () => limb(true, true),
+    farArm: () => limb(false, true),
+    nearLeg: () => limb(true, false),
+    farLeg: () => limb(false, false),
+  };
+  painters[part]();
+  canvas.outline(C.rim, C.rimShade);
+  return canvas;
+}
+
+/** Pontos onde cabeça, braços e pernas se prendem. Em cada par, o de trás vem primeiro. */
+function jointsOf({ hip, lean, nod }: HeroPose) {
+  const [hx, hy] = hip;
+  const chest: Point = [hx + lean, hy - 14 + lean * 0.25];
+  return {
+    hip,
+    chest,
+    head: [chest[0] + 1 + lean * 0.25, chest[1] - 6.5 + nod] as Point,
+    shoulders: [
+      [chest[0] + 5, chest[1] + 2],
+      [chest[0] - 6, chest[1] + 3],
+    ] as Point[],
+    hips: [
+      [hx + 2, hy + 1],
+      [hx - 2, hy + 1],
+    ] as Point[],
+  };
+}
+
 /** Desenha um quadro do Paulinho. Guia visual: references/protagonista.jpg. */
 export function drawHero(pose: HeroPose): PixelCanvas {
   const canvas = new PixelCanvas(HERO_FRAME.width, HERO_FRAME.height, HERO_FRAME.originX, HERO_FRAME.originY);
-  const [hx, hy] = pose.hip;
-  const chest: Point = [hx + pose.lean, hy - 14 + pose.lean * 0.25];
-  const head: Point = [chest[0] + 1 + pose.lean * 0.25, chest[1] - 6.5 + pose.nod];
+  const { chest, head, shoulders, hips } = jointsOf(pose);
   drawCoat(canvas, pose, chest);
-  drawLeg(canvas, [hx + 2, hy + 1], pose.farFoot, false);
-  drawArm(canvas, [chest[0] + 5, chest[1] + 2], pose.farHand, false);
-  drawLeg(canvas, [hx - 2, hy + 1], pose.nearFoot, true);
+  drawLeg(canvas, hips[0]!, pose.farFoot, false);
+  drawArm(canvas, shoulders[0]!, pose.farHand, false);
+  drawLeg(canvas, hips[1]!, pose.nearFoot, true);
   drawTorso(canvas, pose, chest);
-  drawArm(canvas, [chest[0] - 6, chest[1] + 3], pose.nearHand, true);
-  drawCollar(canvas, [chest[0], chest[1]]);
+  drawArm(canvas, shoulders[1]!, pose.nearHand, true);
+  drawCollar(canvas, chest);
   drawHead(canvas, head, pose);
   canvas.outline(C.rim, C.rimShade);
   return canvas;

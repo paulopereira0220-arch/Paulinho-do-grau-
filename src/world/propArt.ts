@@ -13,6 +13,7 @@ export const PROP_FRAMES = [
   'skulls',
   'gate-closed',
   'gate-open',
+  'seal',
 ] as const;
 export type PropFrame = (typeof PROP_FRAMES)[number];
 
@@ -154,6 +155,7 @@ const PAINTERS: Record<PropFrame, (canvas: PixelCanvas) => void> = {
   },
   'gate-closed': (canvas) => gate(canvas, true),
   'gate-open': (canvas) => gate(canvas, false),
+  seal,
 };
 
 function lever(canvas: PixelCanvas, lean: number): void {
@@ -162,6 +164,32 @@ function lever(canvas: PixelCanvas, lean: number): void {
   canvas.stroke([-1, -9], [lean - 1, -34], 1, 1, '#76858e');
   canvas.ellipse(lean, -36, 4, 4, '#b08a3e');
   canvas.ellipse(lean - 1, -37, 2, 2, '#ffd88a');
+}
+
+/** Estacas de osso presas com sangue: fecham uma saída da borda até o demônio cair. */
+function seal(canvas: PixelCanvas): void {
+  for (const x of [-7, -1, 5]) {
+    canvas.path(
+      [
+        [x, 0],
+        [x + 1, -24],
+        [x - 1, -46],
+        [x + 1, -64],
+      ],
+      4,
+      3,
+      BONE_SHADE,
+    );
+    canvas.stroke([x - 1, -2], [x - 1, -62], 1, 1, BONE);
+  }
+  for (const y of [-50, -18]) {
+    canvas.stroke([-9, y], [8, y - 4], 4, 4, '#460706');
+    canvas.stroke([-9, y - 1], [8, y - 5], 1, 1, '#a3100c');
+    for (let x = -8; x < 8; x += 3) canvas.rect(x, y, 1, 4 + Math.floor(grain(x, y, 2) * 12), '#a3100c');
+  }
+  skull(canvas, -1, -30);
+  canvas.rect(-3, -35, 2, 2, '#ff3a24');
+  canvas.rect(1, -35, 2, 2, '#ff3a24');
 }
 
 /** Passagem em arco no fundo da sala. */

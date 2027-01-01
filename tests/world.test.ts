@@ -13,7 +13,7 @@ import { canReach, explore } from './reach';
 const phase = [...rooms.values()].filter((room) => room.map);
 const doorTile = ({ arrive }: DoorData) => `${arrive.x},${arrive.y}`;
 const room = (id: string): RoomData => rooms.get(id)!;
-/** Salas que só se alcançam depois do pulo duplo. */
+/** Salas que foram feitas para o pulo duplo. */
 const LATE = ['S7', 'S8', 'S9', 'S10'];
 
 describe('fase 1', () => {
@@ -146,12 +146,24 @@ describe('altar, alavanca e atalho', () => {
     lever();
     expect(state.hasFlag('atalho-S6')).toBe(false);
     expect(gate()).toBeNull();
-    exploration.defeat({ once: 'demonio-derrotado', reward: 'doubleJump' });
-    expect(state.hasAbility('doubleJump')).toBe(true);
+    exploration.defeat({ once: 'demonio-derrotado' });
     lever();
     expect(state.hasFlag('atalho-S6')).toBe(true);
     expect(gate()?.to).toEqual({ room: 'S3', door: 'shortcut' });
-    expect(notices).toHaveLength(3);
+    expect(notices).toHaveLength(4);
+  });
+
+  it('a porta da torre fica selada até o demônio cair, e o mapa mostra isso', () => {
+    const { state, exploration, stand, notices } = visit('S3');
+    const tower = room('S3').doors.find(({ id }) => id === 'tower')!;
+    const closed = () => buildMap([...rooms.values()], state, { x: 0, y: 0 }).blocked.length;
+    expect(exploration.isSealed(tower)).toBe(true);
+    for (let i = 0; i < 3; i++) exploration.update(stand(tower.arrive.x, tower.arrive.y));
+    expect(notices).toEqual(['Selado com sangue. Só abre quando o demônio cair']);
+    const before = closed();
+    exploration.defeat({ once: 'demonio-derrotado' });
+    expect(exploration.isSealed(tower)).toBe(false);
+    expect(closed()).toBe(before - 1);
   });
 
   it('dicas aparecem na faixa certa e somem ao sair', () => {
@@ -225,6 +237,7 @@ describe('mapa', () => {
 
   it('mostra só o que foi visitado, e salas de teste ficam de fora', () => {
     const state = new GameState('S1');
+    state.progress.abilities.length = 0;
     for (const id of ['S1', 'T3', 'S2']) state.enterRoom(id, null);
     const map = draw(state);
     expect(map.rooms.map(({ id }) => id).sort()).toEqual(['S1', 'S2']);

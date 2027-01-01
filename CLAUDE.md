@@ -16,7 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Etapa atual:** 5 (Mundo), com as correções da versão 0.5.1, aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Antes da Etapa 6** o dono vai mandar um novo desenho e um novo tipo de arma para o Paulinho. Não comece a Etapa 6 sem isso.
 
 ## Comandos
 
@@ -72,7 +73,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `world/Exploration.ts` tem as regras fora da luta (altar, alavanca, passagens, espinhos, dicas, cinzas), testáveis sem Phaser.
   `world/RoomProps.ts` só desenha. `world/mapModel.ts` monta o mapa e `ui/MapScreen.ts` mostra.
 - `tests/world.test.ts` percorre todas as salas com a física real (`tests/reach.ts`): caminho possível, sem ficar preso, da esquerda para a direita.
-- Ambientes: `theme` da sala escolhe pedra (`tileArt.ts`) e fundo (`Backdrop.ts` ao ar livre, `CryptBackdrop.ts` para cripta e gelo).
+- Ambientes: `theme` da sala escolhe pedra (`tileArt.ts`) e fundo (`Backdrop.ts` ao ar livre, `CryptBackdrop.ts` para cripta e gelo, `BloodHall.ts` para o salão do demônio).
+- Cenas do chefe: `bell-ringer/DemonView.ts` (morte dele) e `effects/Devouring.ts` (ele despedaça o Paulinho). As duas usam `effects/BrokenBody.ts`.
+  São só desenho; a câmera chega perto em `RoomScene.aimCamera` e os números ficam em `closeUp`, no `camera.json`.
 - Save: ao mudar o formato, aumente `SAVE_VERSION` e escreva a conversão em `MIGRATIONS`.
 
 ## Decisões
@@ -84,7 +87,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Pontos de bênção** voltam a funcionar depois de cada morte (Etapa 6), senão o chefe seria enfrentado sem bênçãos.
 - **Só aparecem botões de ações prontas.** A lista fica em `ENABLED_ACTIONS`, em `RoomScene.ts`.
 - **Recarga do dash** conta a partir do começo do dash. Pular interrompe o dash.
-- **Pulo duplo** começa bloqueado, mas as salas de treino o emprestam (campo `lends` da sala).
+- **Pulo duplo** vem desde o começo (`STARTING_ABILITIES`), com dois toques em Pular. Pedido do dono. O segundo toque ainda vale até 0,14 s depois de pousar (`lateJumpTime`).
   O segundo pulo completa a altura que faltou no primeiro e não é cortado ao soltar o botão: dois toques rápidos sempre chegam a 7 tiles.
 - **Cenário da fase 1** é o cemitério diante do mosteiro, **igual ao primeiro quadro** de `references/cenarios-por-fase.jpg`, a pedido do dono. Ver `docs/ART_GUIDE.md`.
 - **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
@@ -93,7 +96,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Morrer** volta ao último altar (ou à S1) com tudo cheio. As cinzas ficam no último chão seguro; morrer de novo antes de buscar perde as antigas.
 - **Espinhos** ferem até durante o dash e devolvem ao último chão seguro. Inimigo que cai neles morre.
 - **Frasco** só é gasto no fim do gole; dash ou dano interrompem.
-- **Pulo duplo** já é entregue pelo minichefe (sem ele o mapa não fecha); a apresentação completa é da Etapa 6. Cinzas ainda não compram nada.
+- **Vencer o demônio** quebra o selo da porta da torre (S3 para S7), no lugar de dar o pulo duplo. Cinzas ainda não compram nada.
+- **Demônio de Chifres:** 420 de vida e seis golpes (martelada, garras, colunas de sangue, onda, investida, salto). Com metade da vida ruge e fica mais rápido.
+- **Morrer com o demônio vivo** mostra a cena dele; um toque pula.
 - **S6**: entra pela esquerda e o atalho fica à direita. **S9** está vazia até a Etapa 7; NPC, bênçãos e o segredo da S10 são da Etapa 6.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.

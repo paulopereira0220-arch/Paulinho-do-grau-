@@ -1,7 +1,8 @@
 import { list, nullable, num, obj, str } from '../data/schema';
+import { STARTING_ABILITIES } from '../abilities/abilities';
 import type { Progress } from './GameState';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const STORAGE_KEY = 'paulinho-do-grau.save';
 const TEXT_PREFIX = 'PAULINHO:';
 
@@ -29,6 +30,14 @@ const MIGRATIONS: Record<number, Migration> = {
         health: null,
         flasks: null,
       },
+    };
+  },
+  // Na versão 3 o pulo duplo passou a ser inicial.
+  2: (data) => {
+    const progress = data.progress as Progress;
+    return {
+      version: 3,
+      progress: { ...progress, abilities: [...new Set([...progress.abilities, ...STARTING_ABILITIES])] },
     };
   },
 };

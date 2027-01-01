@@ -1,4 +1,3 @@
-import type { AbilityId } from '../abilities/abilities';
 import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
 
@@ -23,6 +22,8 @@ export interface GameEvents {
   /** Tentou usar o Corte Dimensional sem fervor. */
   'player:denied': undefined;
   'player:died': undefined;
+  /** Hora do aviso "Paulinho caiu": depois da cena, quando um chefe o mata. */
+  'player:fallen': undefined;
   /** Vida do chefe da sala, de 0 a 1. `null` esconde a barra. */
   'boss:vitals': { name: string; health: number | null };
   'player:vitals': {
@@ -40,12 +41,14 @@ export interface GameEvents {
   'player:spiked': Place;
   /** Total de cinzas. `gained` é quanto acabou de entrar. */
   'ashes:changed': { amount: number; gained: number };
-  'ability:unlocked': { id: AbilityId };
   'altar:used': undefined;
   'lever:pulled': undefined;
   /** Recado curto no alto da tela. */
   notice: { text: string };
   /** Dica do cenário. null = esconder. */
+  /** Começo de uma cena: a interface some e um toque a pula. Acaba ao entrar na sala. */
+  'cinema:start': undefined;
+  'cinema:skip': undefined;
   'hint:show': { text: string | null };
   /** Hora de gravar o progresso. */
   'save:request': undefined;
@@ -67,6 +70,13 @@ export interface GameEvents {
   'combat:posture-broken': Place;
   /** `gore` é o tamanho do estrago: 0 = não sangra, 1 = pequeno, 2 = enorme. */
   'enemy:died': Place & { direction: 1 | -1; gore: number; ashes: number };
+  /** Jato de sangue avulso, das mortes em pedaços. */
+  'gore:spray': Place & { direction: 1 | -1; count: number; power: number };
+  /** Alguma parte do corpo foi arrancada. `size` como em `gore`. */
+  'gore:rip': Place & { direction: 1 | -1; size: number };
+  'enemy:roar': Place;
+  /** Uma coluna de sangue saiu do chão. */
+  'enemy:geyser': Place;
   'enemy:shot': undefined;
   'enemy:laugh': undefined;
   /** Pancada que treme o chão. */

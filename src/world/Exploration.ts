@@ -29,6 +29,7 @@ export class Exploration {
   safe: { x: number; y: number };
   private readonly targets: Target[];
   private hint: string | null = null;
+  private warned = false;
 
   constructor(
     private readonly room: RoomData,
@@ -68,6 +69,11 @@ export class Exploration {
     const hint = this.room.hints.find((spot) => tile >= spot.x && tile < spot.x + spot.w)?.text ?? null;
     if (hint !== this.hint) this.bus.emit('hint:show', { text: (this.hint = hint) });
     this.pickAshes(x, y);
+    this.warnSeal(x, y);
+  }
+
+  isSealed({ seal }: DoorData): boolean {
+    return seal !== null && !this.state.hasFlag(seal);
   }
 
   touchesSpikes(x: number, y: number, halfWidth: number): boolean {
@@ -81,14 +87,11 @@ export class Exploration {
     this.bus.emit('ashes:changed', { amount: this.state.progress.ashes, gained: amount });
   }
 
-  /** O minichefe caiu: não volta mais, e entrega a habilidade. */
-  defeat({ once, reward }: Pick<RoomData['enemies'][number], 'once' | 'reward'>): void {
+  /** O minichefe caiu: não volta mais. */
+  defeat({ once }: Pick<RoomData['enemies'][number], 'once'>): void {
     if (!once || this.state.hasFlag(once)) return;
     this.state.setFlag(once);
-    if (reward) {
-      this.state.unlockAbility(reward);
-      this.bus.emit('ability:unlocked', { id: reward });
-    }
+    this.bus.emit('notice', { text: 'O selo da torre, no Refúgio, se quebrou!' });
     this.bus.emit('save:request');
   }
 
@@ -96,6 +99,16 @@ export class Exploration {
     return [-SAFE_HALF, SAFE_HALF].every(
       (dx) => isSolidAt(this.room, x + dx, y + 4) && !isSpikeAt(this.room, x + dx, y - 2),
     );
+  }
+
+  /** Explica as grades uma vez a cada visita. */
+  private warnSeal(x: number, y: number): void {
+    if (this.warned) return;
+    this.warned = this.room.doors.some((door) => {
+      const spot = tileToWorld(door.arrive);
+      return this.isSealed(door) && Math.abs(spot.x - x) < 40 && Math.abs(spot.y - y) < 24;
+    });
+    if (this.warned) this.bus.emit('notice', { text: 'Selado com sangue. Só abre quando o demônio cair' });
   }
 
   private pickAshes(x: number, y: number): void {

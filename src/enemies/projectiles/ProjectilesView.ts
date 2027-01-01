@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../../world/placeholderTextures';
+import { Geyser } from './Geyser';
 import type { Projectile } from './Projectile';
-import { PROJECTILE_FRAME, PROJECTILE_FRAMES } from './projectileArt';
+import { GEYSER_FRAMES, PROJECTILE_FRAME, PROJECTILE_FRAMES } from './projectileArt';
 import type { Projectiles } from './Projectiles';
+
+const MAX_SHOWN = 12;
 
 /** Desenha os projéteis reaproveitando as mesmas imagens. */
 export class ProjectilesView {
@@ -16,7 +19,7 @@ export class ProjectilesView {
     scene: Phaser.Scene,
     private readonly projectiles: Projectiles,
   ) {
-    this.images = Array.from({ length: 8 }, () => scene.add.image(0, 0, TEXTURES.projectile).setDepth(11));
+    this.images = Array.from({ length: MAX_SHOWN }, () => scene.add.image(0, 0, TEXTURES.projectile).setDepth(11));
     // O fogo ilumina o escuro em volta.
     this.glows = this.images.map(() =>
       scene.add.image(0, 0, TEXTURES.glow).setDepth(46).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff7a2a),
@@ -45,10 +48,35 @@ export class ProjectilesView {
       image.setVisible(projectile !== undefined);
       this.glows[i]!.setVisible(projectile !== undefined);
       if (!projectile) return;
+      if (projectile instanceof Geyser) return this.placeGeyser(image, this.glows[i]!, projectile, sparkNow && dt > 0);
       this.place(image, projectile, alpha, sparkNow && dt > 0);
       const pulse = 1.5 + Math.sin(this.time * 18 + i) * 0.12;
-      this.glows[i]!.setPosition(image.x, image.y).setScale(pulse);
+      this.glows[i]!.setPosition(image.x, image.y).setScale(pulse).setTint(0xff7a2a);
     });
+  }
+
+  /** Antes de sair, o chão brilha e borbulha: é o aviso. */
+  private placeGeyser(
+    image: Phaser.GameObjects.Image,
+    glow: Phaser.GameObjects.Image,
+    { x, y, age, warning, progress }: Geyser,
+    spark: boolean,
+  ): void {
+    const px = Math.round(x);
+    image
+      .setVisible(age >= 0)
+      .setTexture(TEXTURES.geyser, `${Math.min(GEYSER_FRAMES - 1, Math.max(0, Math.floor(progress * GEYSER_FRAMES)))}`)
+      .setPosition(px, y + 1)
+      .setScale(1)
+      .setOrigin(0.5, 1)
+      .clearTint();
+    const heat = age >= 0 ? 1 - progress : Math.max(0, warning);
+    glow
+      .setVisible(warning > 0 && heat > 0)
+      .setPosition(px, y - 2)
+      .setScale(0.5 + heat * 0.9, 0.3 + heat * 0.35)
+      .setTint(age >= 0 ? 0xff2a1a : 0xff7a1e);
+    if (spark && warning > 0 && age < 0) this.sparks.emitParticleAt(px + (Math.random() - 0.5) * 22, y - 3, 2);
   }
 
   private place(image: Phaser.GameObjects.Image, projectile: Projectile, alpha: number, spark: boolean): void {
@@ -57,7 +85,7 @@ export class ProjectilesView {
     const y = Math.round(Phaser.Math.Linear(previous.y, projectile.y, alpha));
     const frame = Math.floor(this.time * 14) % PROJECTILE_FRAMES;
     image
-      .setFrame(`${kind}-${frame}`)
+      .setTexture(TEXTURES.projectile, `${kind}-${frame}`)
       .setPosition(x, y)
       .setScale(velocityX < 0 ? -1 : 1, 1)
       // A onda nasce do chão; a bola de fogo é desenhada pelo meio.

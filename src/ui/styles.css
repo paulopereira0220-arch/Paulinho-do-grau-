@@ -348,7 +348,8 @@ body {
   background: var(--bone);
 }
 .hud-fervor.is-denied,
-.hud.is-hurt {
+/* A barra do chefe fica de fora: um translate no pai a tiraria do meio da tela. */
+.hud.is-hurt > :not(.boss) {
   animation: denied 0.28s;
 }
 .hud.is-low .hud-health {
@@ -483,6 +484,61 @@ body {
 }
 .fallen.is-visible {
   opacity: 1;
+}
+
+/* ---------- cenas ---------- */
+.cinema {
+  position: absolute;
+  inset: 0;
+  display: none;
+  touch-action: none;
+  pointer-events: auto;
+}
+.cinema::before,
+.cinema::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 9%;
+  background: #000;
+  animation: bars 0.4s ease-out;
+}
+.cinema::before {
+  top: 0;
+}
+.cinema::after {
+  bottom: 0;
+}
+@keyframes bars {
+  from {
+    height: 0;
+  }
+}
+.cinema-skip {
+  position: absolute;
+  right: calc(20px + var(--safe-right));
+  bottom: 12%;
+  margin: 0;
+  color: var(--bone);
+  font-size: 15px;
+  text-shadow: 0 1px 3px #000;
+  opacity: 0;
+  animation: appear 0.4s 2.4s forwards;
+}
+@keyframes appear {
+  to {
+    opacity: 0.8;
+  }
+}
+.cinema:has(+ .fallen.is-visible) .cinema-skip {
+  display: none;
+}
+.is-cinema .cinema {
+  display: block;
+}
+.is-cinema :is(.touch, .hud, .pause-button, .hint) {
+  visibility: hidden;
 }
 
 /* ---------- mapa ---------- */

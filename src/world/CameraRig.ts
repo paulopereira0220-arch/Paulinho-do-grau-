@@ -19,7 +19,7 @@ export class CameraRig {
     this.write(x, y);
   }
 
-  follow(x: number, y: number, facing: 1 | -1, dt: number, shake: { x: number; y: number }): void {
+  follow(x: number, y: number, facing: 1 | 0 | -1, dt: number, shake: { x: number; y: number }): void {
     this.ahead = smooth(this.ahead, facing * cameraConfig.lookAhead, cameraConfig.lookAheadTime, dt);
     const target = this.target(x, y);
     this.x = smooth(this.x, target.x, cameraConfig.followTime, dt);

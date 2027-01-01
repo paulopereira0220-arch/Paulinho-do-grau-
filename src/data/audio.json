@@ -28,7 +28,9 @@
     { "id": "altar", "file": null, "wave": "sine", "from": 196, "to": 392, "duration": 0.9, "gain": 0.35 },
     { "id": "lever", "file": null, "wave": "noise", "from": 500, "to": 90, "duration": 0.5, "gain": 0.8 },
     { "id": "ashes", "file": null, "wave": "triangle", "from": 620, "to": 980, "duration": 0.18, "gain": 0.2 },
-    { "id": "ability", "file": null, "wave": "triangle", "from": 262, "to": 1046, "duration": 1.1, "gain": 0.3 },
+    { "id": "rip", "file": null, "wave": "noise", "from": 1100, "to": 70, "duration": 0.38, "gain": 0.95 },
+    { "id": "roar", "file": null, "wave": "sawtooth", "from": 120, "to": 38, "duration": 1.0, "gain": 0.4 },
+    { "id": "geyser", "file": null, "wave": "noise", "from": 300, "to": 1500, "duration": 0.3, "gain": 0.45 },
     { "id": "ui", "file": null, "wave": "square", "from": 330, "to": 440, "duration": 0.06, "gain": 0.08 }
   ]
 }

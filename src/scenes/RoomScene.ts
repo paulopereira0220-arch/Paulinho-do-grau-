@@ -2,10 +2,12 @@ import Phaser from 'phaser';
 import { FixedStepper, STEP_SECONDS } from '../core/FixedStepper';
 import { GameCamera } from '../core/GameCamera';
 import { CombatSystem } from '../core/combat/CombatSystem';
-import { combatConfig, playerConfig } from '../data';
+import { cameraConfig, combatConfig, playerConfig } from '../data';
 import { AshMotes } from '../effects/AshMotes';
 import { CombatEffects } from '../effects/CombatEffects';
+import { Devouring } from '../effects/Devouring';
 import { MovementEffects } from '../effects/MovementEffects';
+import type { Enemy } from '../enemies/Enemy';
 import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
 import { Projectiles } from '../enemies/projectiles/Projectiles';
 import { ProjectilesView } from '../enemies/projectiles/ProjectilesView';
@@ -15,16 +17,19 @@ import { Player } from '../player/Player';
 import type { PhysicsBody } from '../player/PlayerMotor';
 import { PlayerView } from '../player/PlayerView';
 import type { Services } from '../services';
+import { smooth } from '../world/cameraMath';
 import { CameraRig } from '../world/CameraRig';
 import { Exploration } from '../world/Exploration';
 import { GroundShadows } from '../world/GroundShadows';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
-import { isSolidAt, roomPixelSize, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
+import { isSolidAt, roomPixelSize, TILE_SIZE, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
 import { RoomProps } from '../world/RoomProps';
 import { buildRoom } from '../world/RoomView';
 import { LivingScenery } from '../world/scenery/LivingScenery';
 
 const FADE_MS = 160;
+/** Botões que pulam a cena da morte. */
+const SKIP_ACTIONS: readonly Action[] = ['attack', 'jump', 'dash', 'parry', 'dimensional', 'heal'];
 /** Tempo para ver a queda antes de recomeçar. */
 const DEATH_MS = 1100;
 /** Ações que já fazem alguma coisa. A tela só mostra botões que funcionam. */
@@ -62,6 +67,11 @@ export class RoomScene extends Phaser.Scene {
   private shadows!: GroundShadows;
   private effects!: CombatEffects;
   private hitStop = 0;
+  /** Cena em que o chefe despedaça o Paulinho. */
+  private devouring: Devouring | null = null;
+  private skipCinema = false;
+  /** Chefe morrendo: a câmera fica nele por um tempo. */
+  private spotlight: { enemy: Enemy; left: number } | null = null;
   private movement!: MovementEffects;
   private scenery!: LivingScenery;
   private rig!: CameraRig;
@@ -97,6 +107,15 @@ export class RoomScene extends Phaser.Scene {
       return body.setAllowGravity(false);
     };
     this.body = createBody(entry.x, entry.y, playerConfig.body.width, playerConfig.body.height);
+
+    // Porta selada é parede.
+    for (const door of this.room.doors) {
+      if (!this.exploration.isSealed(door)) continue;
+      const { x, y, w, h } = door.area;
+      const wall = this.add.zone(x * TILE_SIZE, y * TILE_SIZE, w * TILE_SIZE, h * TILE_SIZE).setOrigin(0);
+      this.physics.add.existing(wall, true);
+      this.physics.add.collider(this.body.gameObject, wall);
+    }
 
     const system = new CombatSystem(bus, combatConfig.criticalMultiplier);
     this.player = new Player({
@@ -144,6 +163,9 @@ export class RoomScene extends Phaser.Scene {
     this.movement = new MovementEffects(this, this.player, bus);
     this.motes = new AshMotes(this, bus);
     this.hitStop = 0;
+    this.devouring = null;
+    this.skipCinema = false;
+    this.spotlight = null;
     this.bossHealth = undefined;
     this.playerView = new PlayerView(this, this.player, bus);
     this.previous = this.feet();
@@ -174,12 +196,13 @@ export class RoomScene extends Phaser.Scene {
     // Na parada do golpe (hit stop) os personagens congelam, mas os efeitos continuam.
     const actorDt = this.hitStop > 0 ? 0 : dt;
     this.playerView.render(x, y, actorDt);
+    this.renderDevouring(actorDt, { x, y });
     const actorAlpha = this.hitStop > 0 ? 1 : alpha;
     for (const { view } of this.enemies) view.render(actorDt, actorAlpha);
     this.projectilesView.render(actorDt, actorAlpha);
     const actors = this.enemies.map(({ enemy }) => enemy);
     this.shadows.render([
-      { x, y, width: 34 },
+      { x, y, width: this.devouring?.hasGrabbed ? 0 : 34 },
       ...actors.map(({ x, y, hurtbox }) => ({ x, y, width: hurtbox.width * 1.7 + 8 })),
     ]);
     this.effects.drip(actors, actorDt);
@@ -187,7 +210,7 @@ export class RoomScene extends Phaser.Scene {
     this.movement.render(actorDt);
     this.motes.render(actorDt, { x, y });
     this.props.render(dt);
-    this.rig.follow(x, y, this.player.facing, dt, this.effects.shakeOffset);
+    this.aimCamera(x, y, dt);
     this.scenery.update({ x, y }, dt);
     this.announceBoss();
     this.services.bus.emit('debug:stats', {
@@ -201,9 +224,27 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
+  /** Segue o Paulinho, menos nas cenas do chefe: aí chega perto. */
+  private aimCamera(x: number, y: number, dt: number): void {
+    const { closeUp } = cameraConfig;
+    const { devouring, spotlight, camera } = this;
+    const holder = devouring?.holder;
+    const star = holder ?? spotlight?.enemy;
+    const zoom = holder ? closeUp.devour : star ? closeUp.bossDeath : 1;
+    const next = smooth(camera.closeness, zoom, closeUp.time, dt);
+    camera.setCloseUp(this, Math.abs(next - zoom) < 0.004 ? zoom : next);
+    const { shakeOffset } = this.effects;
+    if (holder) this.rig.follow((holder.x + x) / 2, holder.y - closeUp.height, 0, dt, shakeOffset);
+    else if (star) this.rig.follow(star.x, star.y - closeUp.height, 0, dt, shakeOffset);
+    else this.rig.follow(x, y, this.player.facing, dt, shakeOffset);
+    if (!spotlight) return;
+    spotlight.left -= dt;
+    if (spotlight.left <= 0) this.spotlight = null;
+  }
+
   /** A barra grande do chefe só existe enquanto ele está na sala. */
   private announceBoss(): void {
-    const boss = this.enemies.find(({ enemy }) => enemy.bossName)?.enemy;
+    const boss = this.enemies.find(({ enemy }) => enemy.bossName && !enemy.health.isEmpty)?.enemy;
     const health = boss ? boss.health.current / boss.health.max : null;
     if (health === this.bossHealth) return;
     this.bossHealth = health;
@@ -276,8 +317,30 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
+  /** Morto com o chefe vivo, o fim é na mão dele. Nos outros casos, só a queda. */
+  private onPlayerDied(): void {
+    const boss = this.enemies.find(({ enemy }) => enemy.devour && !enemy.health.isEmpty)?.enemy;
+    if (!boss) return this.restartAfterDeath();
+    boss.devour?.();
+    this.services.bus.emit('cinema:start');
+    const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
+    this.devouring = new Devouring(this, this.services.bus, boss, solidAt);
+  }
+
+  private renderDevouring(dt: number, hero: { x: number; y: number }): void {
+    const { devouring } = this;
+    if (!devouring) return;
+    const over = devouring.isOver;
+    const pressed = SKIP_ACTIONS.some((action) => this.services.input.wasPressedWithin(action, 0.1));
+    devouring.render(dt, hero, pressed || this.skipCinema);
+    this.skipCinema = false;
+    if (devouring.hasGrabbed) this.playerView.hide();
+    if (!over && devouring.isOver) this.restartAfterDeath();
+  }
+
   /** Volta ao último altar e deixa as cinzas onde caiu. Nas salas de teste, só recomeça. */
   private restartAfterDeath(): void {
+    this.services.bus.emit('player:fallen');
     this.time.delayedCall(DEATH_MS, () => {
       this.leaving = true;
       this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
@@ -326,8 +389,13 @@ export class RoomScene extends Phaser.Scene {
     const cancel = [
       bus.on('combat:hit', ({ hitStop }) => (this.hitStop = Math.max(this.hitStop, hitStop))),
       bus.on('combat:parried', () => (this.hitStop = combatConfig.parry.hitStop)),
-      bus.on('player:died', () => this.restartAfterDeath()),
-      bus.on('enemy:died', ({ ashes }) => this.exploration.collect(ashes)),
+      bus.on('player:died', () => this.onPlayerDied()),
+      bus.on('enemy:died', ({ ashes }) => {
+        this.exploration.collect(ashes);
+        const boss = this.enemies.find(({ enemy }) => enemy.bossName && enemy.state === 'dying')?.enemy;
+        if (boss) this.spotlight ??= { enemy: boss, left: cameraConfig.closeUp.bossDeathTime };
+      }),
+      bus.on('cinema:skip', () => (this.skipCinema = true)),
       bus.on('debug:hitboxes', ({ visible }) => this.showHitboxes(visible)),
       bus.on('debug:all-buttons', ({ visible }) => {
         this.allButtonsVisible = visible;

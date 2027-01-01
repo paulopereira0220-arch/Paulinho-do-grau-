@@ -12,6 +12,9 @@ export function viewOf(scene: Phaser.Scene): { width: number; height: number } {
  * então o resto do código continua pensando em pixels do jogo.
  */
 export class GameCamera extends Phaser.Cameras.Scene2D.Camera {
+  /** Aproximação das cenas: 1 = normal, 2 = tudo com o dobro do tamanho. */
+  private closeUp = 1;
+
   /** Troca a câmera padrão da cena por esta. */
   static install(scene: Phaser.Scene): GameCamera {
     const camera = new GameCamera(0, 0, 1, 1);
@@ -23,8 +26,20 @@ export class GameCamera extends Phaser.Cameras.Scene2D.Camera {
     return camera;
   }
 
+  setCloseUp(scene: Phaser.Scene, amount: number): void {
+    if (amount === this.closeUp) return;
+    this.closeUp = amount;
+    this.fit(scene);
+  }
+
+  get closeness(): number {
+    return this.closeUp;
+  }
+
   fit(scene: Phaser.Scene): void {
-    this.setSize(scene.scale.width, scene.scale.height).setZoom(scene.scale.height / cameraConfig.viewHeight);
+    this.setSize(scene.scale.width, scene.scale.height).setZoom(
+      (scene.scale.height / cameraConfig.viewHeight) * this.closeUp,
+    );
   }
 
   get viewWidth(): number {

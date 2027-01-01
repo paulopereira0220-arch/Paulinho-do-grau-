@@ -1,13 +1,13 @@
 {
-  "maxHealth": 240,
-  "maxPosture": 130,
+  "maxHealth": 420,
+  "maxPosture": 170,
   "postureRecovery": 8,
   "postureDelay": 3,
   "hurtTime": 0.2,
   "parriedTime": 1.8,
   "brokenTime": 3.2,
-  "dyingTime": 1.2,
-  "gore": 3,
+  "dyingTime": 6.5,
+  "gore": 1,
   "ashes": 60,
   "push": 18,
   "gravity": 1300,
@@ -41,5 +41,34 @@
     "hitStop": 0.1
   },
   "chargeSpeed": 235,
-  "crashStun": 1.3
+  "crashStun": 1.3,
+  "rage": { "below": 0.5, "restScale": 0.5, "walkScale": 1.5, "roarTime": 1.1 },
+  "rake": {
+    "damage": 14,
+    "posture": 0,
+    "windup": 0.5,
+    "active": 0.1,
+    "recovery": 0.55,
+    "range": 52,
+    "top": -84,
+    "height": 84,
+    "lunge": 190,
+    "hitStop": 0.08
+  },
+  "rakeNext": { "windup": 0.26, "hits": 2, "rageHits": 3 },
+  "leap": {
+    "damage": 24,
+    "posture": 0,
+    "windup": 0.6,
+    "active": 0.1,
+    "recovery": 0.7,
+    "range": 34,
+    "top": -60,
+    "height": 60,
+    "lunge": 0,
+    "hitStop": 0.12
+  },
+  "leapFlight": { "time": 0.74, "maxSpeed": 290 },
+  "geyser": { "windup": 0.75, "recovery": 0.8, "count": 3, "rageCount": 5, "spacing": 48, "every": 0.14 },
+  "devour": { "speed": 300, "reach": 46, "maxTime": 1.3 }
 }

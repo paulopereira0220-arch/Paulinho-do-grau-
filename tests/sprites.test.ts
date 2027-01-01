@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PixelCanvas } from '../src/art/PixelCanvas';
 import { ENEMY_ART, type EnemyArt } from '../src/enemies/sprites/enemyArt';
+import { cutDemon } from '../src/enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../src/enemies/sprites/rig';
 
 /** Desenho de mentira em que cada pixel tem um número só dele. */
@@ -13,6 +14,17 @@ function numbered(width: number, height: number): PixelCanvas {
 const arts = Object.entries<EnemyArt>(ENEMY_ART);
 
 describe('desenhos do dono', () => {
+  it('os pedaços da morte do demônio, juntos, são o desenho original', () => {
+    const { width, height } = ENEMY_ART.hornedDemon.rig;
+    const source = numbered(width, height);
+    const pieces = cutDemon(source);
+    source.data.forEach((value, i) => {
+      const found = pieces.map(({ canvas }) => canvas.data[i]).filter((pixel) => pixel !== 0);
+      expect(found).toEqual([value]);
+    });
+    for (const { name, canvas } of pieces) expect(canvas.data.filter(Boolean).length, name).toBeGreaterThan(20);
+  });
+
   it.each(arts)('%s parado é o desenho original, pixel por pixel', (_id, { rig }) => {
     const source = numbered(rig.width, rig.height);
     const frame = drawPose(source, rig, {});

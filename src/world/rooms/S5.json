@@ -5,14 +5,14 @@
   "map": {"x": 9, "y": 1},
   "spawn": {"x": 4, "y": 7},
   "doors": [
-    {"id": "west", "area": {"x": 0, "y": 4, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 7}, "to": {"room": "S4", "door": "east"}, "gate": null, "needs": null},
-    {"id": "east", "area": {"x": 39, "y": 56, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 59}, "to": {"room": "S6", "door": "west"}, "gate": null, "needs": null}
+    {"id": "west", "area": {"x": 0, "y": 4, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 7}, "to": {"room": "S4", "door": "east"}, "gate": null, "seal": null, "needs": null},
+    {"id": "east", "area": {"x": 39, "y": 56, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 59}, "to": {"room": "S6", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "impFlying", "x": 20, "y": 19, "once": null, "reward": null},
-    {"kind": "impFlying", "x": 32, "y": 31, "once": null, "reward": null},
-    {"kind": "impFlying", "x": 20, "y": 43, "once": null, "reward": null},
-    {"kind": "imp", "x": 20, "y": 51, "once": null, "reward": null}
+    {"kind": "impFlying", "x": 20, "y": 19, "once": null},
+    {"kind": "impFlying", "x": 32, "y": 31, "once": null},
+    {"kind": "impFlying", "x": 20, "y": 43, "once": null},
+    {"kind": "imp", "x": 20, "y": 51, "once": null}
   ],
   "props": [
     {"kind": "candles", "x": 8, "y": 7, "flag": null, "needs": null},

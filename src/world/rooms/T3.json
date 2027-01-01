@@ -5,11 +5,11 @@
   "map": null,
   "spawn": {"x": 6, "y": 17},
   "doors": [
-    {"id": "east", "area": {"x": 45, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 42, "y": 17}, "to": {"room": "T4", "door": "west"}, "gate": null, "needs": null}
+    {"id": "east", "area": {"x": 45, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 42, "y": 17}, "to": {"room": "T4", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "trainingDummy", "x": 15, "y": 17, "once": null, "reward": null},
-    {"kind": "trainingDummyArmed", "x": 30, "y": 17, "once": null, "reward": null}
+    {"kind": "trainingDummy", "x": 15, "y": 17, "once": null},
+    {"kind": "trainingDummyArmed", "x": 30, "y": 17, "once": null}
   ],
   "props": [],
   "hints": [],

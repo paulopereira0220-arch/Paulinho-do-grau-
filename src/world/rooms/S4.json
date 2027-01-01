@@ -5,13 +5,13 @@
   "map": {"x": 7, "y": 1},
   "spawn": {"x": 4, "y": 17},
   "doors": [
-    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "S3", "door": "east"}, "gate": null, "needs": null},
-    {"id": "east", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "S5", "door": "west"}, "gate": null, "needs": null}
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "S3", "door": "east"}, "gate": null, "seal": null, "needs": null},
+    {"id": "east", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "S5", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "shieldBearer", "x": 24, "y": 17, "once": null, "reward": null},
-    {"kind": "shieldBearer", "x": 54, "y": 17, "once": null, "reward": null},
-    {"kind": "impFlying", "x": 61, "y": 13, "once": null, "reward": null}
+    {"kind": "shieldBearer", "x": 24, "y": 17, "once": null},
+    {"kind": "shieldBearer", "x": 54, "y": 17, "once": null},
+    {"kind": "impFlying", "x": 61, "y": 13, "once": null}
   ],
   "props": [
     {"kind": "candles", "x": 10, "y": 17, "flag": null, "needs": null},

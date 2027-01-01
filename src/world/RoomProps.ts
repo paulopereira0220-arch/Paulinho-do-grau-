@@ -26,6 +26,9 @@ export class RoomProps {
     bus: EventBus,
   ) {
     for (const door of room.doors) {
+      if (door.seal && !state.hasFlag(door.seal)) {
+        this.addImage(tileToWorld({ x: door.area.x, y: door.area.y + door.area.h - 1 }), 'seal', 7.8);
+      }
       if (!door.gate) continue;
       const place = tileToWorld({ x: door.area.x + (door.area.w - 1) / 2, y: door.area.y + door.area.h - 1 });
       this.addSwitch(place, door.gate, 'gate-closed', 'gate-open', 2);
@@ -71,6 +74,7 @@ export class RoomProps {
   private addImage({ x, y }: { x: number; y: number }, frame: PropFrame, depth: number): Phaser.GameObjects.Image {
     return this.scene.add
       .image(x, y, TEXTURES.props, frame)
+      .setTint(this.room.theme === 'blood' ? 0xd09a90 : 0xffffff)
       .setOrigin(PROP_FRAME.originX / PROP_FRAME.width, PROP_FRAME.originY / PROP_FRAME.height)
       .setDepth(depth);
   }

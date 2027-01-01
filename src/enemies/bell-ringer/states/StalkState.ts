@@ -7,7 +7,7 @@ export const StalkState: RingerState = {
     const { config, motor } = ringer;
     ringer.facePlayer();
     const walks = ringer.playerDistance > config.nearDistance * 0.7 && ringer.canWalk(ringer.facing);
-    motor.walk(walks ? ringer.facing * config.walkSpeed : 0, dt);
+    motor.walk(walks ? ringer.facing * config.walkSpeed * (ringer.isEnraged ? config.rage.walkScale : 1) : 0, dt);
     return ringer.rest <= 0 && ringer.isOnScreen ? ringer.chooseMove() : null;
   },
 };

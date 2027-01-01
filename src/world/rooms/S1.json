@@ -5,15 +5,15 @@
   "map": {"x": 0, "y": 1},
   "spawn": {"x": 6, "y": 17},
   "doors": [
-    {"id": "east", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "S2", "door": "west"}, "gate": null, "needs": null}
+    {"id": "east", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "S2", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "trainingDummy", "x": 60, "y": 17, "once": null, "reward": null}
+    {"kind": "trainingDummy", "x": 60, "y": 17, "once": null}
   ],
   "props": [],
   "hints": [
     {"x": 3, "w": 12, "text": "Arraste o polegar esquerdo para andar"},
-    {"x": 15, "w": 7, "text": "Toque em Pular. Segure para ir mais alto"},
+    {"x": 15, "w": 7, "text": "Toque duas vezes em Pular para ir bem alto"},
     {"x": 29, "w": 7, "text": "Cuidado com os espinhos"},
     {"x": 53, "w": 9, "text": "Toque em Atacar três vezes seguidas"},
     {"x": 68, "w": 10, "text": "Dash atravessa os golpes dos inimigos"}

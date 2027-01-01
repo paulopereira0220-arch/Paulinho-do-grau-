@@ -5,7 +5,7 @@
   "map": null,
   "spawn": {"x": 20, "y": 17},
   "doors": [
-    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T1", "door": "east"}, "gate": null, "needs": null}
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T1", "door": "east"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [],
   "props": [],

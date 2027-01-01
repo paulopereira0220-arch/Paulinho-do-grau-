@@ -5,10 +5,10 @@
   "map": {"x": 5, "y": 0},
   "spawn": {"x": 17, "y": 39},
   "doors": [
-    {"id": "west", "area": {"x": 0, "y": 36, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 39}, "to": {"room": "S2", "door": "east"}, "gate": null, "needs": null},
-    {"id": "east", "area": {"x": 79, "y": 36, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 39}, "to": {"room": "S4", "door": "west"}, "gate": null, "needs": null},
-    {"id": "tower", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "S7", "door": "west"}, "gate": null, "needs": "doubleJump"},
-    {"id": "shortcut", "area": {"x": 31, "y": 36, "w": 3, "h": 4}, "arrive": {"x": 35, "y": 39}, "to": {"room": "S6", "door": "shortcut"}, "gate": "atalho-S6", "needs": null}
+    {"id": "west", "area": {"x": 0, "y": 36, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 39}, "to": {"room": "S2", "door": "east"}, "gate": null, "seal": null, "needs": null},
+    {"id": "east", "area": {"x": 79, "y": 36, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 39}, "to": {"room": "S4", "door": "west"}, "gate": null, "seal": null, "needs": null},
+    {"id": "tower", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "S7", "door": "west"}, "gate": null, "seal": "demonio-derrotado", "needs": "doubleJump"},
+    {"id": "shortcut", "area": {"x": 31, "y": 36, "w": 3, "h": 4}, "arrive": {"x": 35, "y": 39}, "to": {"room": "S6", "door": "shortcut"}, "gate": "atalho-S6", "seal": null, "needs": null}
   ],
   "enemies": [],
   "props": [

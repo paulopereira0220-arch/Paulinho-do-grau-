@@ -23,6 +23,9 @@ export interface Enemy extends Combatant {
   readonly isGone: boolean;
   /** Nome na barra grande de vida. Só os chefes têm. */
   readonly bossName?: string;
+  /** Chefe que tem uma cena própria ao matar o jogador. */
+  devour?(): void;
+  readonly holdTime?: number | null;
   fixedUpdate(dt: number): void;
 }
 

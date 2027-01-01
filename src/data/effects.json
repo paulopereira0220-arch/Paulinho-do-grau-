@@ -18,8 +18,8 @@
     "player": 8,
     "death": 46,
     "gibs": 9,
-    "maxDrops": 180,
-    "maxStains": 220,
+    "maxDrops": 240,
+    "maxStains": 260,
     "maxGibs": 44,
     "woundedAt": 0.55,
     "dripEvery": 0.16
@@ -29,6 +29,7 @@
     "heavy": { "time": 0.11, "pixels": 2.5 },
     "dimensional": { "time": 0.22, "pixels": 4 },
     "execution": { "time": 0.18, "pixels": 3.5 },
+    "roar": { "time": 0.7, "pixels": 2.5 },
     "critical": { "time": 0.16, "pixels": 3 },
     "hurt": { "time": 0.14, "pixels": 3 }
   }

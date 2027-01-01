@@ -5,8 +5,8 @@
   "map": {"x": 8, "y": -2},
   "spawn": {"x": 13, "y": 17},
   "doors": [
-    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "S7", "door": "east"}, "gate": null, "needs": null},
-    {"id": "east", "area": {"x": 39, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 17}, "to": {"room": "S9", "door": "west"}, "gate": null, "needs": null}
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "S7", "door": "east"}, "gate": null, "seal": null, "needs": null},
+    {"id": "east", "area": {"x": 39, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 17}, "to": {"room": "S9", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [],
   "props": [

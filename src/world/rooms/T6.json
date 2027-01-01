@@ -1,15 +1,15 @@
 {
   "id": "T6",
   "name": "Salão do martelo",
-  "theme": "graveyard",
+  "theme": "blood",
   "map": null,
   "spawn": {"x": 4, "y": 17},
   "doors": [
-    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T5", "door": "east"}, "gate": null, "needs": null},
-    {"id": "east", "area": {"x": 45, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 42, "y": 17}, "to": {"room": "T1", "door": "west"}, "gate": null, "needs": null}
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T5", "door": "east"}, "gate": null, "seal": null, "needs": null},
+    {"id": "east", "area": {"x": 45, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 42, "y": 17}, "to": {"room": "T1", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "bellRinger", "x": 32, "y": 17, "once": null, "reward": null}
+    {"kind": "bellRinger", "x": 32, "y": 17, "once": null}
   ],
   "props": [],
   "hints": [],

@@ -10,15 +10,27 @@ import {
   SLASH_STEPS,
   type SlashKind,
 } from '../effects/effectArt';
-import { drawFireball, drawShockwave, PROJECTILE_FRAME, PROJECTILE_FRAMES } from '../enemies/projectiles/projectileArt';
+import {
+  drawFireball,
+  drawGeyser,
+  drawShockwave,
+  GEYSER_FRAME,
+  GEYSER_FRAMES,
+  PROJECTILE_FRAME,
+  PROJECTILE_FRAMES,
+} from '../enemies/projectiles/projectileArt';
 import { poseFrames } from '../enemies/spriteFrames';
 import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies/training-dummy/dummyArtist';
 import { drawHero, HERO_FRAME } from '../player/heroArtist';
 import { HERO_POSES, type HeroAnimation } from '../player/heroPoses';
 import { drawGiantTree, GIANT_FRAME, GIANTS, paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
 import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyArt';
+import { demonParts } from '../enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
+import type { BodyPart } from '../effects/bodyPart';
+import { heroParts } from '../player/heroParts';
 import { paintGloom, paintGlow, paintGroundShadow, paintOverhang } from './shadowArt';
+import { BLOOD_STONE, paintHallColumns, paintHallFloor, paintHallWall } from './bloodHallArt';
 import { CRYPT, FROST, paintCryptColumns, paintCryptWall } from './cryptArt';
 import {
   drawFlame,
@@ -70,6 +82,12 @@ export const TEXTURES = {
   cryptColumns: 'bg-crypt-columns',
   frostWall: 'bg-frost-wall',
   frostColumns: 'bg-frost-columns',
+  hallWall: 'bg-hall-wall',
+  hallColumns: 'bg-hall-columns',
+  hallFloor: 'hall-floor',
+  demonParts: 'demon-parts',
+  heroParts: 'hero-parts',
+  geyser: 'geyser',
   props: 'props',
   flame: 'fx-flame',
   spikes: 'spikes',
@@ -141,6 +159,16 @@ function addSheet(
   });
 }
 
+/** Partes de um corpo, cada uma em um quadro do tamanho do corpo inteiro. */
+function addParts(textures: Phaser.Textures.TextureManager, key: string, parts: readonly BodyPart[]): void {
+  addSheet(
+    textures,
+    key,
+    parts[0]!.canvas,
+    parts.map(({ name, canvas }) => ({ name, draw: () => canvas })),
+  );
+}
+
 /** Quadros "tipo-balanço", como "2-5". */
 const grid = (kinds: number, sways: number, draw: (kind: number, sway: number) => PixelCanvas) =>
   Array.from({ length: kinds * sways }, (_, i) => {
@@ -185,6 +213,10 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
   addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
   addPixels(textures, tilesTexture('frost'), () => paintTiles(FROST_STONE));
+  addPixels(textures, tilesTexture('blood'), () => paintTiles(BLOOD_STONE));
+  addPixels(textures, TEXTURES.hallWall, paintHallWall);
+  addPixels(textures, TEXTURES.hallColumns, paintHallColumns);
+  addPixels(textures, TEXTURES.hallFloor, paintHallFloor);
   addPixels(textures, TEXTURES.cryptWall, () => paintCryptWall(CRYPT));
   addPixels(textures, TEXTURES.cryptColumns, () => paintCryptColumns(CRYPT));
   addPixels(textures, TEXTURES.frostWall, () => paintCryptWall(FROST));
@@ -227,6 +259,9 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
       8,
     );
   }
+  addParts(textures, TEXTURES.demonParts, demonParts());
+  addParts(textures, TEXTURES.heroParts, heroParts());
+  addSheet(textures, TEXTURES.geyser, GEYSER_FRAME, strip(GEYSER_FRAMES, drawGeyser));
   addSheet(textures, TEXTURES.blood, BLOOD_FRAME, bloodFrames());
   addTexture(textures, TEXTURES.groundShadow, 40, 7, paintGroundShadow);
   addTexture(textures, TEXTURES.overhang, 16, 56, paintOverhang);

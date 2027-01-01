@@ -21,13 +21,20 @@ describe('SaveManager', () => {
     const storage = memoryStorage();
     new SaveManager(() => storage).save(progressSample());
     expect(new SaveManager(() => storage).load()).toEqual(progressSample());
-    expect(JSON.parse(storage.data[KEY]!)).toHaveProperty('version', 2);
+    expect(JSON.parse(storage.data[KEY]!)).toHaveProperty('version', 3);
   });
 
   it('save antigo, das salas de teste, recomeça na primeira sala da fase', () => {
     const progress = { roomId: 'T3', doorId: null, visitedRooms: ['T3'], abilities: [], flags: [] };
     const old = JSON.stringify({ version: 1, progress });
     expect(new SaveManager(() => memoryStorage({ [KEY]: old })).load()).toMatchObject({ roomId: 'S1', ashes: 0 });
+  });
+
+  it('save de antes do pulo duplo inicial ganha a habilidade e mantém o resto', () => {
+    const progress = { ...progressSample(), abilities: [], ashes: 42 };
+    const old = JSON.stringify({ version: 2, progress });
+    const loaded = new SaveManager(() => memoryStorage({ [KEY]: old })).load();
+    expect(loaded).toEqual({ ...progress, abilities: ['doubleJump'] });
   });
 
   it('copiar e colar leva o progresso para outro aparelho', () => {

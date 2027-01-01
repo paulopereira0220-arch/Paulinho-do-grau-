@@ -35,6 +35,8 @@ const playerSchema = obj({
   /** O segundo pulo completa o que faltou no primeiro, subindo no máximo isto. */
   doubleJumpMaxRise: num(1),
   coyoteTime: num(0),
+  /** Segundo toque atrasado: se ele vier até este tempo depois de pousar, ainda vale como pulo duplo. */
+  lateJumpTime: num(0),
   inputBuffer: num(0),
   /** A recarga conta a partir do começo do dash. */
   dash: obj({ distance: num(1), duration: num(0.01), invulnerability: num(0), cooldown: num(0) }),
@@ -71,7 +73,15 @@ const effectsSchema = obj({
     woundedAt: num(0, 1),
     dripEvery: num(0.02),
   }),
-  shake: obj({ light: shake, heavy: shake, dimensional: shake, execution: shake, critical: shake, hurt: shake }),
+  shake: obj({
+    light: shake,
+    heavy: shake,
+    dimensional: shake,
+    execution: shake,
+    critical: shake,
+    hurt: shake,
+    roar: shake,
+  }),
 });
 
 const scenerySchema = obj({
@@ -235,6 +245,24 @@ const bellRingerSchema = obj({
   chargeSpeed: num(1),
   /** Tempo tonto depois de bater na parede. */
   crashStun: num(0),
+  /** Com menos vida do que `below`, ele ruge e luta mais rápido. */
+  rage: obj({ below: num(0, 1), restScale: num(0, 1), walkScale: num(1), roarTime: num(0.1) }),
+  rake: attack,
+  /** As garras seguintes da mesma sequência. */
+  rakeNext: obj({ windup: num(0), hits: num(1), rageHits: num(1) }),
+  leap: attack,
+  leapFlight: obj({ time: num(0.1), maxSpeed: num(1) }),
+  geyser: obj({
+    windup: num(0),
+    recovery: num(0),
+    count: num(1),
+    rageCount: num(1),
+    /** Distância entre as colunas: no meio delas cabe o Paulinho. */
+    spacing: num(20),
+    every: num(0),
+  }),
+  /** Corrida até o Paulinho caído, para a cena da morte. */
+  devour: obj({ speed: num(1), reach: num(1), maxTime: num(0.1) }),
 });
 
 const projectilesSchema = obj({
@@ -247,6 +275,8 @@ const projectilesSchema = obj({
     returnSpeed: num(1),
     returnDamage: num(0),
   }),
+  /** Coluna de sangue que sai do chão. `warning` é o tempo de aviso. */
+  geyser: obj({ damage: num(0), width: num(1), height: num(1), warning: num(0), life: num(0.05) }),
   shockwave: obj({ speed: num(1), damage: num(0), width: num(1), height: num(1), life: num(0.1) }),
 });
 
@@ -272,6 +302,8 @@ const cameraSchema = obj({
   focusOffsetY: num(),
   /** Chão extra mostrado embaixo da sala, para os botões de toque não cobrirem o personagem. */
   bottomMargin: num(0),
+  /** Aproximação das cenas do chefe e o quanto o olhar sobe a partir do chão. */
+  closeUp: obj({ devour: num(1), bossDeath: num(1), bossDeathTime: num(0), time: num(0.01), height: num(0) }),
   minViewWidth: num(1),
   maxViewWidth: num(1),
   viewHeight: num(1),

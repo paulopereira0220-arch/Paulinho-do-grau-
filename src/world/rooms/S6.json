@@ -1,15 +1,15 @@
 {
   "id": "S6",
   "name": "Salão do demônio",
-  "theme": "crypt",
+  "theme": "blood",
   "map": {"x": 10, "y": 3},
   "spawn": {"x": 4, "y": 17},
   "doors": [
-    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "S5", "door": "east"}, "gate": null, "needs": null},
-    {"id": "shortcut", "area": {"x": 39, "y": 14, "w": 3, "h": 4}, "arrive": {"x": 37, "y": 17}, "to": {"room": "S3", "door": "shortcut"}, "gate": "atalho-S6", "needs": null}
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "S5", "door": "east"}, "gate": null, "seal": null, "needs": null},
+    {"id": "shortcut", "area": {"x": 39, "y": 14, "w": 3, "h": 4}, "arrive": {"x": 37, "y": 17}, "to": {"room": "S3", "door": "shortcut"}, "gate": "atalho-S6", "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "bellRinger", "x": 28, "y": 17, "once": "demonio-derrotado", "reward": "doubleJump"}
+    {"kind": "bellRinger", "x": 28, "y": 17, "once": "demonio-derrotado"}
   ],
   "props": [
     {"kind": "skulls", "x": 8, "y": 17, "flag": null, "needs": null},

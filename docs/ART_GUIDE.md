@@ -113,3 +113,16 @@ Só o clima e as cores servem de inspiração; o desenho final precisa ser origi
 - `cryptArt.ts`: parede com janelas em arco (`bg-crypt-wall`, `bg-frost-wall`) e colunas (`bg-crypt-columns`, `bg-frost-columns`), 512x320, que se repetem nos dois sentidos. As cores ficam em `CRYPT` e `FROST`.
 - `propArt.ts`: folha `props`, quadros de 80x88, chão na linha 84 e centro na coluna 40: `altar`, `lever-off`, `lever-on`, `statue`, `candles`, `skulls`, `gate-closed`, `gate-open`. Também `fx-flame` (4 quadros), `spikes` e `water`.
 - Chama de vela é dourada e apagada; laranja vivo continua só para perigo.
+
+## Salão do demônio (`references/cenario-chefe.png`)
+
+- Tema `blood`, em `bloodHallArt.ts` e `BloodHall.ts`. Refeito por código a partir da imagem do dono; o personagem da imagem não entra.
+- `bg-hall-wall` (736x272): blocos grandes azul-petróleo e a porta com a caveira. `bg-hall-columns` (368x272): coluna, viga, ossos e sangue.
+  `hall-floor` (368x64): lajes azuladas. A última linha da parede e das colunas é a linha do chão.
+- Cores: pedra `#0C1418`, rejunte `#150606`, coluna `#45605A` / `#A9C6BF`, sangue `#270706` a `#E02A1C`, osso `#ECE4D2`.
+
+## Mortes em pedaços
+
+- `effects/BrokenBody.ts` move pedaços de um corpo: juntos ou arrancados, com queda e sangue.
+- Demônio: `sprites/demonParts.ts` só corta o desenho original. Paulinho: `player/heroParts.ts` desenha cada parte com a ferida.
+  **Se o desenho do Paulinho mudar, refaça estas partes também** (`drawHeroPart` e `LIMP_POSE`).

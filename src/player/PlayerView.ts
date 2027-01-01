@@ -68,6 +68,10 @@ export class PlayerView {
     ];
   }
 
+  hide(): void {
+    this.image.setVisible(false);
+  }
+
   render(x: number, y: number, dt: number): void {
     const { facing } = this.player;
     this.time += dt;

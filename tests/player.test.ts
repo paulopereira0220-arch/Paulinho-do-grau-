@@ -147,6 +147,21 @@ describe('pulo duplo', () => {
     expect(height).toBeLessThan(7.5 * TILE);
   });
 
+  it('o segundo toque ainda vale se chegar um instante depois de pousar', () => {
+    const late = (wait: number) => {
+      const { tap, step, events } = setup(['doubleJump']);
+      tap('jump');
+      for (let i = 0; i < 120 && !events.includes('chão'); i++) step();
+      step(wait);
+      tap('jump');
+      step(5);
+      return events.at(-1);
+    };
+    expect(late(1)).toBe('pulo duplo');
+    expect(late(6)).toBe('pulo duplo');
+    expect(late(14)).toBe('pulo');
+  });
+
   it('só um por salto, e volta ao tocar o chão', () => {
     const { tap, step, events } = setup(['doubleJump']);
     for (let i = 0; i < 2; i++) {

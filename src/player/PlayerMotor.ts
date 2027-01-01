@@ -32,6 +32,9 @@ export class PlayerMotor {
   private hovering = false;
   private airDashReady = true;
   private airJumpReady = true;
+  /** Saiu do chão pulando e ainda não usou o segundo pulo. */
+  private owesJump = false;
+  private timeOnFloor = Infinity;
 
   constructor(
     private readonly config: PlayerConfig,
@@ -54,6 +57,11 @@ export class PlayerMotor {
 
   get canAirJump(): boolean {
     return this.airJumpReady;
+  }
+
+  /** Acabou de pousar de um pulo simples: o segundo toque chegou só um pouco tarde. */
+  get canLateJump(): boolean {
+    return this.onFloor && this.owesJump && this.timeOnFloor <= this.config.lateJumpTime;
   }
 
   get canDash(): boolean {
@@ -79,6 +87,8 @@ export class PlayerMotor {
     this.invulnerability = Math.max(0, this.invulnerability - dt);
     this.timeRising += dt;
     if (this.onFloor) {
+      this.timeOnFloor = this.timeOffFloor > 0 ? 0 : this.timeOnFloor + dt;
+      if (this.timeOnFloor > this.config.lateJumpTime) this.owesJump = false;
       this.timeOffFloor = 0;
       this.takeoffY = this.body.y;
       this.airDashReady = true;
@@ -123,6 +133,7 @@ export class PlayerMotor {
 
   jump(): void {
     this.rise(this.jumpSpeed);
+    this.owesJump = true;
   }
 
   /**
@@ -131,6 +142,7 @@ export class PlayerMotor {
    */
   airJump(): void {
     this.airJumpReady = false;
+    this.owesJump = false;
     const { doubleJumpHeight, doubleJumpMaxRise } = this.config;
     const missing = this.body.y - (this.takeoffY - this.doubleJumpReach);
     const height = Math.min(doubleJumpMaxRise, Math.max(doubleJumpHeight, missing));

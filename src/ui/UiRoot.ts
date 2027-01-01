@@ -1,4 +1,3 @@
-import type { AbilityId } from '../abilities/abilities';
 import type { Services } from '../services';
 import { DebugPanel } from './DebugPanel';
 import { el } from './dom';
@@ -8,10 +7,6 @@ import { PauseScreen } from './PauseScreen';
 import { TitleScreen, type TitleCallbacks } from './TitleScreen';
 
 const TOAST_MS = 2200;
-const ABILITY_TOAST_MS = 6000;
-const ABILITY_NOTICES: Record<AbilityId, string> = {
-  doubleJump: 'Pulo duplo liberado! Toque duas vezes em Pular',
-};
 
 export interface UiCallbacks extends TitleCallbacks {
   onQuit: () => void;
@@ -29,7 +24,9 @@ export class UiRoot {
   private readonly mapButton = el('button', 'pause-button map-button', el('i', ''), el('i', ''), el('i', ''));
   private readonly hint = el('p', 'hint');
   private readonly fallen = el('p', 'fallen', 'Paulinho caiu');
+  private readonly cinema = el('div', 'cinema', el('p', 'cinema-skip', 'Toque para pular'));
   private toastTimer = 0;
+  private readonly endCinema: () => void;
   private mode: 'title' | 'game' = 'title';
 
   constructor(
@@ -60,6 +57,7 @@ export class UiRoot {
       this.mapButton,
       this.pauseButton,
       this.hint,
+      this.cinema,
       this.fallen,
       this.title.element,
       this.pauseScreen.element,
@@ -69,14 +67,17 @@ export class UiRoot {
     );
     if (debug) parent.append(new DebugPanel(services, callbacks.onTeleport).element);
 
+    this.cinema.addEventListener('pointerdown', () => bus.emit('cinema:skip'));
+    bus.on('cinema:start', () => parent.classList.add('is-cinema'));
+    this.endCinema = () => parent.classList.remove('is-cinema');
     bus.on('pause:changed', () => this.refresh());
     bus.on('room:entered', ({ name }) => {
+      this.endCinema();
       this.fallen.classList.remove('is-visible');
       this.showToast(name);
     });
     bus.on('notice', ({ text }) => this.showToast(text));
-    bus.on('ability:unlocked', ({ id }) => this.showToast(ABILITY_NOTICES[id], ABILITY_TOAST_MS));
-    bus.on('player:died', () => this.fallen.classList.add('is-visible'));
+    bus.on('player:fallen', () => this.fallen.classList.add('is-visible'));
     bus.on('hint:show', ({ text }) => {
       if (text) this.hint.textContent = text;
       this.hint.classList.toggle('is-visible', text !== null);
@@ -95,15 +96,16 @@ export class UiRoot {
 
   show(mode: 'title' | 'game'): void {
     this.mode = mode;
+    this.endCinema();
     if (mode === 'title') this.title.showMain();
     this.refresh();
   }
 
-  showToast(text: string, time = TOAST_MS): void {
+  showToast(text: string): void {
     this.toast.textContent = text;
     this.toast.classList.add('is-visible');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('is-visible'), time);
+    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('is-visible'), TOAST_MS);
   }
 
   private refresh(): void {

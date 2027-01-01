@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { bellRingerConfig, hereticConfig, impConfig, shieldBearerConfig, trainingDummyConfig } from '../data';
 import type { EnemyKind } from '../world/roomData';
+import { ROAR_AT, TEARS } from '../effects/Devouring';
 import { BellRinger } from './bell-ringer/BellRinger';
+import { DemonView } from './bell-ringer/DemonView';
 import type { Enemy, EnemyParts, EnemyView } from './Enemy';
 import { Imp } from './imp/Imp';
 import { ShieldBearer } from './shield-bearer/ShieldBearer';
@@ -68,14 +70,24 @@ const ringerFactory: Factory = (scene, parts) => {
   const loop = (name: keyof typeof DEMON_POSES, time: number, fps: number) => loopFrame(DEMON_POSES, name, time, fps);
   const pick = (time: number): string => {
     const { state, attackPhase } = ringer;
-    if (state === 'hammer' || state === 'quake') return phaseFrame(state, attackPhase);
+    if (state === 'hammer' || state === 'quake' || state === 'rake' || state === 'geyser')
+      return phaseFrame(state, attackPhase);
+    if (state === 'leap') return ringer.isAirborne ? 'leap-1' : attackPhase === 'windup' ? 'leap-0' : 'leap-2';
+    if (state === 'roar') return loop('roar', time, 16);
+    if (state === 'devour') {
+      const { holdTime } = ringer;
+      if (holdTime === null) return loop('charge', time, 15);
+      if (holdTime >= ROAR_AT) return loop('roar', time, 16);
+      return TEARS.some(({ at }) => holdTime >= at && holdTime < at + 0.2) ? 'tear-0' : loop('hold', time, 14);
+    }
     if (state === 'charge') return attackPhase === 'active' ? loop('charge', time, 15) : loop('chargeReady', time, 14);
-    if (state === 'stalk') return isMoving(ringer) ? loop('walk', time, 8) : loop('idle', time, 6);
+    if (state === 'stalk')
+      return isMoving(ringer) ? loop('walk', time, ringer.isEnraged ? 12 : 8) : loop('idle', time, 6);
     return state === 'stunned' ? loop('stunned', time, 6) : loop('broken', time, 4);
   };
   const { dyingTime } = bellRingerConfig;
   const sprite = { art: 'hornedDemon', barsHeight: 136, barsWidth: 84, dyingTime, pick } as const;
-  return { enemy: ringer, view: new SpriteEnemyView(scene, ringer, sprite) };
+  return { enemy: ringer, view: new DemonView(scene, ringer, sprite) };
 };
 
 /** Um inimigo novo entra aqui e na lista ENEMY_KINDS de world/roomData.ts. */

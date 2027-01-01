@@ -1,4 +1,4 @@
-import type { AbilityId } from '../abilities/abilities';
+import { STARTING_ABILITIES, type AbilityId } from '../abilities/abilities';
 
 /** Cinzas que ficaram onde o Paulinho caiu. */
 export interface DroppedAshes {
@@ -110,7 +110,7 @@ export class GameState {
       roomId: this.startRoomId,
       doorId: null,
       visitedRooms: [],
-      abilities: [],
+      abilities: [...STARTING_ABILITIES],
       flags: [],
       altarRoomId: this.startRoomId,
       ashes: 0,

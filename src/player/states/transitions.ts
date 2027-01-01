@@ -14,11 +14,9 @@ export function tryJump(
   buffer = config.inputBuffer,
 ): PlayerStateName | null {
   if (!input.wasPressedWithin('jump', buffer)) return null;
-  const next = motor.canGroundJump
-    ? 'jump'
-    : motor.canAirJump && abilities.hasAbility('doubleJump')
-      ? 'doubleJump'
-      : null;
+  const canDouble =
+    abilities.hasAbility('doubleJump') && (motor.canLateJump || (!motor.canGroundJump && motor.canAirJump));
+  const next = canDouble ? 'doubleJump' : motor.canGroundJump ? 'jump' : null;
   if (next) input.consume('jump');
   return next;
 }

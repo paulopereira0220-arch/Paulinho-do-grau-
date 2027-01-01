@@ -45,7 +45,10 @@ export function buildMap(
       current: room.id === roomId,
     });
     for (const door of room.doors) {
-      const closed = door.gate ? !state.hasFlag(door.gate) : door.needs ? !state.hasAbility(door.needs) : false;
+      const closed =
+        (door.seal !== null && !state.hasFlag(door.seal)) ||
+        (door.gate !== null && !state.hasFlag(door.gate)) ||
+        (door.needs !== null && !state.hasAbility(door.needs));
       if (closed) model.blocked.push(middle(room, door));
       else if (!door.gate) model.exits.push(middle(room, door));
       else if (room.id < door.to.room) {

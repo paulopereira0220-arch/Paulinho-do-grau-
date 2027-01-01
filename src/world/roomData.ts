@@ -15,7 +15,7 @@ export const ENEMY_KINDS = [
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
-export const ROOM_THEMES = ['graveyard', 'crypt', 'frost'] as const;
+export const ROOM_THEMES = ['graveyard', 'crypt', 'frost', 'blood'] as const;
 export type RoomTheme = (typeof ROOM_THEMES)[number];
 /** Altar e alavanca se usam; o resto é enfeite. */
 export const PROP_KINDS = ['altar', 'lever', 'statue', 'candles', 'skulls'] as const;
@@ -29,16 +29,17 @@ const doorSchema = obj({
   to: obj({ room: str(), door: str() }),
   /** Marca que destranca a passagem. Ela fica no meio da sala e se abre com "Usar". null = porta comum, na borda. */
   gate: nullable(str()),
+  /** Marca que quebra o selo de uma porta da borda: sem ela, grades fecham a saída. */
+  seal: nullable(str()),
   /** Habilidade necessária para alcançar, mostrada no mapa. */
   needs: nullable(oneOf(ABILITIES)),
 });
-/** `once`: marca gravada na morte; com ela, o inimigo não volta. `reward`: habilidade que ele entrega. */
+/** `once`: marca gravada na morte; com ela, o inimigo não volta. */
 const enemySchema = obj({
   kind: oneOf(ENEMY_KINDS),
   x: num(0),
   y: num(0),
   once: nullable(str()),
-  reward: nullable(oneOf(ABILITIES)),
 });
 const propSchema = obj({
   kind: oneOf(PROP_KINDS),

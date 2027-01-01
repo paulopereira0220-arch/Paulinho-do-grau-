@@ -2,6 +2,7 @@ import type { Combatant, CombatSystem } from '../../core/combat/CombatSystem';
 import { projectilesConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
 import { Fireball } from './Fireball';
+import { Geyser } from './Geyser';
 import type { Projectile } from './Projectile';
 import { Shockwave } from './Shockwave';
 
@@ -30,6 +31,12 @@ export class Projectiles {
       const wave = new Shockwave(projectilesConfig.shockwave, this.system, this.solidAt, x + side * 10, y, side);
       this.active.add(wave);
     }
+  }
+
+  /** Coluna de sangue em um ponto do chão. Dentro da parede, não nasce. */
+  erupt(x: number, y: number, delay: number): void {
+    if (this.solidAt(x, y - 4) || !this.solidAt(x, y + 4)) return;
+    this.active.add(new Geyser(projectilesConfig.geyser, this.system, this.bus, x, y, delay));
   }
 
   fixedUpdate(dt: number): void {

@@ -596,3 +596,16 @@ export const HERO_POSES = {
 } satisfies Record<string, HeroPose[]>;
 
 export type HeroAnimation = keyof typeof HERO_POSES;
+
+/** Pendurado e sem forças, na mão do demônio. */
+export const LIMP_POSE: HeroPose = pose({
+  hip: [0, -23],
+  lean: -2,
+  nod: 2,
+  nearFoot: [-5, 0],
+  farFoot: [5, -2],
+  nearHand: [-11, -20],
+  farHand: [9, -21],
+  coat: [0, 0],
+  blink: true,
+});

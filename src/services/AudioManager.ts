@@ -61,7 +61,9 @@ export class AudioManager {
     bus.on('player:healed', () => this.play('heal'));
     bus.on('altar:used', () => this.play('altar'));
     bus.on('lever:pulled', () => this.play('lever'));
-    bus.on('ability:unlocked', () => this.play('ability'));
+    bus.on('gore:rip', () => this.play('rip'));
+    bus.on('enemy:roar', () => this.play('roar'));
+    bus.on('enemy:geyser', () => this.play('geyser'));
     bus.on('ashes:changed', ({ gained }) => {
       if (gained > 0) this.play('ashes');
     });

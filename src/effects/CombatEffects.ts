@@ -100,6 +100,16 @@ export class CombatEffects {
         this.burst(x, y, 0xbfae86, 12);
         if (gore > 0) this.blood.gore(x, y, direction, gore);
       }),
+      bus.on('gore:spray', ({ x, y, direction, count, power }) => this.blood.spray(x, y, direction, count, power)),
+      bus.on('gore:rip', ({ x, y, direction, size }) => {
+        this.blood.gore(x, y, direction, size);
+        this.shake(size > 1.2 ? 'critical' : 'execution');
+      }),
+      bus.on('enemy:roar', () => this.shake('roar')),
+      bus.on('enemy:geyser', ({ x, y }) => {
+        this.blood.spray(x, y - 40, 1, 10, 1);
+        this.shake('heavy');
+      }),
       bus.on('dimensional:charge', (charge) => {
         this.charge = { ...charge, y: charge.y + CUT_HEIGHT, time: 0 };
       }),

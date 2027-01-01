@@ -381,7 +381,7 @@ describe('aparo', () => {
   });
 });
 
-describe('sineiro caído', () => {
+describe('demônio de chifres', () => {
   const setup = (x: number, random = 0) => {
     let ringer!: BellRinger;
     const world = arena((parts) => [(ringer = new BellRinger(bellRingerConfig, at(parts, x)))], { random });
@@ -429,10 +429,90 @@ describe('sineiro caído', () => {
     bus.on('player:died', () => vitals.health.refill());
     for (let i = 0; i < 1800; i++) {
       step();
-      if (ringer.state !== last && ['hammer', 'quake', 'charge'].includes(ringer.state)) moves.push(ringer.state);
+      if (ringer.state !== last && ['hammer', 'quake', 'charge', 'rake', 'leap', 'geyser'].includes(ringer.state))
+        moves.push(ringer.state);
       last = ringer.state;
     }
     expect(moves.length).toBeGreaterThan(4);
     for (let i = 1; i < moves.length; i++) expect(moves[i]).not.toBe(moves[i - 1]);
+  });
+
+  /** Começa já no golpe pedido. */
+  const attack = (move: string, x: number, random: number) => {
+    const world = setup(x, random);
+    world.until(() => world.ringer.state === move);
+    return { ...world, before: world.vitals.health.current };
+  };
+
+  it('garras: duas seguidas, e quem recua com o dash escapa das duas', () => {
+    const hit = attack('rake', 250, 0.3);
+    let strikes = 0;
+    hit.bus.on('combat:hit', ({ target }) => target === 'player' && strikes++);
+    hit.until(() => hit.ringer.state === 'stalk', 4);
+    expect(strikes).toBeGreaterThanOrEqual(1);
+    const safe = attack('rake', 250, 0.3);
+    safe.input.press('left', 'd');
+    safe.step(12);
+    safe.tap('dash');
+    safe.until(() => safe.ringer.state === 'stalk', 4);
+    expect(safe.vitals.health.current).toBe(safe.before);
+  });
+
+  it('salto: cai em cima de quem fica parado e erra quem corre por baixo', () => {
+    const hit = attack('leap', 400, 0.3);
+    hit.until(() => hit.ringer.isAirborne, 2);
+    hit.until(() => hit.ringer.state === 'stalk', 4);
+    expect(hit.before - hit.vitals.health.current).toBe(bellRingerConfig.leap.damage);
+    const safe = attack('leap', 400, 0.3);
+    safe.until(() => safe.ringer.isAirborne, 2);
+    safe.input.press('right', 'd');
+    safe.until(() => safe.ringer.state === 'stalk', 4);
+    expect(safe.vitals.health.current).toBe(safe.before);
+  });
+
+  it('colunas de sangue: avisam antes, ferem quem fica em cima e poupam quem sai para o meio', () => {
+    const { geyser } = projectilesConfig;
+    const hit = attack('geyser', 420, 0.6);
+    hit.until(() => hit.parts.projectiles.active.size > 0, 2);
+    expect(hit.until(() => hit.vitals.health.current < hit.before, 2)).toBeGreaterThan(geyser.warning - 0.05);
+    expect(hit.before - hit.vitals.health.current).toBe(geyser.damage);
+    const safe = attack('geyser', 420, 0.6);
+    safe.until(() => safe.parts.projectiles.active.size > 0, 2);
+    const target = safe.body.x + bellRingerConfig.geyser.spacing / 2;
+    safe.input.press('right', 'd');
+    safe.until(() => safe.body.x >= target - 3, 1);
+    safe.input.release('right', 'd');
+    safe.until(() => safe.parts.projectiles.active.size === 0, 3);
+    expect(safe.vitals.health.current).toBe(safe.before);
+  });
+
+  it('com metade da vida ruge uma vez e descansa menos', () => {
+    const { ringer, until, bus, step, vitals } = setup(400);
+    let roars = 0;
+    bus.on('enemy:roar', () => roars++);
+    bus.on('player:died', () => vitals.health.refill());
+    ringer.takeHit({ amount: 250, posture: 0, critical: false, strength: 'light', direction: 1 });
+    until(() => ringer.state === 'roar');
+    until(() => ringer.state === 'stalk', 2);
+    expect(ringer.isEnraged).toBe(true);
+    ringer.takeRest();
+    expect(ringer.rest).toBeCloseTo(bellRingerConfig.rest.min * bellRingerConfig.rage.restScale);
+    step(900);
+    expect(roars).toBe(1);
+  });
+
+  it('quando mata o Paulinho, vai até ele e o segura; morto, não', () => {
+    for (const x of [210, 420]) {
+      const { ringer, until, step, body } = setup(x);
+      ringer.devour();
+      until(() => ringer.holdTime !== null, bellRingerConfig.devour.maxTime + 0.1);
+      expect(Math.abs(Math.abs(ringer.x - body.x) - bellRingerConfig.devour.reach)).toBeLessThan(20);
+      step(120);
+      expect(ringer.state).toBe('devour');
+    }
+    const { ringer } = setup(300);
+    ringer.takeHit({ amount: 999, posture: 0, critical: false, strength: 'light', direction: 1 });
+    ringer.devour();
+    expect(ringer.state).toBe('dying');
   });
 });

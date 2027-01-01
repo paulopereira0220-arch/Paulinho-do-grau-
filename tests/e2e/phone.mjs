@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, devour, tower)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -431,7 +431,7 @@ async function arenas() {
     const limit = Date.now() + 20_000;
     while ((await phone.health()) === 100 && Date.now() < limit) await phone.wait(60);
     await phone.shot('16-sineiro');
-    check('o Sineiro tira 20 de vida', (await phone.health()) === 80, `vida ${await phone.health()}%`);
+    check('o demônio machuca', (await phone.health()) < 100, `vida ${await phone.health()}%`);
   };
   await Promise.all([imps(), shield(), ringer()]);
 }
@@ -589,27 +589,65 @@ async function danger() {
 }
 
 async function boss() {
+  // Save de antes da versão 3: deve ganhar o pulo duplo ao abrir.
   const phone = await openSave({ roomId: 'S6' });
   for (const label of ['Debug', /Invencível/, 'Debug']) await phone.page.getByRole('button', { name: label }).tap();
-  const limit = Date.now() + 60000;
-  for (let i = 0; Date.now() < limit && !(await phone.saved()).abilities.length; i++) {
+  const won = async () => (await phone.saved()).flags.includes('demonio-derrotado');
+  const limit = Date.now() + 75000;
+  for (let i = 0; Date.now() < limit && !(await won()); i++) {
     await phone.page.keyboard.press(i % 2 ? 'ArrowLeft' : 'ArrowRight', { delay: 40 });
     for (let hit = 0; hit < 3; hit++) {
       await phone.page.keyboard.press('KeyJ');
       await phone.wait(130);
     }
   }
-  const { abilities, flags, ashes } = await phone.saved();
-  check('vencer o minichefe dá o pulo duplo', abilities.join() === 'doubleJump' && flags.includes('demonio-derrotado'));
+  check('dá para vencer o demônio', await won());
+  await phone.shot('25-demonio-despedacado');
+  check('a barra do chefe some', await phone.waitFor(() => phone.page.locator('.boss').isHidden()));
+  check('o corpo some no fim da cena', await phone.waitFor(async () => (await phone.stats()).enemies === 0, 12000));
+  const { abilities, ashes } = await phone.saved();
+  check('o save antigo ganhou o pulo duplo', abilities.join() === 'doubleJump');
   check(
-    'e deixa 60 cinzas',
+    'e ele deixa 60 cinzas',
     ashes === 60 || (await phone.page.locator('.hud-ashes').textContent()) === '60',
     `${ashes}`,
   );
-  await phone.shot('25-pulo-duplo');
 }
 
-const scenarios = { controls, journey, keyboard, fight, fall, arenas, world, danger, boss };
+async function devour() {
+  const phone = await openSave({ roomId: 'S6', health: 5 });
+  const cinema = phone.page.locator('.cinema');
+  check('morrer para o demônio abre a cena', await phone.waitFor(() => cinema.isVisible(), 20000));
+  check('sem botões na frente', !(await phone.page.locator('.touch').isVisible()));
+  await phone.wait(2400);
+  await phone.shot('26-despedacado');
+  const fallen = phone.page.locator('.fallen.is-visible');
+  check('a cena termina no aviso', await phone.waitFor(() => fallen.isVisible(), 9000));
+  check('e volta ao altar', await phone.waitFor(async () => (await phone.stats()).room === 'S3'));
+  check('com os botões de volta', (await cinema.isHidden()) && (await phone.page.locator('.touch').isVisible()));
+}
+
+async function tower() {
+  const sealed = await openSave({ roomId: 'S3', doorId: 'tower' });
+  await sealed.tap('jump');
+  await sealed.wait(120);
+  await sealed.tap('jump');
+  check('dois toques em Pular dão o pulo duplo', (await sealed.stats()).state === 'doubleJump');
+  await sealed.page.keyboard.down('ArrowRight');
+  await sealed.wait(900);
+  await sealed.page.keyboard.up('ArrowRight');
+  const stopped = await sealed.stats();
+  check('o selo segura a porta da torre', stopped.room === 'S3' && stopped.x > 1224, JSON.stringify(stopped));
+  await sealed.shot('27-selo');
+  const open = await openSave({ roomId: 'S3', doorId: 'tower', flags: ['demonio-derrotado'] });
+  await open.page.keyboard.down('ArrowRight');
+  await open.wait(900);
+  await open.page.keyboard.up('ArrowRight');
+
+  check('sem o demônio, a torre abre', await open.waitFor(async () => (await open.stats()).room === 'S7'));
+}
+
+const scenarios = { controls, journey, keyboard, fight, fall, arenas, world, danger, boss, devour, tower };
 const chosen = process.argv.slice(2);
 await Promise.all(
   (chosen.length ? chosen : Object.keys(scenarios)).map(async (name) => {
