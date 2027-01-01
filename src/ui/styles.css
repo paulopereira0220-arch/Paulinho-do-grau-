@@ -357,30 +357,48 @@ body {
 }
 
 .boss {
+  /* Ocupa o espaço livre entre a vida do Paulinho e os botões. Moldura e sangue vêm da imagem do dono. */
   position: fixed;
-  top: calc(12px + var(--safe-top));
-  left: 50%;
+  top: calc(4px + var(--safe-top));
+  left: calc(26px + min(210px, 27vw) + var(--safe-left));
+  right: calc(134px + var(--safe-right));
   display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  width: min(360px, 40vw);
-  transform: translateX(-50%);
+  max-width: 560px;
+  margin-inline: auto;
+  aspect-ratio: 1407 / 168;
+  background: var(--boss-frame) center / 100% 100%;
+  --health: 1;
 }
 .boss.is-visible {
-  display: flex;
+  display: block;
+}
+.boss-loss,
+.boss-blood {
+  position: absolute;
+  inset: 0;
+  background: var(--boss-blood) center / 100% 100%;
+  /* O sangue começa em 2,9% e termina em 97,1% da imagem. */
+  clip-path: inset(0 calc(97.1% - var(--health) * 94.2%) 0 0);
+}
+.boss-blood {
+  transition: clip-path 0.12s;
+}
+/* O que acabou de ser tirado fica claro por um instante e depois escorre. */
+.boss-loss {
+  filter: brightness(2.1) saturate(0.55);
+  transition: clip-path 0.5s ease-in 0.45s;
 }
 .boss-name {
+  position: absolute;
+  left: 4.5%;
+  bottom: 54%;
   color: var(--bone);
-  font-size: 15px;
-  text-shadow: 0 1px 3px #000;
-}
-.boss-health {
-  width: 100%;
-  height: 12px;
-}
-.boss-health .hud-fill {
-  background: linear-gradient(#b3262c, #5c0a10 60%);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 6px #000;
 }
 
 /* ---------- frascos e cinzas ---------- */

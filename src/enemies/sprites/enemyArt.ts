@@ -1,4 +1,5 @@
-import { PixelCanvas } from '../../art/PixelCanvas';
+import type { PixelCanvas } from '../../art/PixelCanvas';
+import { loadPixels } from '../../core/loadPixels';
 import blackPikeman from './black-pikeman.png?inline';
 import brownPikeman from './brown-pikeman.png?inline';
 import clubBrute from './club-brute.png?inline';
@@ -110,17 +111,7 @@ const sources = new Map<string, PixelCanvas>();
 export async function loadEnemyArt(): Promise<void> {
   await Promise.all(
     Object.entries(ENEMY_ART).map(async ([id, { url, rig }]) => {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const context = Object.assign(document.createElement('canvas'), {
-        width: rig.width,
-        height: rig.height,
-      }).getContext('2d')!;
-      context.drawImage(image, 0, 0);
-      const canvas = new PixelCanvas(rig.width, rig.height);
-      canvas.data.set(new Uint32Array(context.getImageData(0, 0, rig.width, rig.height).data.buffer));
-      sources.set(id, canvas);
+      sources.set(id, await loadPixels(url, rig.width, rig.height));
     }),
   );
 }

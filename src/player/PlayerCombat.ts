@@ -90,7 +90,7 @@ export class PlayerCombat {
   }
 
   beginCombo(): void {
-    const { combo, comboWindow } = this.config.claws;
+    const { combo, comboWindow } = this.config.sword;
     const index = this.comboStep;
     const attack = combo[index]!;
     this.comboStep = (index + 1) % combo.length;
@@ -99,7 +99,7 @@ export class PlayerCombat {
   }
 
   beginAir(): void {
-    this.begin('airAttack', this.config.claws.air, 'light');
+    this.begin('airAttack', this.config.sword.air, 'light');
   }
 
   beginDimensional(): void {
@@ -136,8 +136,8 @@ export class PlayerCombat {
       }
       const area = attackArea(this.swing.attack, x, y, this.body.width, this.motor.facing);
       const damaged = this.system.strike(this.swing, area);
-      const usedClaws = this.swing.strength === 'light' || this.swing.strength === 'heavy';
-      if (damaged > 0 && usedClaws) this.vitals.gainFervor(damaged * this.config.claws.fervorPerHit);
+      const usedSword = this.swing.strength === 'light' || this.swing.strength === 'heavy';
+      if (damaged > 0 && usedSword) this.vitals.gainFervor(damaged * this.config.sword.fervorPerHit);
     }
     return released;
   }

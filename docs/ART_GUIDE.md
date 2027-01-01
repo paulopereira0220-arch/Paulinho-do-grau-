@@ -13,32 +13,10 @@ As imagens de guia ficam em `references/`.
 
 ## Paulinho do Grau (chave `player`)
 
-Quadro de **96x84 px**. O chão fica na linha 80 e o centro do corpo na coluna 48. Corpo com cerca de 48 px, sem contar os chifres.
-Nome de cada quadro: `animação-número`, começando em 0. Exemplo: `run-3`.
-
-| Animação | Quadros | Repete | Quando |
-|---|---|---|---|
-| `idle` | 16 | sim | Parado: respira, mexe as garras e pisca |
-| `run` | 12 | sim | Correndo |
-| `jump` | 4 | sim | Subindo |
-| `apex` | 4 | sim | No topo do pulo |
-| `doubleJump` | 8 | não | Casaco batendo como asas |
-| `fall` | 4 | sim | Caindo |
-| `land` | 5 | não | Tocando o chão |
-| `turn` | 3 | não | Virando durante a corrida |
-| `dash` | 4 | sim | Avanço rápido |
-| `attack1`, `attack2`, `attack3` | 9 | não | Combo de garras |
-| `airAttack` | 9 | não | Garra no ar |
-| `dimensional` | 9 | não | Corte Dimensional |
-| `parry` | 9 | não | Aparo |
-| `execute` | 9 | não | Execução |
-| `heal` | 6 | sim | Bebendo um frasco |
-| `hurt` | 4 | não | Levando dano |
-| `dead` | 9 | não | Caindo |
-
-Nos golpes, os quadros 0 a 2 são a preparação, 3 e 4 o acerto, 5 a 8 a recuperação. A duração vem de `src/data/combat.json`.
-
-As velocidades ficam em `src/data/playerView.json`. As poses ficam em `src/player/heroPoses.ts` e o desenho em `src/player/heroArtist.ts`.
+- Arquivo: `src/player/sprites/hero.png`, 11 colunas, 69 quadros de 159x105, virado para a direita. Pés em (58, 92).
+- Veio do vídeo do dono (`references/paulinho-espada.mp4`, ampliado 3 vezes). Só foi tirado o fundo cinza e o ruído da compressão.
+- Ordem: 0-5 parado, 6-11 corrida, 12-19 corte de cima, 20-29 corte de lado, 30-41 estocada, 42-50 meia-lua, 51-57 queda com a espada, 58-65 chama na mão (cura), 66-68 pirueta.
+- Que quadro cada ação usa: `heroArt.ts`. Velocidades: `playerView.json`.
 
 ## Boneco de treino (chave `training-dummy`)
 
@@ -124,5 +102,5 @@ Só o clima e as cores servem de inspiração; o desenho final precisa ser origi
 ## Mortes em pedaços
 
 - `effects/BrokenBody.ts` move pedaços de um corpo: juntos ou arrancados, com queda e sangue.
-- Demônio: `sprites/demonParts.ts` só corta o desenho original. Paulinho: `player/heroParts.ts` desenha cada parte com a ferida.
-  **Se o desenho do Paulinho mudar, refaça estas partes também** (`drawHeroPart` e `LIMP_POSE`).
+- Demônio: `sprites/demonParts.ts` só corta o desenho original. Paulinho: `player/heroParts.ts` corta o quadro parado e põe sangue na beirada.
+  **Se o desenho do Paulinho mudar, refaça os cortes em `partAt`.**

@@ -5,10 +5,10 @@ import type { EventBus } from './EventBus';
 const OPEN_HZ = 20000;
 const MUFFLED_HZ = 600;
 const ATTACK_SOUNDS: Record<PlayerAttackName, string> = {
-  attack1: 'claw',
-  attack2: 'claw',
-  attack3: 'clawHeavy',
-  airAttack: 'claw',
+  attack1: 'sword',
+  attack2: 'sword',
+  attack3: 'swordHeavy',
+  airAttack: 'sword',
   dimensional: 'rift',
   execute: 'execute',
 };

@@ -6,6 +6,10 @@ Fale comigo em português do Brasil, com linguagem simples. Código e nomes de a
 
 ---
 
+> **Mudança do dono (versão 0.5.2):** o Paulinho agora é o espadachim loiro de armadura negra de `references/paulinho-espada.mp4`,
+> e a arma dele é uma **espadona de energia roxa**, não mais as garras. Onde este documento fala em garras, chifres ou casaco
+> vermelho, vale o novo desenho. Dano da espada: 10, 10 e 20 na sequência; 12 no ar. O resto das regras continua igual.
+
 ## 1. Visão do jogo
 
 **Nome do jogo:** [NOME DO JOGO] (padrão provisório: Paulinho do Grau)

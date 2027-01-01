@@ -135,7 +135,7 @@ describe('diabrete de cinza', () => {
     }
   });
 
-  it('morre com a sequência de três garras', () => {
+  it('morre com a sequência de três golpes', () => {
     const { imp, tap, step } = oneImp({ x: 226, changes: { rest: { min: 9, max: 9 } } });
     for (let i = 0; i < 3; i++) {
       tap('attack');
@@ -225,7 +225,7 @@ describe('bola de fogo', () => {
     return { ...world, ball: ball! };
   };
 
-  it('as garras a destroem', () => {
+  it('a espada a destrói', () => {
     const { ball, until, tap, step, vitals, body, parts } = shooting();
     const before = vitals.health.current;
     until(() => ball.x - body.x < 46, 5);
@@ -305,7 +305,7 @@ describe('portador de escudo', () => {
   };
   const calm = { rest: { min: 99, max: 99 }, turnTime: 99 };
 
-  it('bloqueia as garras pela frente', () => {
+  it('bloqueia a espada pela frente', () => {
     const { bearer, tap, step, log } = setup(228, calm);
     tap('attack');
     step(20);

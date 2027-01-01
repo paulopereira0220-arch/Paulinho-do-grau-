@@ -6,7 +6,7 @@ import { smooth } from '../world/cameraMath';
 import { TEXTURES } from '../world/placeholderTextures';
 import { viewOf } from '../core/GameCamera';
 import { Blood } from './Blood';
-import { DIGIT_FRAME, SLASH_STEPS, type SlashKind } from './effectArt';
+import { DIGIT_FRAME } from './effectArt';
 import { RiftPipeline } from './RiftPipeline';
 
 const VIOLET = 0x8a3ffc;
@@ -32,14 +32,12 @@ interface Rift {
 /** Tudo o que pisca, treme e voa no combate. Só escuta eventos; não muda nenhuma regra. */
 export class CombatEffects {
   private readonly cancel: (() => void)[];
-  private readonly slashes: { image: Phaser.GameObjects.Image; kind: SlashKind; life: number }[];
   private readonly numbers: FloatingNumber[];
   private readonly sparks: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly blood: Blood;
   private nextDrip = 0;
   private readonly graphics: Phaser.GameObjects.Graphics;
   private readonly shade: Phaser.GameObjects.Rectangle;
-  private nextSlash = 0;
   private nextNumber = 0;
   private charge: (Rift & { time: number; seconds: number }) | null = null;
   private rift: (Rift & { life: number }) | null = null;
@@ -53,11 +51,6 @@ export class CombatEffects {
     solidAt: (x: number, y: number) => boolean,
   ) {
     this.blood = new Blood(scene, solidAt);
-    this.slashes = Array.from({ length: 4 }, () => ({
-      image: scene.add.image(0, 0, TEXTURES.slash).setDepth(12).setVisible(false),
-      kind: 'attack1',
-      life: 0,
-    }));
     this.numbers = Array.from({ length: 10 }, () => ({
       digits: Array.from({ length: 3 }, () => scene.add.image(0, 0, TEXTURES.digits).setDepth(30).setVisible(false)),
       life: 0,
@@ -142,7 +135,6 @@ export class CombatEffects {
   render(dt: number): void {
     this.blood.update(dt);
     this.shakeTime = Math.max(0, this.shakeTime - dt);
-    for (const slash of this.slashes) this.renderSlash(slash, dt);
     for (const number of this.numbers) this.renderNumber(number, dt);
     this.graphics.clear();
     this.renderCharge(dt);
@@ -155,19 +147,13 @@ export class CombatEffects {
     this.stopWarp();
   }
 
+  /** O rastro da espada já vem no desenho do Paulinho; aqui só entra a fenda do Corte Dimensional. */
   private onAttack({ name, x, y, facing, range }: GameEvents['player:attack']): void {
-    if (name === 'dimensional') {
-      this.charge = null;
-      this.rift = { x, y: y + CUT_HEIGHT, facing, range, life: effectsConfig.riftTime };
-      this.startWarp();
-      this.shake('dimensional');
-      return;
-    }
-    const slash = this.slashes[this.nextSlash]!;
-    this.nextSlash = (this.nextSlash + 1) % this.slashes.length;
-    slash.kind = name;
-    slash.life = effectsConfig.slashTime;
-    slash.image.setPosition(Math.round(x + facing * (range * 0.72)), Math.round(y - 25)).setScale(facing, 1);
+    if (name !== 'dimensional') return;
+    this.charge = null;
+    this.rift = { x, y: y + CUT_HEIGHT, facing, range, life: effectsConfig.riftTime };
+    this.startWarp();
+    this.shake('dimensional');
   }
 
   private onHit({ x, y, amount, critical, strength, target, direction, bleeds }: GameEvents['combat:hit']): void {
@@ -190,13 +176,6 @@ export class CombatEffects {
     const { time, pixels } = effectsConfig.shake[kind];
     this.shakeTime = Math.max(this.shakeTime, time);
     this.shakePixels = this.shakeTime > time ? Math.max(this.shakePixels, pixels) : pixels;
-  }
-
-  private renderSlash(slash: (typeof this.slashes)[number], dt: number): void {
-    if (slash.life <= 0) return void slash.image.setVisible(false);
-    const step = Math.min(SLASH_STEPS - 1, Math.floor((1 - slash.life / effectsConfig.slashTime) * SLASH_STEPS));
-    slash.image.setFrame(`${slash.kind}-${step}`).setVisible(true);
-    slash.life -= dt;
   }
 
   private showNumber(x: number, y: number, amount: number, color: number, scale: number): void {
@@ -246,10 +225,10 @@ export class CombatEffects {
     const left = facing === 1 ? from : from - length;
     this.graphics.fillStyle(0xffffff, 0.35 + progress * 0.6).fillRect(left, Math.round(y), length, 1);
     this.graphics.fillStyle(VIOLET, 0.25 + progress * 0.35).fillRect(left, Math.round(y) - 1, length, 3);
-    // Energia se juntando na garra que ficou para trás.
+    // Energia correndo pela espada, que ficou para trás.
     const radius = 2 + progress * 5 + (Math.floor(this.charge.time * 30) % 2);
-    this.graphics.fillStyle(VIOLET, 0.8).fillCircle(x - facing * 16, y - 2, radius);
-    this.graphics.fillStyle(0xffffff, 0.9).fillCircle(x - facing * 16, y - 2, radius * 0.45);
+    this.graphics.fillStyle(VIOLET, 0.8).fillCircle(x - facing * 34, y + 14, radius);
+    this.graphics.fillStyle(0xffffff, 0.9).fillCircle(x - facing * 34, y + 14, radius * 0.45);
   }
 
   private renderShade(dt: number): void {

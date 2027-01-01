@@ -10,7 +10,7 @@ import type { Action } from '../src/input/actions';
 import type { GameEvents } from '../src/services/EventBus';
 import { createPlayer, enemyParts, FakeBody } from './helpers';
 
-const { claws, dimensional, parry, player: playerRules } = combatConfig;
+const { sword, dimensional, parry, player: playerRules } = combatConfig;
 
 function arena({ distance = 26, armed = false } = {}) {
   const body = new FakeBody();
@@ -88,8 +88,8 @@ describe('peças básicas', () => {
   });
 });
 
-describe('garras', () => {
-  it('o combo causa 8, 8 e 16, e cada acerto dá 8 de fervor', () => {
+describe('espada', () => {
+  it('o combo causa 10, 10 e 20, e cada acerto dá 8 de fervor', () => {
     const { input, damage, vitals, step, until } = arena();
     for (let i = 0; i < 3; i++) {
       input.press('attack', `t${i}`);
@@ -97,8 +97,8 @@ describe('garras', () => {
       until(() => damage().length === i + 1);
       step(3);
     }
-    expect(damage()).toEqual([8, 8, 16]);
-    expect(vitals.fervor.current).toBe(3 * claws.fervorPerHit);
+    expect(damage()).toEqual([10, 10, 20]);
+    expect(vitals.fervor.current).toBe(3 * sword.fervorPerHit);
   });
 
   it('esperar demais recomeça o combo do primeiro golpe', () => {
@@ -107,17 +107,17 @@ describe('garras', () => {
       tap('attack');
       step(60);
     }
-    expect(damage()).toEqual([8, 8, 8]);
+    expect(damage()).toEqual([10, 10, 10]);
   });
 
-  it('no ar causa 10', () => {
+  it('no ar causa 12', () => {
     const { tap, until, damage, body, step, player } = arena();
     tap('jump');
     step(4);
     tap('attack');
     expect(player.state).toBe('airAttack');
     until(() => damage().length > 0);
-    expect(damage()).toEqual([10]);
+    expect(damage()).toEqual([12]);
     expect(body.y).toBeLessThan(0);
   });
 
@@ -141,14 +141,14 @@ describe('garras', () => {
   });
 });
 
-describe('pulo durante a garra', () => {
+describe('pulo durante a espada', () => {
   it('apertado no começo do golpe, sai assim que o golpe acerta', () => {
     const { tap, step, player, until, damage } = arena();
     tap('attack');
     tap('jump');
     expect(player.state).toBe('attack');
     until(() => player.state === 'jump', 20);
-    expect(damage()).toEqual([8]);
+    expect(damage()).toEqual([10]);
     step();
   });
 });
@@ -227,7 +227,7 @@ describe('aparo', () => {
     expect([vitals.health.current, dummy.state]).toEqual([100, 'stunned']);
     tap('attack');
     until(() => hits.length > 0);
-    expect(hits[0]).toMatchObject({ amount: 16, critical: true });
+    expect(hits[0]).toMatchObject({ amount: 20, critical: true });
     step(20);
     tap('attack');
     until(() => hits.length > 1);

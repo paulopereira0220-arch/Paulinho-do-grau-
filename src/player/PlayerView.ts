@@ -3,31 +3,36 @@ import { HitFlash } from '../core/components/HitFlash';
 import { combatConfig, effectsConfig, playerViewConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import { smooth } from '../world/cameraMath';
-import { playerFrame, TEXTURES } from '../world/placeholderTextures';
-import { HERO_FRAME } from './heroArtist';
-import { HERO_POSES, PHASE_FRAMES } from './heroPoses';
+import { TEXTURES } from '../world/placeholderTextures';
 import type { Player } from './Player';
 import type { PlayerAction } from './PlayerCombat';
+import { HERO_ACTIONS, HERO_ANIMATIONS, HERO_FRAME } from './sprites/heroArt';
 import type { PlayerStateName } from './states/types';
 
-const TRAIL_TINT = 0xd02a22;
+const TRAIL_TINT = 0x8a4cff;
 type TimedAnimation = keyof typeof playerViewConfig.animations;
 const isTimed = (state: PlayerStateName): state is PlayerStateName & TimedAnimation =>
   state in playerViewConfig.animations;
 
+/** O que mostrar agora: o quadro da folha e quanto o desenho anda em relação aos pés. */
+interface Shown {
+  frame: number;
+  shift: number;
+}
+
 /** Cada fase do golpe tem os seus quadros. A preparação chega rápido à pose e segura nela. */
-function actionFrame({ phase, progress }: PlayerAction): number {
-  const { windup, active } = PHASE_FRAMES;
-  const first = { windup: 0, active: windup, recovery: windup + active }[phase];
+function actionFrame({ name, phase, progress }: PlayerAction): Shown {
+  const art = HERO_ACTIONS[name];
+  const frames = art[phase];
   const pace = phase === 'windup' ? Math.sqrt(progress) : progress;
-  return first + Math.min(PHASE_FRAMES[phase] - 1, Math.floor(pace * PHASE_FRAMES[phase]));
+  return { frame: frames[Math.min(frames.length - 1, Math.floor(pace * frames.length))]!, shift: art.shift ?? 0 };
 }
 
 /** Só o desenho do jogador. Pode ser trocado por sprites sem mexer na lógica. */
 export class PlayerView {
   private readonly image: Phaser.GameObjects.Image;
   private readonly unsubscribe: (() => void)[];
-  /** Sombras vermelhas do dash, sempre as mesmas, reaproveitadas. */
+  /** Sombras roxas do dash, sempre as mesmas, reaproveitadas. */
   private readonly trail: { image: Phaser.GameObjects.Image; life: number }[];
   private nextTrail = 0;
   private trailIndex = 0;
@@ -47,7 +52,7 @@ export class PlayerView {
   ) {
     const create = () =>
       scene.add
-        .image(0, 0, TEXTURES.player, playerFrame('idle', 0))
+        .image(0, 0, TEXTURES.player, '0')
         .setOrigin(HERO_FRAME.originX / HERO_FRAME.width, HERO_FRAME.originY / HERO_FRAME.height);
     this.trail = Array.from({ length: playerViewConfig.trail.count }, () => ({
       image: create().setDepth(9).setTintFill(TRAIL_TINT).setVisible(false),
@@ -77,9 +82,10 @@ export class PlayerView {
     this.time += dt;
     this.flash.update(dt);
     this.stretch = smooth(this.stretch, 1, playerViewConfig.squashTime, dt);
+    const { frame, shift } = this.pickFrame();
     this.image
-      .setFrame(this.frameName())
-      .setPosition(Math.round(x), Math.round(y))
+      .setFrame(`${frame}`)
+      .setPosition(Math.round(x) + shift * facing, Math.round(y))
       .setScale(facing / this.stretch, this.stretch)
       // Depois de levar dano ele pisca: está invencível por um instante.
       .setAlpha(this.blink > 0 && Math.floor(this.blink * 16) % 2 ? 0.35 : 1);
@@ -95,16 +101,17 @@ export class PlayerView {
     this.image.destroy();
   }
 
-  private frameName(): string {
+  private pickFrame(): Shown {
     const { action } = this.player;
-    if (action) return playerFrame(action.name, actionFrame(action));
+    if (action) return actionFrame(action);
     const name = this.pickAnimation();
     if (name !== this.animation) this.time = 0;
     this.animation = name;
     const { fps, loop } = playerViewConfig.animations[name];
-    const count = HERO_POSES[name].length;
-    const frame = Math.floor(this.time * fps);
-    return playerFrame(name, loop ? frame % count : Math.min(frame, count - 1));
+    const art: { frames: readonly number[]; shift?: number } = HERO_ANIMATIONS[name];
+    const count = art.frames.length;
+    const index = Math.floor(this.time * fps);
+    return { frame: art.frames[loop ? index % count : Math.min(index, count - 1)]!, shift: art.shift ?? 0 };
   }
 
   private pickAnimation(): TimedAnimation {
@@ -119,7 +126,7 @@ export class PlayerView {
     this.landing = false;
     if (state === 'doubleJump') return 'doubleJump';
     if (state === 'jump' || state === 'fall') {
-      // Termina a batida de asas antes de voltar para a queda comum.
+      // Termina a pirueta antes de voltar para a queda comum.
       if (this.animation === 'doubleJump' && !this.isOver('doubleJump')) return 'doubleJump';
       if (Math.abs(velocityY) < playerViewConfig.apexSpeed) return 'apex';
       return velocityY < 0 ? 'jump' : 'fall';
@@ -134,7 +141,7 @@ export class PlayerView {
 
   private isOver(name: TimedAnimation): boolean {
     if (this.animation !== name) return false;
-    return this.time * playerViewConfig.animations[name].fps >= HERO_POSES[name].length;
+    return this.time * playerViewConfig.animations[name].fps >= HERO_ANIMATIONS[name].frames.length;
   }
 
   private updateTrail(dt: number): void {

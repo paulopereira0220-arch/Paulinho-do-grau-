@@ -3,6 +3,9 @@ import { PixelCanvas } from '../src/art/PixelCanvas';
 import { ENEMY_ART, type EnemyArt } from '../src/enemies/sprites/enemyArt';
 import { cutDemon } from '../src/enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../src/enemies/sprites/rig';
+import { combatConfig, playerViewConfig } from '../src/data';
+import { cutHero } from '../src/player/heroParts';
+import { HERO_ACTIONS, HERO_ANIMATIONS, HERO_FRAME, HERO_SHEET } from '../src/player/sprites/heroArt';
 
 /** Desenho de mentira em que cada pixel tem um número só dele. */
 function numbered(width: number, height: number): PixelCanvas {
@@ -50,5 +53,30 @@ describe('desenhos do dono', () => {
       // A primeira linha do desenho aparece inteira em todas as poses.
       for (let x = 0; x < rig.width; x++) expect(used.has(x + 1)).toBe(true);
     }
+  });
+});
+
+describe('Paulinho', () => {
+  it('os pedaços, juntos, cobrem o desenho inteiro sem repetir pixel', () => {
+    const source = numbered(HERO_FRAME.width, HERO_FRAME.height);
+    const pieces = cutHero(source);
+    source.data.forEach((_, i) => expect(pieces.filter(({ canvas }) => canvas.data[i] !== 0)).toHaveLength(1));
+  });
+
+  it('todas as animações usam quadros que existem e têm velocidade', () => {
+    for (const [name, { frames }] of Object.entries(HERO_ANIMATIONS)) {
+      expect(playerViewConfig.animations[name as keyof typeof HERO_ANIMATIONS].fps, name).toBeGreaterThan(0);
+      for (const frame of frames) expect(frame, name).toBeLessThan(HERO_SHEET.count);
+    }
+    for (const [name, { windup, active, recovery }] of Object.entries(HERO_ACTIONS)) {
+      for (const phase of [windup, active, recovery]) expect(phase.length, name).toBeGreaterThan(0);
+      for (const frame of [...windup, ...active, ...recovery]) expect(frame, name).toBeLessThan(HERO_SHEET.count);
+    }
+  });
+
+  it('a espada alcança mais longe no fim da sequência', () => {
+    const [first, second, third] = combatConfig.sword.combo.map(({ range }) => range);
+    expect(second!).toBeGreaterThan(first!);
+    expect(third!).toBeGreaterThan(second!);
   });
 });

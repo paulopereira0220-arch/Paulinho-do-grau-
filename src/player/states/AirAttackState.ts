@@ -16,7 +16,7 @@ export const AirAttackState: PlayerState = {
       return settle(context);
     }
     if (combat.phase !== 'recovery') return null;
-    return tryDash(context) ?? tryJump(context, combat.config.claws.comboBuffer) ?? (combat.isDone ? 'fall' : null);
+    return tryDash(context) ?? tryJump(context, combat.config.sword.comboBuffer) ?? (combat.isDone ? 'fall' : null);
   },
   exit({ combat }) {
     combat.end();

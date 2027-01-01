@@ -70,12 +70,12 @@ export class BrokenBody<Name extends string> {
     }
   }
 
-  /** Arranca um pedaço. */
+  /** Arranca um pedaço. Com tamanho 0 ele só se solta, sem sangue (a espada, por exemplo). */
   rip(name: Name, vx: number, vy: number, size = 1): void {
     const piece = this.pieces.get(name)!;
     if (piece.loose) return;
     Object.assign(piece, { loose: true, vx, vy, spin: (vx / 26) * (0.7 + Math.random() * 0.6) });
-    this.bus.emit('gore:rip', { x: piece.x, y: piece.y, direction: vx < 0 ? -1 : 1, size });
+    if (size > 0) this.bus.emit('gore:rip', { x: piece.x, y: piece.y, direction: vx < 0 ? -1 : 1, size });
   }
 
   /** Jato de sangue do lugar onde o pedaço está (ou estava). */

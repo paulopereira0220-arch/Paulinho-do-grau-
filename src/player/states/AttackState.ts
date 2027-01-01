@@ -15,7 +15,7 @@ export const AttackState: PlayerState = {
     if (combat.phase !== 'recovery') return null;
     // Dash e pulo cancelam a recuperação, nunca a preparação. O pulo apertado no meio do golpe
     // fica guardado pelo mesmo tempo que o próximo golpe, para o botão nunca parecer ignorado.
-    const { comboBuffer } = combat.config.claws;
+    const { comboBuffer } = combat.config.sword;
     const escape = tryDash(context) ?? tryJump(context, comboBuffer) ?? tryParry(context) ?? tryDimensional(context);
     if (escape) return escape;
     if (combat.canContinueCombo && motor.onFloor && input.wasPressedWithin('attack', comboBuffer)) {

@@ -143,7 +143,7 @@ const combatSchema = obj({
     hurtInvulnerability: num(0),
     hurtPush: obj({ x: num(0), y: num(0) }),
   }),
-  claws: obj({
+  sword: obj({
     fervorPerHit: num(0),
     comboWindow: num(0),
     comboBuffer: num(0),

@@ -1,15 +1,16 @@
 import type { EventBus } from '../services/EventBus';
 import { el } from './dom';
+import bossBlood from './images/boss-blood.webp?inline';
+import bossFrame from './images/boss-frame.webp?inline';
 
-/** Vida e fervor no alto da tela; a barra do chefe fica no alto, no meio. */
+/** Vida e fervor no alto da tela; a barra do chefe fica no alto, entre elas e os botões. */
 export class Hud {
   private readonly health = el('i', 'hud-fill');
   private readonly fervor = el('i', 'hud-fill');
   private readonly mark = el('b', 'hud-mark');
   private readonly fervorBar = el('div', 'hud-bar hud-fervor', this.fervor, this.mark);
   private readonly bossName = el('span', 'boss-name');
-  private readonly bossHealth = el('i', 'hud-fill');
-  private readonly boss = el('div', 'boss', this.bossName, el('div', 'hud-bar boss-health', this.bossHealth));
+  private readonly boss = el('div', 'boss', this.bossName, el('i', 'boss-loss'), el('i', 'boss-blood'));
   private readonly flasks = el('div', 'hud-flasks');
   private readonly ashes = el('span', 'hud-ashes', '0');
   readonly element = el(
@@ -22,6 +23,8 @@ export class Hud {
   );
 
   constructor(bus: EventBus) {
+    this.boss.style.setProperty('--boss-frame', `url(${bossFrame})`);
+    this.boss.style.setProperty('--boss-blood', `url(${bossBlood})`);
     bus.on('player:vitals', ({ health, maxHealth, fervor, maxFervor, dimensionalCost, flasks, maxFlasks }) => {
       this.flasks.replaceChildren(
         ...Array.from({ length: maxFlasks }, (_, i) => el('i', i < flasks ? 'flask is-full' : 'flask')),
@@ -36,7 +39,7 @@ export class Hud {
     bus.on('boss:vitals', ({ name, health }) => {
       this.boss.classList.toggle('is-visible', health !== null);
       this.bossName.textContent = name;
-      if (health !== null) this.bossHealth.style.width = `${health * 100}%`;
+      if (health !== null) this.boss.style.setProperty('--health', `${health}`);
     });
     bus.on('ashes:changed', ({ amount, gained }) => {
       this.ashes.textContent = `${amount}`;

@@ -16,8 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), com as correções da versão 0.5.1, aguardando aprovação. Etapas 1 a 4 aprovadas.
-**Antes da Etapa 6** o dono vai mandar um novo desenho e um novo tipo de arma para o Paulinho. Não comece a Etapa 6 sem isso.
+**Etapa atual:** 5 (Mundo), versão 0.5.2, com o novo Paulinho de espada e a nova barra do chefe, aguardando aprovação. Etapas 1 a 4 aprovadas.
 
 ## Comandos
 
@@ -64,8 +63,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - Luz e sombra: `GroundShadows.ts` (sombra dos personagens), `RoomView.ts` (sombra das plataformas), `gloom` (breu em volta do Paulinho).
 - Cenário vivo: `src/world/scenery/`. `Wind` é o vento único; capim, árvores e folhas obedecem a ele. Números em `scenery.json`.
   Cada desenho tem quadros prontos (`livingArt.ts`) e em jogo só se troca o quadro. É só enfeite, sem regra de jogo.
-- Animações: as poses-chave ficam em `heroPoses.ts`; `action` e `through` calculam os quadros do meio.
-- Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `heroArtist.ts` faz o Paulinho; `graveyardArt.ts` faz o cenário.
+- **Desenho do Paulinho:** `src/player/sprites/hero.png`, 69 quadros do vídeo do dono (`references/paulinho-espada.mp4`), pixel por pixel. **Não repintar.**
+  `heroArt.ts` diz que quadros cada animação e cada golpe usa; a velocidade fica em `playerView.json`. O rastro da espada já vem no desenho.
+  `heroParts.ts` corta o quadro parado para a cena do demônio.
+- **Barra do chefe:** `src/ui/images/boss-frame.webp` (moldura vazia) e `boss-blood.webp` (sangue), da imagem do dono. O CSS corta o sangue pela variável `--health`.
+- Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
 - Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio, `^` espinho, `~` água rasa. As portas são de mão dupla.
@@ -92,7 +94,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Cenário da fase 1** é o cemitério diante do mosteiro, **igual ao primeiro quadro** de `references/cenarios-por-fase.jpg`, a pedido do dono. Ver `docs/ART_GUIDE.md`.
 - **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
 - **Crítico** é sempre x2 e nunca se acumula: o Corte Dimensional causa 60 mesmo em inimigo atordoado.
-- **Pulo cancela a recuperação da garra**, como o dash. Sem isso, o botão Pular parecia falhar durante os golpes.
+- **Arma: espadona** (chave `sword` em `combat.json`), no lugar das garras, a pedido do dono. Mais alcance e dano, um pouco mais lenta: 10, 10 e 20; no ar, 12.
+- **Pulo cancela a recuperação da espada**, como o dash. Sem isso, o botão Pular parecia falhar durante os golpes.
 - **Morrer** volta ao último altar (ou à S1) com tudo cheio. As cinzas ficam no último chão seguro; morrer de novo antes de buscar perde as antigas.
 - **Espinhos** ferem até durante o dash e devolvem ao último chão seguro. Inimigo que cai neles morre.
 - **Frasco** só é gasto no fim do gole; dash ou dano interrompem.
@@ -112,8 +115,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/inimigos-fase1.jpg`: os seis inimigos, para usar **exatamente** como estão. Mangual e clava: brutamontes (`imp`).
   Chapéu e cajado: herege voador (`impFlying`). Capuz marrom e preto: lanceiros (`shieldBearer`). Grandão: minichefe (`bellRinger`).
 
-- `references/protagonista.jpg`: **Paulinho do Grau**, o de vermelho. Cores medidas na imagem: casaco `#19110E`, vermelho `#690D05`
-  na sombra (usar `#A01414` na luz), pele `#EBC285` / `#B58149`, botas `#352D27`, pelo `#5D5952`.
+- `references/paulinho-espada.mp4`: **Paulinho do Grau** atual: loiro, armadura negra, capa com asas douradas e roxas e espadona de energia roxa.
+  `references/protagonista.jpg` é o visual antigo, de vermelho, que não é mais usado.
+- `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: **Azhariel**, o de azul, chefe da fase 1. Azul-noite `#0F141E` / `#203040`, petróleo `#204960`,
   gelo `#4EBFE3`, prata `#BFD3D7` / `#959D9F`, pele `#F1D4A7` / `#CDA57E`.
-- As imagens mandam sobre o texto do GDD. As dos dois personagens são guia de desenho, não sprites: não reduzir direto para o jogo.
+- As imagens mandam sobre o texto do GDD. A do Azhariel é guia de desenho, não sprite: não reduzir direto para o jogo.

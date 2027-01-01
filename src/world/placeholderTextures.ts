@@ -21,8 +21,7 @@ import {
 } from '../enemies/projectiles/projectileArt';
 import { poseFrames } from '../enemies/spriteFrames';
 import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies/training-dummy/dummyArtist';
-import { drawHero, HERO_FRAME } from '../player/heroArtist';
-import { HERO_POSES, type HeroAnimation } from '../player/heroPoses';
+import { HERO_FRAME, HERO_SHEET, heroFrame } from '../player/sprites/heroArt';
 import { drawGiantTree, GIANT_FRAME, GIANTS, paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
 import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyArt';
 import { demonParts } from '../enemies/sprites/demonParts';
@@ -117,9 +116,6 @@ export const TEXTURES = {
 export const tilesTexture = (theme: RoomTheme): string => `tiles-${theme}`;
 export const enemyTexture = (id: string): string => `enemy-${id}`;
 
-/** Nome do quadro na folha do jogador. Exemplo: "run-3". */
-export const playerFrame = (animation: HeroAnimation, index: number): string => `${animation}-${index}`;
-
 function addTexture(
   textures: Phaser.Textures.TextureManager,
   key: string,
@@ -187,11 +183,6 @@ const frontFrames = () =>
     Array.from({ length: FRONT_SWAYS }, (_, sway) => ({ name: `${kind}-${sway}`, draw: () => drawFront(kind, sway) })),
   );
 
-const playerFrames = () =>
-  Object.entries(HERO_POSES).flatMap(([name, poses]) =>
-    poses.map((pose, index) => ({ name: playerFrame(name as HeroAnimation, index), draw: () => drawHero(pose) })),
-  );
-
 const dummyFrames = () =>
   ([...Object.keys(DUMMY_POSES), 'fallen'] as DummyFrame[]).map((name) => ({ name, draw: () => drawDummy(name) }));
 
@@ -244,7 +235,7 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addSheet(textures, TEXTURES.crow, CROW_FRAME, crowFrames());
   addSheet(textures, TEXTURES.front, FRONT_FRAME, frontFrames());
   addPixels(textures, TEXTURES.fog, paintFog);
-  addSheet(textures, TEXTURES.player, HERO_FRAME, playerFrames());
+  addSheet(textures, TEXTURES.player, HERO_FRAME, strip(HERO_SHEET.count, heroFrame), HERO_SHEET.columns);
   addSheet(textures, TEXTURES.dummy, DUMMY_FRAME, dummyFrames());
   addSheet(textures, TEXTURES.projectile, PROJECTILE_FRAME, projectileFrames());
   addSheet(textures, TEXTURES.slash, SLASH_FRAME, slashFrames());

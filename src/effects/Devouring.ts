@@ -1,12 +1,14 @@
 import type Phaser from 'phaser';
-import { HERO_FRAME } from '../player/heroArtist';
 import { heroParts, type HeroPart } from '../player/heroParts';
+import { HERO_FRAME } from '../player/sprites/heroArt';
 import type { EventBus } from '../services/EventBus';
 import { TEXTURES } from '../world/placeholderTextures';
 import { BrokenBody } from './BrokenBody';
 
 /** Puxões do demônio, em segundos depois de agarrar. O lado é para longe dele. */
 export const TEARS: readonly { at: number; part: HeroPart; vx: number; vy: number; size: number }[] = [
+  // A espada cai da mão assim que ele é erguido.
+  { at: 0.45, part: 'sword', vx: 150, vy: -40, size: 0 },
   { at: 1.0, part: 'nearArm', vx: 190, vy: -250, size: 0.35 },
   { at: 1.45, part: 'farArm', vx: -230, vy: -300, size: 0.35 },
   { at: 1.95, part: 'nearLeg', vx: 150, vy: -120, size: 0.45 },
@@ -21,7 +23,7 @@ const END = 4.3;
 const SKIP_AT = 1.6;
 const GRAB_TIME = 0.28;
 const LIFT = 30;
-const REACH = 31;
+const REACH = 47;
 
 interface Holder {
   readonly x: number;
@@ -85,7 +87,7 @@ export class Devouring {
     if (clock < ROAR_AT && dt > 0 && this.nextSpurt <= 0) {
       this.nextSpurt = 0.07;
       body.bleed('torso', 1, 0.6);
-      for (const { at, part } of TEARS) if (clock > at) body.bleed(part, 3, 0.9);
+      for (const { at, part, size } of TEARS) if (size > 0 && clock > at) body.bleed(part, 3, 0.9);
     }
     body.update(dt);
     if (clock >= END || (skip && clock >= SKIP_AT)) this.isOver = true;
