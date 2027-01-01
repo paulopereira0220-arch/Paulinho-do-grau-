@@ -1,5 +1,5 @@
 /** Habilidades que aparecem na barra de baixo da tela, na ordem em que são desenhadas. */
-export const HUD_ABILITIES = ['heal', 'attack', 'parry', 'dash', 'dimensional'] as const;
+export const HUD_ABILITIES = ['heal', 'attack', 'parry', 'dash', 'dimensional', 'grab'] as const;
 export type HudAbility = (typeof HUD_ABILITIES)[number];
 
 /** Quanto falta para poder usar de novo, em segundos, e a espera inteira. */

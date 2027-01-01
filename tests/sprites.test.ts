@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PixelCanvas } from '../src/art/PixelCanvas';
 import { ENEMY_ART, type EnemyArt } from '../src/enemies/sprites/enemyArt';
 import { cutDemon } from '../src/enemies/sprites/demonParts';
+import { cutVictim, VICTIMS } from '../src/enemies/sprites/victimParts';
 import { drawPose, frameOf } from '../src/enemies/sprites/rig';
 import { combatConfig, playerViewConfig } from '../src/data';
 import { cutHero } from '../src/player/heroParts';
@@ -26,6 +27,17 @@ describe('desenhos do dono', () => {
       expect(found).toEqual([value]);
     });
     for (const { name, canvas } of pieces) expect(canvas.data.filter(Boolean).length, name).toBeGreaterThan(20);
+  });
+
+  it.each(VICTIMS)('os pedaços do agarrão de %s, juntos, são o desenho original', (id) => {
+    const { rig } = ENEMY_ART[id];
+    const source = numbered(rig.width, rig.height);
+    const pieces = cutVictim(source, rig);
+    source.data.forEach((value, i) => {
+      expect(pieces.map(({ canvas }) => canvas.data[i]).filter((pixel) => pixel !== 0)).toEqual([value]);
+    });
+    for (const needed of ['legBack', 'legFront', 'torso', 'head'])
+      expect(pieces.map(({ name }) => name)).toContain(needed);
   });
 
   it.each(arts)('%s parado é o desenho original, pixel por pixel', (_id, { rig }) => {

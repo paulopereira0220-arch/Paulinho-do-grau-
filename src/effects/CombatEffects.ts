@@ -98,6 +98,17 @@ export class CombatEffects {
         this.blood.gore(x, y, direction, size);
         this.shake(size > 1.2 ? 'critical' : 'execution');
       }),
+      bus.on('grab:cut', ({ x, y, direction }) => {
+        this.blood.spray(x, y - 10, direction, effectsConfig.blood.heavy, 1);
+        this.shake('execution');
+      }),
+      bus.on('grab:slam', ({ x, y, last }) => {
+        const { execution, heavy } = effectsConfig.blood;
+        // O sangue sobe para os dois lados, como na referência do dono.
+        for (const side of [-1, 1] as const) this.blood.spray(x, y - 5, side, (last ? execution : heavy) / 2, 1.1);
+        this.burst(x, y - 3, 0xb8a888, last ? 18 : 9);
+        this.shake(last ? 'dimensional' : 'execution');
+      }),
       bus.on('enemy:roar', () => this.shake('roar')),
       bus.on('horde:birth', ({ x, y }) => {
         this.blood.spray(x, y - 30, 1, 8, 1);

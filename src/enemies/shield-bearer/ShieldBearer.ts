@@ -5,6 +5,7 @@ import type { EnemyParts } from '../Enemy';
 import { BaseEnemy } from '../shared/BaseEnemy';
 import { brokenState } from '../shared/brokenState';
 import { dyingState } from '../shared/dyingState';
+import { grabbedState } from '../shared/grabbedState';
 import { hurtState } from '../shared/hurtState';
 import { stunnedState } from '../shared/stunnedState';
 import type { SharedStateName } from '../shared/types';
@@ -34,6 +35,7 @@ export class ShieldBearer extends BaseEnemy<ShieldBearerConfig, ShieldStateName>
         hurtState<ShieldBearer, ShieldStateName>('turn'),
         stunnedState<ShieldBearer, ShieldStateName>('guard'),
         brokenState<ShieldBearer, ShieldStateName>('guard'),
+        grabbedState<ShieldBearer, ShieldStateName>(),
         dyingState<ShieldBearer, ShieldStateName>(),
       ],
       'guard',

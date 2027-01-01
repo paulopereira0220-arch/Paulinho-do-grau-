@@ -36,6 +36,20 @@ export interface Combatant {
   onParried(): void;
 }
 
+/** Inimigo que o Paulinho consegue agarrar. Chefes, bonecos e projéteis não têm isto. */
+export interface Captive extends Combatant {
+  /** Está vivo e sobre um chão na altura `floor`? */
+  canBeGrabbed(floor: number): boolean;
+  /** Fica preso e vai até `x`, se houver espaço. */
+  hold(x: number, floor: number): void;
+  /** Cabe alguém em pé neste ponto do mesmo chão? */
+  canStand(x: number): boolean;
+  /** Último golpe da cena: sempre mata. */
+  finish(direction: 1 | -1): void;
+}
+
+const isCaptive = (fighter: Combatant): fighter is Captive => 'canBeGrabbed' in fighter;
+
 /** Crítico multiplica uma vez só, mesmo que existam dois motivos para ele. */
 export function damageAmount(base: number, critical: boolean, multiplier: number): number {
   return Math.round(base * (critical ? multiplier : 1));
@@ -100,6 +114,20 @@ export class CombatSystem {
       });
     }
     return damaged;
+  }
+
+  /** Quem está ao alcance da mão: primeiro na frente, depois colado atrás. */
+  findCaptive(from: Combatant, facing: 1 | -1, reach: number, behindReach: number): Captive | null {
+    let best: Captive | null = null;
+    let bestDistance = Infinity;
+    for (const target of this.fighters) {
+      if (target.team === from.team || !isCaptive(target) || !target.canBeGrabbed(from.y)) continue;
+      const ahead = (target.x - from.x) * facing;
+      if (ahead > reach || ahead < -behindReach) continue;
+      const distance = ahead >= 0 ? ahead : reach - ahead;
+      if (distance < bestDistance) [best, bestDistance] = [target, distance];
+    }
+    return best;
   }
 
   /** O alvo executável mais próximo, ou null. */

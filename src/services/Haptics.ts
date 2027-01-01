@@ -6,6 +6,8 @@ export class Haptics {
     bus.on('combat:hit', ({ target, critical }) => this.vibrate(target === 'player' ? 45 : critical ? 30 : 12));
     bus.on('player:spiked', () => this.vibrate(45));
     bus.on('chains:broken', () => this.vibrate(160));
+    bus.on('grab:cut', () => this.vibrate(25));
+    bus.on('grab:slam', ({ last }) => this.vibrate(last ? 70 : 35));
     bus.on('combat:parried', () => this.vibrate(25));
   }
 

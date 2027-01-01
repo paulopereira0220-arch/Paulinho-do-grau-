@@ -9,6 +9,7 @@ export const ACTIONS = [
   'dash',
   'parry',
   'dimensional',
+  'grab',
   'heal',
   'interact',
   'map',

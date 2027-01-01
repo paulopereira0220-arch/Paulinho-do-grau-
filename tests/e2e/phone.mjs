@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, devour, tower)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -678,6 +678,49 @@ async function horde() {
   await phone.shot('31-horda');
 }
 
+// ---------- Agarrão: corta as pernas e bate a cara no chão ----------
+async function grab() {
+  const phone = await openPhone(844, 390);
+  const { page } = phone;
+  await page.goto(`${url}?debug=1&room=T5`);
+  const button = page.locator('.touch-button[data-action=grab]');
+  await button.waitFor();
+  await phone.wait(500);
+  const [x, y] = await phone.center('grab');
+  const before = (await phone.stats()).enemies;
+  await phone.page.keyboard.down('ArrowRight');
+  const caught = () => button.evaluate((element) => element.classList.contains('is-empty'));
+  let hit = false;
+  for (let i = 0; i < 60 && !hit; i++) {
+    await phone.down(2, x, y);
+    await phone.wait(60);
+    await phone.up(2);
+    await phone.wait(60);
+    hit = await caught();
+  }
+  await phone.page.keyboard.up('ArrowRight');
+  check('o botão Agarrar pega um inimigo', hit);
+  await phone.wait(900);
+  await phone.shot('32-agarrao');
+  check('a barra mostra a espera do Agarrão', await page.locator('.slot-grab.is-waiting').isVisible());
+  await page.waitForFunction(
+    (count) => parseInt(document.querySelector('.debug-stats').textContent.split(' · ')[3]) < count,
+    before,
+    { timeout: 12000 },
+  );
+  check('o agarrão mata', (await phone.stats()).enemies < before);
+  await button.evaluate(
+    (element) =>
+      new Promise((done) => {
+        const look = () =>
+          element.isConnected && element.classList.contains('is-empty') ? setTimeout(look, 100) : done();
+        look();
+      }),
+  );
+  check('depois da espera o botão volta', !(await caught()));
+  await phone.context.close();
+}
+
 async function devour() {
   const phone = await openSave({ roomId: 'S6', health: 5 });
   const cinema = phone.page.locator('.cinema');
@@ -723,6 +766,7 @@ const scenarios = {
   boss,
   portal,
   horde,
+  grab,
   devour,
   tower,
 };

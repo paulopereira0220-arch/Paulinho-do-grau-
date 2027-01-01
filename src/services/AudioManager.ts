@@ -74,6 +74,11 @@ export class AudioManager {
     bus.on('player:healed', () => this.play('heal'));
     bus.on('altar:used', () => this.play('altar'));
     bus.on('lever:pulled', () => this.play('lever'));
+    bus.on('grab:cut', () => this.play('swordHeavy'));
+    bus.on('grab:slam', ({ last }) => {
+      this.play('slam');
+      if (last) this.play('execute');
+    });
     bus.on('gore:rip', () => this.play('rip'));
     bus.on('enemy:roar', () => this.play('roar'));
     bus.on('enemy:geyser', () => this.play('geyser'));

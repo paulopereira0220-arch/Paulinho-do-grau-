@@ -55,6 +55,11 @@ export class BellRinger extends BaseEnemy<BellRingerConfig, RingerStateName> {
     );
   }
 
+  /** Grande demais para a mão do Paulinho. */
+  override canBeGrabbed(): boolean {
+    return false;
+  }
+
   /** De perto usa as garras; de longe, a investida e o salto. Nunca repete o mesmo golpe. */
   chooseMove(): RingerMove | 'roar' {
     const { nearDistance, rage } = this.config;

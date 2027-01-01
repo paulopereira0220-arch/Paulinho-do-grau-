@@ -13,6 +13,7 @@ const KEYS: Record<string, Action> = {
   KeyK: 'dash',
   KeyL: 'parry',
   KeyI: 'dimensional',
+  KeyO: 'grab',
   KeyQ: 'heal',
   KeyE: 'interact',
   KeyM: 'map',

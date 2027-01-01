@@ -96,6 +96,19 @@
     "safeTime": 0.3,
     "hitStop": 0.1
   },
+  "grab": {
+    "reach": 72,
+    "behindReach": 40,
+    "distance": 58,
+    "walkSpeed": 260,
+    "cooldown": 5,
+    "safeTime": 0.7,
+    "missTime": 0.42,
+    "cutAt": 0.42,
+    "fallenAt": 0.84,
+    "slams": [1.32, 1.76, 2.26],
+    "time": 2.75
+  },
   "execution": {
     "reach": 48,
     "attack": {

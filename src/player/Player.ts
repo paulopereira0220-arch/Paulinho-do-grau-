@@ -5,7 +5,7 @@ import type { CombatConfig, PlayerConfig } from '../data';
 import type { InputManager } from '../input/InputManager';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
-import { PlayerCombat, type PlayerAction } from './PlayerCombat';
+import { PlayerCombat, type Grab, type PlayerAction } from './PlayerCombat';
 import { PlayerMotor, type PhysicsBody } from './PlayerMotor';
 import { AirAttackState } from './states/AirAttackState';
 import { AttackState } from './states/AttackState';
@@ -15,6 +15,7 @@ import { DimensionalState } from './states/DimensionalState';
 import { DoubleJumpState } from './states/DoubleJumpState';
 import { ExecuteState } from './states/ExecuteState';
 import { FallState } from './states/FallState';
+import { GrabState } from './states/GrabState';
 import { HealState } from './states/HealState';
 import { HurtState } from './states/HurtState';
 import { IdleState } from './states/IdleState';
@@ -73,6 +74,7 @@ export class Player implements Combatant {
         DimensionalState,
         ParryState,
         ExecuteState,
+        GrabState,
         HealState,
         HurtState,
         DeadState,
@@ -102,6 +104,10 @@ export class Player implements Combatant {
     return this.combat.action;
   }
 
+  get grab(): Readonly<Grab> | null {
+    return this.combat.grab;
+  }
+
   /** Espera de cada habilidade, para a barra de baixo. */
   get waits(): Waits {
     const { action, wait } = this.combat;
@@ -113,6 +119,7 @@ export class Player implements Combatant {
       parry: during(action?.name === 'parry'),
       dash: this.motor.dashWait,
       dimensional: during(action?.name === 'dimensional'),
+      grab: this.combat.grabWait,
     };
   }
 

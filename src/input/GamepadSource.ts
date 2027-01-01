@@ -9,6 +9,7 @@ const BUTTONS: Record<number, Action> = {
   3: 'dimensional',
   4: 'parry',
   5: 'heal',
+  7: 'grab',
   8: 'map',
   9: 'pause',
   12: 'interact',

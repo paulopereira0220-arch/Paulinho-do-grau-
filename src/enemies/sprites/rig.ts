@@ -16,7 +16,13 @@ export interface SpriteRig {
   /** De onde sai o brilho de aviso: ponta da arma e boca. */
   weapon: readonly [x: number, y: number];
   mouth: readonly [x: number, y: number];
+  /** Caixas da cabeça e do que ele segura, para o agarrão. Sem isto, ninguém o agarra. */
+  head?: Box;
+  held?: Box;
 }
+
+/** Colunas de x0 a x1 e linhas de y0 a y1, com as pontas. */
+export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 
 /**
  * Uma pose só move partes inteiras do desenho original. Nenhum pixel é pintado nem muda de cor.
@@ -43,7 +49,7 @@ export const frameOf = ({ width, height, centerX }: SpriteRig) => ({
   originY: height + HEADROOM,
 });
 
-const inLeg = ({ x0, x1, top }: Leg, x: number, y: number): boolean => x >= x0 && x <= x1 && y >= top;
+export const inLeg = ({ x0, x1, top }: Leg, x: number, y: number): boolean => x >= x0 && x <= x1 && y >= top;
 
 /** Inclinação de uma linha do tronco. */
 const leanAt = (rig: SpriteRig, lean: number, y: number): number => {

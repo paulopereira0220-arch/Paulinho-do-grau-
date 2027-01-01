@@ -4,6 +4,7 @@ import type { EnemyParts } from '../Enemy';
 import { BaseEnemy } from '../shared/BaseEnemy';
 import { brokenState } from '../shared/brokenState';
 import { dyingState } from '../shared/dyingState';
+import { grabbedState } from '../shared/grabbedState';
 import { hurtState } from '../shared/hurtState';
 import type { PackMember } from '../shared/Pack';
 import { stunnedState } from '../shared/stunnedState';
@@ -54,6 +55,7 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
         hurtState<Imp, ImpStateName>('prowl'),
         stunnedState<Imp, ImpStateName>('prowl'),
         brokenState<Imp, ImpStateName>('prowl'),
+        grabbedState<Imp, ImpStateName>(),
         dyingState<Imp, ImpStateName>(),
       ],
       startsFlying ? 'hover' : 'prowl',

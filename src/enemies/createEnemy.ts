@@ -48,12 +48,12 @@ const impFactory =
       if (state === 'hover' || (state === 'prowl' && imp.isAirborne)) return loop('fly', time, 16);
       if (state === 'prowl') return isMoving(imp) ? loop('walk', time, 13) : loop('idle', time, 8);
       if (state === 'laugh' || state === 'scared') return loop(state, time, 12);
-      return state === 'dying' ? 'hurt-0' : loop(state, time, 8);
+      return state === 'dying' || state === 'grabbed' ? 'hurt-0' : loop(state, time, 8);
     };
     const brute = variant % 2 ? 'clubBrute' : 'flailBrute';
     const look = flying ? ({ art: 'heretic', barsHeight: 84 } as const) : ({ art: brute, barsHeight: 59 } as const);
     const sprite = { ...look, barsWidth: 24, dyingTime: config.dyingTime, pick };
-    return { enemy: imp, view: new SpriteEnemyView(scene, imp, sprite) };
+    return { enemy: imp, view: new SpriteEnemyView(scene, imp, sprite, parts) };
   };
 
 const shieldFactory: Factory = (scene, parts, variant) => {
@@ -67,12 +67,12 @@ const shieldFactory: Factory = (scene, parts, variant) => {
       return attackPhase === 'active' ? loop('bash', time, 16) : 'bashEnd-0';
     }
     if (state === 'guard') return isMoving(bearer) ? loop('walk', time, 8) : loop('idle', time, 5);
-    return state === 'dying' ? 'broken-0' : loop(state, time, 7);
+    return state === 'dying' || state === 'grabbed' ? 'broken-0' : loop(state, time, 7);
   };
   const { dyingTime } = shieldBearerConfig;
   const art = variant % 2 ? 'blackPikeman' : 'brownPikeman';
   const sprite = { art, barsHeight: 62, dyingTime, pick } as const;
-  return { enemy: bearer, view: new SpriteEnemyView(scene, bearer, sprite) };
+  return { enemy: bearer, view: new SpriteEnemyView(scene, bearer, sprite, parts) };
 };
 
 const ringerFactory: Factory = (scene, parts) => {

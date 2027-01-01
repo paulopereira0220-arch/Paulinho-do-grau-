@@ -25,10 +25,11 @@ import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies
 import { HERO_FRAME, HERO_SHEET, heroFrame } from '../player/sprites/heroArt';
 import { drawGiantTree, GIANT_FRAME, GIANTS, paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
 import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyArt';
+import { victimParts, VICTIMS } from '../enemies/sprites/victimParts';
 import { demonParts } from '../enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
 import type { BodyPart } from '../effects/bodyPart';
-import { heroParts } from '../player/heroParts';
+import { heroArm, heroParts } from '../player/heroParts';
 import { paintGloom, paintGlow, paintGroundShadow, paintOverhang } from './shadowArt';
 import { BLOOD_STONE, paintHallColumns, paintHallFloor, paintHallWall } from './bloodHallArt';
 import { CRYPT, FROST, paintCryptColumns, paintCryptWall } from './cryptArt';
@@ -87,6 +88,7 @@ export const TEXTURES = {
   hallFloor: 'hall-floor',
   demonParts: 'demon-parts',
   heroParts: 'hero-parts',
+  heroArm: 'hero-arm',
   geyser: 'geyser',
   props: 'props',
   portal: 'portal',
@@ -116,6 +118,8 @@ export const TEXTURES = {
 
 /** Cada ambiente tem a sua pedra. */
 export const tilesTexture = (theme: RoomTheme): string => `tiles-${theme}`;
+/** O inimigo cortado em pedaços, para o agarrão. */
+export const victimTexture = (id: string): string => `victim-${id}`;
 export const enemyTexture = (id: string): string => `enemy-${id}`;
 
 function addTexture(
@@ -255,6 +259,8 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   }
   addParts(textures, TEXTURES.demonParts, demonParts());
   addParts(textures, TEXTURES.heroParts, heroParts());
+  addPixels(textures, TEXTURES.heroArm, heroArm);
+  for (const id of VICTIMS) addParts(textures, victimTexture(id), victimParts(id));
   addSheet(textures, TEXTURES.geyser, GEYSER_FRAME, strip(GEYSER_FRAMES, drawGeyser));
   addSheet(textures, TEXTURES.blood, BLOOD_FRAME, bloodFrames());
   addTexture(textures, TEXTURES.groundShadow, 40, 7, paintGroundShadow);

@@ -903,12 +903,12 @@ body {
 /* ---------- vida e fervor ---------- */
 .hud-panel {
   /* 1 unidade = 1 ponto do desenho de 600 x 164. Cabe entre o direcional e os botões. */
-  --u: min(0.6px, calc((100vw - 396px - var(--safe-left) - var(--safe-right)) / 600));
+  --u: min(0.57px, calc((100vw - 396px - var(--safe-left) - var(--safe-right)) / 654));
   position: fixed;
   bottom: calc(2px + var(--safe-bottom));
   left: calc(152px + var(--safe-left));
   right: calc(244px + var(--safe-right));
-  width: calc(600 * var(--u));
+  width: calc(654 * var(--u));
   height: calc(164 * var(--u));
   margin-inline: auto;
 }
@@ -929,7 +929,7 @@ body {
   overflow: hidden;
 }
 .hud-fervor {
-  left: calc(445 * var(--u));
+  left: calc(499 * var(--u));
 }
 .hud-fill {
   position: absolute;
@@ -1146,7 +1146,8 @@ body {
     scale: 1.3;
   }
 }
-.touch-heal.is-empty {
+.touch-heal.is-empty,
+.touch-grab.is-empty {
   opacity: 0.22;
 }
 .touch-interact {

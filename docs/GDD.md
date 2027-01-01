@@ -97,6 +97,7 @@ Fale comigo em português do Brasil, com linguagem simples. Código e nomes de a
 | Dash | Botão médio, à direita | K | B |
 | Aparar | Botão médio, à direita | L | LB |
 | Corte Dimensional | Botão médio, à direita; brilha quando há fervor suficiente | I | Y |
+| Agarrão (versão 0.5.6) | Botão médio, acima do Corte; apaga durante a espera de 5 s | O | RT |
 | Curar | Botão pequeno, à direita | Q | RB |
 | Interagir | Botão que só aparece perto de algo | E | D-pad para cima |
 | Mapa | Ícone no topo | M | View |

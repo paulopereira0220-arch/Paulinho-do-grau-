@@ -94,6 +94,9 @@ export interface GameEvents {
   'enemy:died': Place & { direction: 1 | -1; gore: number; ashes: number };
   /** Jato de sangue avulso, das mortes em pedaços. */
   'gore:spray': Place & { direction: 1 | -1; count: number; power: number };
+  /** Agarrão: a espada corta as pernas, e depois cada pancada da cara no chão. */
+  'grab:cut': Place & { direction: 1 | -1 };
+  'grab:slam': Place & { direction: 1 | -1; last: boolean };
   /** Alguma parte do corpo foi arrancada. `size` como em `gore`. */
   'gore:rip': Place & { direction: 1 | -1; size: number };
   'enemy:roar': Place;

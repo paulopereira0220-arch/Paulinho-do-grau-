@@ -157,6 +157,22 @@ const combatSchema = obj({
   /** Espinhos tiram vida e devolvem ao último chão seguro. */
   spikes: obj({ damage: num(0) }),
   parry: obj({ window: num(0), recovery: num(0), safeTime: num(0), hitStop: num(0, 0.5) }),
+  /** Agarrão. Os momentos (`cutAt`, `fallenAt`, `slams`, `time`) contam desde o começo da cena. */
+  grab: obj({
+    reach: num(1),
+    behindReach: num(0),
+    /** Onde o inimigo fica, para a cabeça cair na mão do Paulinho. */
+    distance: num(1),
+    walkSpeed: num(1),
+    /** Conta a partir do fim da cena. */
+    cooldown: num(0),
+    safeTime: num(0),
+    missTime: num(0.05),
+    cutAt: num(0.05),
+    fallenAt: num(0.1),
+    slams: list(num(0.1)),
+    time: num(0.1),
+  }),
   execution: obj({ reach: num(1), attack }),
 });
 
@@ -328,7 +344,14 @@ const cameraSchema = obj({
   /** Chão extra mostrado embaixo da sala, para os botões de toque não cobrirem o personagem. */
   bottomMargin: num(0),
   /** Aproximação das cenas do chefe e o quanto o olhar sobe a partir do chão. */
-  closeUp: obj({ devour: num(1), bossDeath: num(1), bossDeathTime: num(0), time: num(0.01), height: num(0) }),
+  closeUp: obj({
+    devour: num(1),
+    bossDeath: num(1),
+    grab: num(1, 3),
+    bossDeathTime: num(0),
+    time: num(0.01),
+    height: num(0),
+  }),
   minViewWidth: num(1),
   maxViewWidth: num(1),
   viewHeight: num(1),

@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), versão 0.5.5, com o portal do chefe, as hordas e os golpes novos dos inimigos, aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Etapa atual:** 5 (Mundo), versão 0.5.6, com o agarrão, o portal do chefe, as hordas e os golpes novos dos inimigos, aguardando aprovação. Etapas 1 a 4 aprovadas.
 
 ## Comandos
 
@@ -75,8 +75,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Portal do chefe:** regra em `Exploration` (`openPortal`, `cross`), desenho em `world/PortalView.ts`. Depois do escuro, `App.leaveByPortal` abre a escolha de mundo e
   `ui/worlds/ChainBreak.ts` mostra as correntes do próximo mundo se quebrando (`brokenChains.ts` corta a imagem em pedaços). Só na primeira vez.
 - **Hordas:** `hordes` no arquivo da sala; regra em `world/Hordes.ts`, desenho em `effects/Summoning.ts`. A sala cria os monstros em `RoomScene.addEnemy`.
-- **Barra de vida:** `src/ui/Hud.ts`, embaixo: globo de vida, globo de fervor e cinco habilidades com o tempo de espera.
-  Os tempos vêm de `Player.waits` pelo evento `player:waits`. A moldura `hud-frame.webp` tem 600 x 164 pontos; no CSS, `--u` é um ponto.
+- **Agarrão:** botão Agarrar. Regra em `PlayerCombat` (`beginGrab`, `advanceGrab`) e `GrabState`; o inimigo fica no estado `grabbed`. Momentos em `grab`, no `combat.json`.
+  O movimento da cena é calculado em `core/combat/grabScript.ts`, igual para a regra e o desenho. `effects/GrabbedBody.ts` mostra o inimigo em pedaços (`sprites/victimParts.ts`)
+  e `player/GrabArm.ts`, o braço. Inimigo novo só pode ser agarrado se tiver `head` no `rig` de `enemyArt.ts`.
+- **Barra de vida:** `src/ui/Hud.ts`, embaixo: globo de vida, globo de fervor e seis habilidades com o tempo de espera.
+  Os tempos vêm de `Player.waits` pelo evento `player:waits`. A moldura `hud-frame.webp` tem 654 x 164 pontos; no CSS, `--u` é um ponto.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
@@ -119,6 +122,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Hordas** em S2, S4, S5 e S7. Não trancam as portas, voltam ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
 - **Golpes dos inimigos:** brutamontes: murro, salto esmagador, giro, mergulho e fogo. Herege: fogo, leque, colunas, mergulho e giro. Lanceiro: estocada, estocada dupla e investida.
   As chances ficam em `chance`, nos arquivos de cada inimigo. Continua valendo: 2 atacam ao mesmo tempo e 1 atira.
+- **Agarrão** (pedido do dono, a partir de um vídeo de outro jogo: copiamos só a ideia do movimento, com os nossos desenhos): corta as pernas e bate a cara do inimigo no chão três vezes. Sempre mata inimigo comum, passa pelo escudo
+  e ninguém acerta o Paulinho durante a cena. Por isso tem 5 s de espera. Não funciona no demônio nem no boneco de treino. No vazio, só estica a mão e não gasta a espera.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.

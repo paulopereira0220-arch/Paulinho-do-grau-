@@ -1,6 +1,7 @@
 import { AttackTimeline, type AttackPhase } from '../core/combat/AttackTimeline';
 import {
   attackArea,
+  type Captive,
   type Combatant,
   type CombatSystem,
   type HitStrength,
@@ -23,6 +24,15 @@ export interface PlayerAction {
   progress: number;
 }
 
+/** A cena do agarrão. Sem `captive`, a mão fechou no vazio. */
+export interface Grab {
+  time: number;
+  readonly captive: Captive | null;
+}
+
+/** Da cabeça até o meio do corpo de quem está caído. */
+const FACE_DISTANCE = 30;
+
 const COMBO_NAMES = ['attack1', 'attack2', 'attack3'] as const;
 
 /** Golpes, aparo e invencibilidade do jogador. */
@@ -33,6 +43,8 @@ export class PlayerCombat {
   private comboStep = 0;
   private comboTimer = 0;
   private safeTime = 0;
+  private grabbing: Grab | null = null;
+  private grabCooldown = 0;
 
   constructor(
     readonly config: CombatConfig,
@@ -79,12 +91,27 @@ export class PlayerCombat {
     return this.actionName === 'parry' && this.phase === 'active';
   }
 
+  get grab(): Readonly<Grab> | null {
+    return this.grabbing;
+  }
+
+  get canGrab(): boolean {
+    return this.grabCooldown <= 0;
+  }
+
+  /** Durante a cena a espera fica cheia; depois ela corre. */
+  get grabWait(): Wait {
+    const { cooldown } = this.config.grab;
+    return { left: this.grabbing?.captive ? cooldown : this.grabCooldown, total: cooldown };
+  }
+
   get canContinueCombo(): boolean {
     return this.comboStep > 0;
   }
 
   sense(dt: number): void {
     this.safeTime = Math.max(0, this.safeTime - dt);
+    this.grabCooldown = Math.max(0, this.grabCooldown - dt);
     // O tempo do combo só corre quando nenhum golpe está em andamento.
     if (this.timeline) return;
     this.comboTimer = Math.max(0, this.comboTimer - dt);
@@ -126,6 +153,49 @@ export class PlayerCombat {
 
   findExecutable(): Combatant | null {
     return this.system.findExecutable(this.owner, this.config.execution.reach);
+  }
+
+  /** Estica a mão. Se pegar alguém, ninguém acerta o jogador até a cena acabar. */
+  beginGrab(): Captive | null {
+    const { reach, behindReach, distance, time, safeTime } = this.config.grab;
+    const { x, y } = this.owner;
+    const captive = this.system.findCaptive(this.owner, this.motor.facing, reach, behindReach);
+    this.grabbing = { time: 0, captive };
+    if (!captive) return null;
+    this.motor.face(captive.x < x ? -1 : 1);
+    captive.hold(x + this.motor.facing * distance, y);
+    this.protect(time + safeTime);
+    return captive;
+  }
+
+  /** Avança a cena e avisa do corte e de cada pancada. Devolve true quando acaba. */
+  advanceGrab(dt: number): boolean {
+    const grab = this.grabbing;
+    if (!grab) return true;
+    const { missTime, cutAt, slams, time } = this.config.grab;
+    const before = grab.time;
+    grab.time += dt;
+    const { captive } = grab;
+    if (!captive) return grab.time >= missTime;
+    const direction = this.motor.facing;
+    const passed = (at: number) => before < at && grab.time >= at;
+    if (passed(cutAt)) this.bus.emit('grab:cut', { x: captive.x, y: captive.y, direction });
+    slams.forEach((at, index) => {
+      if (!passed(at)) return;
+      const last = index === slams.length - 1;
+      this.bus.emit('grab:slam', { x: captive.x - direction * FACE_DISTANCE, y: captive.y, direction, last });
+      if (last) captive.finish(direction);
+    });
+    return grab.time >= time;
+  }
+
+  /** Solta a mão. Quem já estava preso não escapa, mesmo que a cena seja interrompida. */
+  endGrab(): void {
+    const captive = this.grabbing?.captive;
+    this.grabbing = null;
+    if (!captive) return;
+    captive.finish(this.motor.facing);
+    this.grabCooldown = this.config.grab.cooldown;
   }
 
   /** Avança o golpe e machuca quem estiver na frente. Devolve true no passo em que o golpe sai. */

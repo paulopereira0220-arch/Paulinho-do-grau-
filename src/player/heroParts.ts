@@ -45,3 +45,15 @@ let parts: BodyPart[] | null = null;
 /** O Paulinho separado em pedaços, para a cena em que o demônio o despedaça. */
 export const heroParts = (): BodyPart[] =>
   (parts ??= cutHero(heroFrame(0)).map(({ name, canvas }) => bodyPart(name, canvas)));
+
+/** O braço esticado da estocada, sem a espada, copiado pixel por pixel: é a mão livre do agarrão. */
+const ARM = { frame: 34, x: 76, y: 56, width: 19, height: 7 } as const;
+export function heroArm(): PixelCanvas {
+  const source = heroFrame(ARM.frame);
+  const arm = new PixelCanvas(ARM.width, ARM.height);
+  for (let y = 0; y < ARM.height; y++) {
+    const from = (ARM.y + y) * source.width + ARM.x;
+    arm.data.set(source.data.subarray(from, from + ARM.width), y * ARM.width);
+  }
+  return arm;
+}

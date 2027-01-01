@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { HitFlash } from '../core/components/HitFlash';
 import { effectsConfig } from '../data';
+import { GrabbedBody } from '../effects/GrabbedBody';
 import { SLASH_STEPS } from '../effects/effectArt';
 import { enemyTexture, TEXTURES } from '../world/placeholderTextures';
 import { ENEMY_ART, type EnemyArt, type EnemyArtId } from './sprites/enemyArt';
 import { frameOf, pointIn } from './sprites/rig';
-import type { Enemy, EnemyView } from './Enemy';
+import type { Enemy, EnemyParts, EnemyView } from './Enemy';
 import { EnemyBars } from './EnemyBars';
 
 export interface EnemySprite {
@@ -40,13 +41,16 @@ export class SpriteEnemyView implements EnemyView {
   private time = 0;
   private stateKey = '';
   private dying = 0;
+  /** O corpo em pedaços, a partir do agarrão. */
+  private grabbed: GrabbedBody | null = null;
   /** Lado do desenho. Só difere do lado do inimigo enquanto ele gira. */
   private side: 1 | -1 = 1;
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     private readonly enemy: Enemy,
     private readonly sprite: EnemySprite,
+    private readonly stage: Pick<EnemyParts, 'bus' | 'solidAt'>,
   ) {
     const { rig } = ENEMY_ART[sprite.art];
     const frame = frameOf(rig);
@@ -89,15 +93,25 @@ export class SpriteEnemyView implements EnemyView {
     else this.image.clearTint();
     this.warn(frame, x, y);
     this.drawSwing(x, y);
+    const grabTime = enemy.grabTime ?? null;
+    if (grabTime !== null) this.grabbed ??= this.breakApart();
+    this.grabbed?.render(dt, { x, y, facing: enemy.facing }, grabTime);
     if (enemy.state === 'dying') this.die(dt);
-    this.bars.draw(x, y - sprite.barsHeight, enemy, enemy.state !== 'dying', dt);
+    this.bars.draw(x, y - sprite.barsHeight, enemy, enemy.state !== 'dying' && grabTime === null, dt);
   }
 
   destroy(): void {
+    this.grabbed?.destroy();
     this.image.destroy();
     this.glow.destroy();
     this.swing.destroy();
     this.bars.destroy();
+  }
+
+  private breakApart(): GrabbedBody {
+    this.image.setVisible(false);
+    const { bus, solidAt } = this.stage;
+    return new GrabbedBody(this.scene, this.sprite.art, bus, solidAt);
   }
 
   /** A brasa cresce até a hora do golpe. */
@@ -134,6 +148,7 @@ export class SpriteEnemyView implements EnemyView {
   /** Cai de costas e some. Os pedaços e a poça ficam por conta do sangue. */
   protected die(dt: number): void {
     this.dying = Math.min(1, this.dying + dt / this.sprite.dyingTime);
+    this.grabbed?.setAlpha(Math.min(1, (1 - this.dying) * 2.5));
     const fall = Math.min(1, this.dying * 1.8);
     this.image
       .setRotation(-this.enemy.facing * fall * fall * (Math.PI / 2))

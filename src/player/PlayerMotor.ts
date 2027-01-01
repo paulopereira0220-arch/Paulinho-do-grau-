@@ -124,6 +124,11 @@ export class PlayerMotor {
     this.velocityX = this.facing * speed;
   }
 
+  /** Anda em velocidade exata, sem virar o corpo. */
+  slide(speed: number): void {
+    this.velocityX = speed;
+  }
+
   /** Empurrão de quem levou um golpe. */
   push(x: number, y: number): void {
     this.velocityX = x;

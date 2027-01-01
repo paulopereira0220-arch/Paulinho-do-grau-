@@ -30,11 +30,11 @@ export class DemonView extends SpriteEnemyView {
   private nextSpurt = 0;
 
   constructor(
-    private readonly stage: Phaser.Scene,
+    private readonly place: Phaser.Scene,
     private readonly demon: BellRinger,
     private readonly look: EnemySprite,
   ) {
-    super(stage, demon, look);
+    super(place, demon, look, demon.parts);
   }
 
   override destroy(): void {
@@ -49,7 +49,7 @@ export class DemonView extends SpriteEnemyView {
     if (!this.body) {
       const feet = { x: rig.centerX, y: rig.height };
       this.body = new BrokenBody<DemonPart>(
-        this.stage,
+        this.place,
         TEXTURES.demonParts,
         demonParts(),
         feet,

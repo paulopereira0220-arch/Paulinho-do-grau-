@@ -4,6 +4,7 @@ import { combatConfig, effectsConfig, playerViewConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import { smooth } from '../world/cameraMath';
 import { TEXTURES } from '../world/placeholderTextures';
+import { GrabArm, grabFrame } from './GrabArm';
 import type { Player } from './Player';
 import type { PlayerAction } from './PlayerCombat';
 import { HERO_ACTIONS, HERO_ANIMATIONS, HERO_FRAME } from './sprites/heroArt';
@@ -31,6 +32,7 @@ function actionFrame({ name, phase, progress }: PlayerAction): Shown {
 /** Só o desenho do jogador. Pode ser trocado por sprites sem mexer na lógica. */
 export class PlayerView {
   private readonly image: Phaser.GameObjects.Image;
+  private readonly arm: GrabArm;
   private readonly unsubscribe: (() => void)[];
   /** Sombras roxas do dash, sempre as mesmas, reaproveitadas. */
   private readonly trail: { image: Phaser.GameObjects.Image; life: number }[];
@@ -59,6 +61,7 @@ export class PlayerView {
       life: 0,
     }));
     this.image = create().setDepth(10);
+    this.arm = new GrabArm(scene);
     this.unsubscribe = [
       bus.on('player:jumped', () => (this.stretch = playerViewConfig.jumpStretch)),
       bus.on('player:landed', () => {
@@ -75,6 +78,7 @@ export class PlayerView {
 
   hide(): void {
     this.image.setVisible(false);
+    this.arm.hide();
   }
 
   render(x: number, y: number, dt: number): void {
@@ -92,17 +96,20 @@ export class PlayerView {
     this.blink = Math.max(0, this.blink - dt);
     if (this.flash.isOn) this.image.setTintFill(0xffffff);
     else this.image.clearTint();
+    this.arm.render(this.player.grab, x, y, facing);
     this.updateTrail(dt);
   }
 
   destroy(): void {
     for (const cancel of this.unsubscribe) cancel();
     for (const { image } of this.trail) image.destroy();
+    this.arm.destroy();
     this.image.destroy();
   }
 
   private pickFrame(): Shown {
-    const { action } = this.player;
+    const { action, grab } = this.player;
+    if (grab) return grabFrame(grab);
     if (action) return actionFrame(action);
     const name = this.pickAnimation();
     if (name !== this.animation) this.time = 0;

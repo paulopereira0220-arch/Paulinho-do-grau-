@@ -45,6 +45,7 @@ const ENABLED_ACTIONS: readonly Action[] = [
   'attack',
   'parry',
   'dimensional',
+  'grab',
   'heal',
   'map',
   'pause',
@@ -242,12 +243,14 @@ export class RoomScene extends Phaser.Scene {
     const { devouring, spotlight, camera } = this;
     const holder = devouring?.holder;
     const star = holder ?? spotlight?.enemy;
-    const zoom = holder ? closeUp.devour : star ? closeUp.bossDeath : 1;
+    const captive = this.player.grab?.captive;
+    const zoom = holder ? closeUp.devour : star ? closeUp.bossDeath : captive ? closeUp.grab : 1;
     const next = smooth(camera.closeness, zoom, closeUp.time, dt);
     camera.setCloseUp(this, Math.abs(next - zoom) < 0.004 ? zoom : next);
     const { shakeOffset } = this.effects;
     if (holder) this.rig.follow((holder.x + x) / 2, holder.y - closeUp.height, 0, dt, shakeOffset);
     else if (star) this.rig.follow(star.x, star.y - closeUp.height, 0, dt, shakeOffset);
+    else if (captive) this.rig.follow((captive.x + x) / 2, y - closeUp.height / 2, 0, dt, shakeOffset);
     else this.rig.follow(x, y, this.player.facing, dt, shakeOffset);
     if (!spotlight) return;
     spotlight.left -= dt;
@@ -416,6 +419,8 @@ export class RoomScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, resize);
     const cancel = [
       bus.on('combat:hit', ({ hitStop }) => (this.hitStop = Math.max(this.hitStop, hitStop))),
+      bus.on('grab:cut', () => (this.hitStop = combatConfig.execution.attack.hitStop)),
+      bus.on('grab:slam', ({ last }) => (this.hitStop = last ? combatConfig.execution.attack.hitStop : 0.05)),
       bus.on('combat:parried', () => (this.hitStop = combatConfig.parry.hitStop)),
       bus.on('player:died', () => this.onPlayerDied()),
       bus.on('enemy:died', ({ ashes }) => {

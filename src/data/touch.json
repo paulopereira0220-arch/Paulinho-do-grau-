@@ -15,6 +15,7 @@
     { "action": "dash", "label": "Dash", "right": 54, "bottom": 142, "size": 60 },
     { "action": "parry", "label": "Aparar", "right": 128, "bottom": 128, "size": 60 },
     { "action": "dimensional", "label": "Corte", "right": 212, "bottom": 100, "size": 60 },
+    { "action": "grab", "label": "Agarrar", "right": 198, "bottom": 170, "size": 60 },
     { "action": "heal", "label": "Curar", "right": 52, "bottom": 208, "size": 48 },
     { "action": "interact", "label": "Usar", "right": 124, "bottom": 198, "size": 48 }
   ]

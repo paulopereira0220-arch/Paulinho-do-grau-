@@ -26,6 +26,8 @@ export interface Enemy extends Combatant {
   /** Chefe que tem uma cena própria ao matar o jogador. */
   devour?(): void;
   readonly holdTime?: number | null;
+  /** Segundos desde que o Paulinho o agarrou; null = está solto. */
+  readonly grabTime?: number | null;
   fixedUpdate(dt: number): void;
 }
 

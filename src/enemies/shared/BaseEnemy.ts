@@ -1,5 +1,12 @@
 import { AttackTimeline, type AttackPhase } from '../../core/combat/AttackTimeline';
-import { attackArea, type Hit, type HitOutcome, type HitStrength, type Swing } from '../../core/combat/CombatSystem';
+import {
+  attackArea,
+  type Captive,
+  type Hit,
+  type HitOutcome,
+  type HitStrength,
+  type Swing,
+} from '../../core/combat/CombatSystem';
 import { Health } from '../../core/components/Health';
 import { Posture } from '../../core/components/Posture';
 import { bodyRect, type Rect } from '../../core/geometry';
@@ -7,6 +14,10 @@ import type { AttackConfig, EnemyConfig } from '../../data';
 import type { Enemy, EnemyParts } from '../Enemy';
 import { EnemyMotor } from './EnemyMotor';
 import type { SharedStateName } from './types';
+
+/** Altura máxima de quem voa para a mão alcançar. */
+const GRAB_HEIGHT = 70;
+const HOLD_SPEED = 260;
 
 /** O que se usa da máquina de estados, sem precisar saber de qual inimigo ela é. */
 interface Machine<Name extends string> {
@@ -17,7 +28,7 @@ interface Machine<Name extends string> {
 }
 
 /** O que todo inimigo que anda e luta tem em comum. Cada tipo acrescenta os seus estados e golpes. */
-export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string> implements Enemy {
+export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string> implements Enemy, Captive {
   readonly team = 'enemy';
   readonly bleeds = true;
   readonly health: Health;
@@ -35,6 +46,8 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   private swing: Swing | null = null;
   private counterOpen = false;
   private stunLeft = 0;
+  /** Onde o Paulinho o segura. */
+  private held: { x: number; floor: number } | null = null;
 
   constructor(
     readonly config: Config,
@@ -141,6 +154,41 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
     return this.stunLeft <= 0;
   }
 
+  /** Segundos desde que foi agarrado. */
+  get grabTime(): number | null {
+    return this.state === 'grabbed' ? this.timeInState() : null;
+  }
+
+  canBeGrabbed(floor: number): boolean {
+    const height = floor - this.y;
+    if (this.health.isEmpty || this.state === 'grabbed' || height < -6 || height > GRAB_HEIGHT) return false;
+    return this.standsAt(this.x, floor);
+  }
+
+  hold(x: number, floor: number): void {
+    this.held = { x, floor };
+    this.facing = x < this.parts.player.x ? 1 : -1;
+    this.motor.launch(0, 0);
+    this.force('grabbed');
+  }
+
+  canStand(x: number): boolean {
+    return this.held !== null && this.standsAt(x, this.held.floor);
+  }
+
+  finish(direction: 1 | -1): void {
+    this.takeHit({ amount: this.health.current, posture: 0, critical: false, strength: 'execution', direction });
+    this.motor.velocityX = 0;
+  }
+
+  /** Recua ou chega perto até o lugar certo, sem sair do chão nem entrar na parede. */
+  walkToHold(dt: number): void {
+    const gap = (this.held?.x ?? this.x) - this.x;
+    const side = Math.sign(gap);
+    const free = Math.abs(gap) > 1 && this.canStand(this.x + side * (this.config.body.width / 2 + 2));
+    this.motor.velocityX = free ? side * Math.min(HOLD_SPEED, Math.abs(gap) / dt) : 0;
+  }
+
   facePlayer(): void {
     if (this.playerDx !== 0) this.facing = this.playerDx < 0 ? -1 : 1;
   }
@@ -209,6 +257,10 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   canWalk(direction: -1 | 1): boolean {
     const front = this.x + direction * (this.config.body.width / 2 + 5);
     return this.parts.solidAt(front, this.y + 4) && !this.parts.solidAt(front, this.y - 8);
+  }
+
+  private standsAt(x: number, floor: number): boolean {
+    return this.parts.solidAt(x, floor + 4) && !this.parts.solidAt(x, floor - 8);
   }
 
   protected blocks(_hit: Hit): boolean {

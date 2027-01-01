@@ -48,6 +48,12 @@ export function tryHeal({ config, input, motor, combat }: PlayerContext): Player
   return combat.vitals.canDrink ? 'heal' : null;
 }
 
+export function tryGrab({ config, input, motor, combat }: PlayerContext): PlayerStateName | null {
+  if (!motor.onFloor || !input.wasPressedWithin('grab', config.inputBuffer)) return null;
+  input.consume('grab');
+  return combat.canGrab ? 'grab' : null;
+}
+
 /** Tudo o que se pode fazer a partir de um estado livre (parado, correndo, pulando ou caindo). */
 export function tryActions(context: PlayerContext): PlayerStateName | null {
   return (
@@ -55,6 +61,7 @@ export function tryActions(context: PlayerContext): PlayerStateName | null {
     tryJump(context) ??
     tryParry(context) ??
     tryDimensional(context) ??
+    tryGrab(context) ??
     tryAttack(context) ??
     tryHeal(context)
   );
