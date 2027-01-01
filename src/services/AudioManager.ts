@@ -56,6 +56,8 @@ export class AudioManager {
       this.muffle(true);
     });
     bus.on('dimensional:end', () => this.muffle(false));
+    bus.on('world:refused', () => this.play('block'));
+    bus.on('world:entered', () => this.play('roar'));
     bus.on('room:change', () => this.play('door'));
     bus.on('player:spiked', () => this.play('hurt'));
     bus.on('player:healed', () => this.play('heal'));

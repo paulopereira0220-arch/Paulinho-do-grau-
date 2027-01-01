@@ -40,6 +40,8 @@ export class TitleArt {
   private slowTime = 0;
   private quality = 1;
   private running = false;
+  private mist = 0;
+  private mistTarget = 0;
 
   constructor() {
     // Sem placa de vídeo compatível aparece a mesma cena, parada.
@@ -59,6 +61,12 @@ export class TitleArt {
     this.loading ??= this.prepare().catch((error: unknown) => console.warn('Tela de início sem animação:', error));
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(this.draw);
+  }
+
+  /** Fumaça escura que cobre a cena e deixa só as brasas, para a escolha de mundo. */
+  showMist(visible: boolean): void {
+    this.mistTarget = visible ? 1 : 0;
+    this.element.classList.toggle('is-misty', visible);
   }
 
   stop(): void {
@@ -114,6 +122,8 @@ export class TitleArt {
     this.last = now;
     if (!this.painter) return;
     this.time += Math.min(elapsed, 100) / 1000;
+    const step = Math.min(elapsed, 100) / 450;
+    this.mist += Math.max(-step, Math.min(step, this.mistTarget - this.mist));
     this.watchSpeed(elapsed);
     this.paint(this.painter);
   };
@@ -142,6 +152,7 @@ export class TitleArt {
       gl.uniform2f(gl.getUniformLocation(program, 'uView'), ...view);
       gl.uniform1f(gl.getUniformLocation(program, 'uTime'), this.time);
       gl.uniform1f(gl.getUniformLocation(program, 'uIntro'), intro);
+      gl.uniform1f(gl.getUniformLocation(program, 'uMist'), this.mist);
     }
     gl.uniform1f(gl.getUniformLocation(sparks, 'uPixels'), size[1] / SCENE_HEIGHT);
     gl.useProgram(scene);

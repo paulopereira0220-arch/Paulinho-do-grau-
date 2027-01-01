@@ -46,6 +46,10 @@ export interface GameEvents {
   'ashes:changed': { amount: number; gained: number };
   'altar:used': undefined;
   'lever:pulled': undefined;
+  /** Tocou em um mundo fechado. */
+  'world:refused': undefined;
+  /** Escolheu um mundo aberto. */
+  'world:entered': undefined;
   /** Recado curto no alto da tela. */
   notice: { text: string };
   /** Dica do cenário. null = esconder. */

@@ -74,6 +74,7 @@ export class App {
           const progress = this.loadSave();
           return progress && this.services.router.nameOf(progress.roomId);
         },
+        savedFlags: () => this.loadSave()?.flags ?? [],
         onContinue: () => this.continueGame(),
         onNewGame: () => this.newGame(),
         onQuit: () => this.showTitle(),

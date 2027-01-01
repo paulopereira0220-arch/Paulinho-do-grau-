@@ -16,6 +16,7 @@ import { bool, list, nullable, num, obj, oneOf, str, type Parsed } from './schem
 import sceneryJson from './scenery.json';
 import titleJson from './title.json';
 import touchJson from './touch.json';
+import worldsJson from './worlds.json';
 
 const playerSchema = obj({
   runSpeed: num(1),
@@ -322,6 +323,18 @@ const titleSchema = obj({
   crows: num(0),
 });
 
+const worldsSchema = list(
+  obj({
+    id: str(),
+    name: str(),
+    emblem: oneOf(['blood', 'sulfur', 'fly', 'inferno']),
+    /** Mundo cujo chefe final precisa morrer antes. null = sempre aberto. */
+    opensAfter: nullable(str()),
+    /** As salas deste mundo já existem? */
+    ready: bool(),
+  }),
+);
+
 const audioSchema = obj({
   masterVolume: num(0, 1),
   sounds: list(
@@ -350,6 +363,8 @@ export type EnemyConfig = Parsed<typeof enemyBaseSchema>;
 export type TouchConfig = Parsed<typeof touchSchema>;
 export type AudioConfig = Parsed<typeof audioSchema>;
 
+export type WorldConfig = Parsed<typeof worldsSchema>[number];
+
 export const playerConfig = playerSchema(playerJson, 'player');
 export const playerViewConfig = playerViewSchema(playerViewJson, 'playerView');
 export const effectsConfig = effectsSchema(effectsJson, 'effects');
@@ -365,4 +380,5 @@ export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/pro
 export const touchConfig = touchSchema(touchJson, 'touch');
 export const cameraConfig = cameraSchema(cameraJson, 'camera');
 export const titleConfig = titleSchema(titleJson, 'title');
+export const worldsConfig = worldsSchema(worldsJson, 'worlds');
 export const audioConfig = audioSchema(audioJson, 'audio');

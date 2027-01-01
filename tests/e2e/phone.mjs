@@ -100,6 +100,13 @@ async function openPhone(width, height, { full = false, ...extra } = {}) {
   };
 }
 
+/** Passa pela escolha de mundo, que vem depois de "Jogar" e de "Continuar". */
+async function startFrom(phone, button) {
+  await phone.page.getByRole('button', { name: button, exact: true }).tap();
+  await phone.page.getByRole('button', { name: 'Banho Sangrento', exact: true }).tap();
+  await phone.page.locator('.worlds').waitFor({ state: 'hidden' });
+}
+
 // ---------- Título, controles e pausa ----------
 async function controls() {
   const phone = await openPhone(844, 390);
@@ -108,7 +115,19 @@ async function controls() {
   await phone.wait(400);
   await phone.shot('1-titulo');
   check('título mostra a versão', /Versão \d+\.\d+\.\d+/.test(await phone.page.locator('.version').textContent()));
+
+  // ---------- Escolha de mundo ----------
   await phone.page.getByRole('button', { name: 'Jogar', exact: true }).tap();
+  const worlds = phone.page.locator('.world');
+  check('aparecem os quatro mundos', (await worlds.count()) === 4);
+  check('e três estão acorrentados', (await phone.page.locator('.world.is-locked .world-chains').count()) === 3);
+  await phone.wait(900);
+  await phone.page.getByRole('button', { name: 'Inferno Absoluto (bloqueado)' }).tap();
+  const refusal = await phone.page.locator('.worlds-message').textContent();
+  check('mundo fechado diz como abrir', refusal.includes('Vômito do Belzebu'), refusal);
+  await phone.shot('1-mundos');
+  await phone.page.getByRole('button', { name: 'Voltar' }).tap();
+  await startFrom(phone, 'Jogar');
   await phone.wait(700);
 
   // ---------- Andar e pular ----------
@@ -196,7 +215,7 @@ async function controls() {
 async function journey() {
   const phone = await openPhone(844, 390);
   await phone.page.goto(`${url}?debug=1`);
-  await phone.page.getByRole('button', { name: 'Jogar', exact: true }).tap();
+  await startFrom(phone, 'Jogar');
   await phone.wait(600);
   const jumpAt = await phone.center('jump');
   await phone.down(1, 120, 300);
@@ -217,7 +236,7 @@ async function journey() {
 
   // ---------- Save ----------
   await phone.page.goto(url);
-  await phone.page.getByRole('button', { name: 'Continuar', exact: true }).tap();
+  await startFrom(phone, 'Continuar');
   await phone.wait(600);
   check('fechar e abrir: continua na segunda sala', (await phone.page.locator('.toast').textContent()) === 'Ossuário');
 
@@ -460,7 +479,7 @@ async function openSave(changes) {
     [SAVE_KEY, JSON.stringify({ version: 2, progress })],
   );
   await phone.page.reload();
-  await phone.page.getByRole('button', { name: 'Continuar', exact: true }).tap();
+  await startFrom(phone, 'Continuar');
   await phone.page.locator('.touch-button').first().waitFor();
   await phone.wait(700);
   const tap = async (action) => {

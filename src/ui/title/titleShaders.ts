@@ -17,6 +17,7 @@ uniform vec2 uView;
 uniform vec3 uHero; // lugar na tela, tamanho e quanto os pés descem
 uniform float uTime;
 uniform float uIntro;
+uniform float uMist;
 uniform sampler2D tSky, tCastle, tFront, tHero, tLightning, tSway, tNoise;
 
 const vec2 SCENE = vec2(1920.0, 800.0);
@@ -108,6 +109,13 @@ void main() {
   col *= 1.0 - column * (0.34 + 0.34 * smoothstep(250.0, 480.0, q.y));
   col *= 1.0 - 0.55 * smoothstep(0.45, 1.05, length((vUv - vec2(0.55, 0.45)) * vec2(1.05, 1.1)));
   col *= 1.0 - 0.45 * smoothstep(690.0, 800.0, q.y);
+
+  // Escolha de mundo: fumaça marrom por cima de tudo.
+  float smoke = texture(tNoise, q / vec2(1500.0, 900.0) + vec2(t * 0.006, -t * 0.008)).r;
+  smoke *= 0.4 + texture(tNoise, q / vec2(820.0, 560.0) + vec2(-t * 0.009, -t * 0.013)).g;
+  vec3 dark = vec3(0.045, 0.026, 0.017) + vec3(0.19, 0.095, 0.045) * smoothstep(0.15, 0.95, smoke);
+  dark *= 1.15 - 0.75 * smoothstep(0.2, 0.9, length(vUv - 0.5));
+  col = mix(col, dark + col * 0.05, smoothstep(0.0, 1.0, uMist));
   col *= smoothstep(0.0, 0.55, uIntro);
   color = vec4(col + (hash(gl_FragCoord.xy + fract(t)) - 0.5) / 170.0, 1.0);
 }`;
@@ -119,6 +127,7 @@ in float aKind;
 uniform vec2 uView;
 uniform float uTime;
 uniform float uIntro;
+uniform float uMist;
 uniform float uPixels; // pixels por unidade de cena
 out vec4 vColor;
 out float vKind;
@@ -135,6 +144,7 @@ void main() {
     p.x += life * (60.0 + aSeed.y * 200.0) + sin(t * (0.8 + aSeed.w) + aSeed.x * 40.0) * 22.0;
     size = 2.2 + aSeed.w * aSeed.w * 6.5;
     float fade = smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.45, life) * (0.6 + 0.4 * sin(t * 9.0 + aSeed.y * 50.0));
+    fade *= 1.0 + uMist * 0.5;
     vec3 tone = mix(vec3(1.0, 0.45, 0.14), vec3(0.66, 0.36, 1.0), step(aSeed.z, 0.24) * step(0.4, aSeed.y));
     vColor = vec4(tone * fade * uIntro, 0.0);
   } else {
@@ -142,7 +152,7 @@ void main() {
     p = vec2(uView.x - 420.0 + cos(turn) * (210.0 + aSeed.z * 190.0), 215.0 + aSeed.w * 130.0 + sin(turn * 1.3) * 46.0);
     size = 15.0 + aSeed.z * 13.0;
     vFlap = sin(t * (6.5 + aSeed.y * 3.0) + aSeed.x * 30.0) * smoothstep(-0.5, 0.4, sin(t * 0.5 + aSeed.w * 9.0));
-    vColor = vec4(0.03, 0.03, 0.05, 0.9 * uIntro);
+    vColor = vec4(0.03, 0.03, 0.05, 0.9 * uIntro * (1.0 - uMist));
   }
   gl_Position = vec4(p / uView * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
   gl_PointSize = size * uPixels;

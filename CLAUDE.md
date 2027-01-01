@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), versão 0.5.3, com a tela de início animada e a barra de vida nova embaixo, aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Etapa atual:** 5 (Mundo), versão 0.5.4, com a tela de início animada, a barra de vida embaixo e a escolha de mundo, aguardando aprovação. Etapas 1 a 4 aprovadas.
 
 ## Comandos
 
@@ -70,6 +70,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Tela de início:** `src/ui/TitleScreen.ts` (menu) e `src/ui/title/` (quadro vivo em WebGL: `TitleArt.ts` e `titleShaders.ts`). Números em `title.json`.
   O Paulinho 3D (`hero.webp`) é o recorte da imagem do dono, espelhado; `sway.png` diz o que o vento mexe (vermelho = capa, verde = cabelo, azul = saia).
   Castelo e céu são pintura nossa. O castelo fica preso à direita e ele, à esquerda. Sem WebGL aparece a mesma cena parada.
+- **Escolha de mundo:** `src/ui/worlds/WorldScreen.ts`, depois de Jogar, Continuar ou Novo jogo. Mundos em `data/worlds.json`; a regra de abrir fica em `world/worlds.ts`.
+  Cada mundo abre com a marca `worldFlag(id)` do anterior no save. **Etapa 7:** a morte do Azhariel precisa gravar `worldFlag('blood')`. Mundo aberto com `ready: false` avisa que ainda está sendo criado.
 - **Barra de vida:** `src/ui/Hud.ts`, embaixo: globo de vida, globo de fervor e cinco habilidades com o tempo de espera.
   Os tempos vêm de `Player.waits` pelo evento `player:waits`. A moldura `hud-frame.webp` tem 600 x 164 pontos; no CSS, `--u` é um ponto.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `graveyardArt.ts` faz o cenário.
@@ -109,6 +111,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Morrer com o demônio vivo** mostra a cena dele; um toque pula.
 - **S6**: entra pela esquerda e o atalho fica à direita. **S9** está vazia até a Etapa 7; NPC, bênçãos e o segredo da S10 são da Etapa 6.
 - **Barra de vida embaixo**, com anjo e demônio, pedido do dono a partir de uma arte de fã assinada. A nossa moldura foi pintada do zero; não copiar a original.
+- **Mundos:** Banho Sangrento (a fase 1), Vale do Enxofre, Vômito do Belzebu e, embaixo, Inferno Absoluto. Save novo começa só com o primeiro aberto.
+  Quem abre o próximo é o chefe final do mundo, não o Demônio de Chifres. Emblemas pintados por nós no estilo da referência do dono.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.

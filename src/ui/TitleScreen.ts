@@ -1,13 +1,18 @@
+import type { Action } from '../input/actions';
+import type { EventBus } from '../services/EventBus';
 import { el } from './dom';
 import { canUseFullscreen, isFullscreen, toggleFullscreen } from './fullscreen';
 import { Menu, type MenuItem } from './Menu';
 import logo from './title/images/logo.webp';
 import { TitleArt } from './title/TitleArt';
+import { WorldScreen } from './worlds/WorldScreen';
 
 export interface TitleCallbacks {
   hasSave: () => boolean;
   /** Nome da sala onde o jogo foi salvo. */
   savedPlace: () => string | null;
+  /** Marcas do save: dizem quais mundos já estão abertos. */
+  savedFlags: () => readonly string[];
   onContinue: () => void;
   onNewGame: () => void;
 }
@@ -19,21 +24,24 @@ const CREST =
   "<svg viewBox='0 0 30 36' fill='#d9b979'><path d='M15 1l2 3-.9 1.3V11h5.4l1.5-1.6.6 3.3-7 1.1L16 29l-1 5-1-5-.6-15.2-7-1.1.6-3.3L8.500 11h5.400V5.300L13 4z'/><path d='M11.500 27C5 25.500.500 20 2 9c1.500 7 4.500 10.500 9.200 12.300zM18.500 27C25 25.500 29.500 20 28 9c-1.500 7-4.500 10.500-9.200 12.300z'/></svg>";
 
 export class TitleScreen {
-  readonly menu = new Menu();
+  private readonly menu = new Menu();
   readonly element: HTMLElement;
   private readonly art = new TitleArt();
   private readonly where = el('span', 'title-where');
+  private readonly main = el('div', 'title-main');
+  private readonly worlds: WorldScreen;
 
-  constructor(private readonly callbacks: TitleCallbacks) {
+  constructor(
+    bus: EventBus,
+    private readonly callbacks: TitleCallbacks,
+  ) {
+    this.worlds = new WorldScreen(bus, () => this.showMain());
     const image = el('img', 'title-logo');
     image.src = logo;
     image.alt = 'Paulinho do Grau';
     const crest = el('span', 'title-crest');
     crest.innerHTML = CREST;
-    this.element = el(
-      'section',
-      'screen title',
-      this.art.element,
+    this.main.append(
       el('div', 'title-badge', crest, el('p', 'title-who', 'PAULINHO', this.where)),
       el(
         'div',
@@ -44,9 +52,12 @@ export class TitleScreen {
       ),
       el('p', 'version', `Versão ${__APP_VERSION__} (${__APP_BUILD__})`),
     );
+    this.element = el('section', 'screen title', this.art.element, this.main, this.worlds.element);
     this.element.style.setProperty('--logo', `url(${logo})`);
     this.element.style.setProperty('--mark', `url("data:image/svg+xml,${encodeURIComponent(MARK)}")`);
-    document.addEventListener('fullscreenchange', () => this.showMain());
+    document.addEventListener('fullscreenchange', () => {
+      if (!this.main.hidden) this.showMain();
+    });
     document.addEventListener('visibilitychange', () => {
       if (this.element.hidden) return;
       if (document.hidden) this.art.stop();
@@ -63,15 +74,33 @@ export class TitleScreen {
     this.art.stop();
   }
 
+  handle(action: Action): void {
+    if (this.main.hidden) this.worlds.handle(action);
+    else this.menu.handle(action);
+  }
+
+  /** Antes de jogar vem a escolha de mundo. O save só muda depois dela. */
+  private chooseWorld(flags: readonly string[], onPick: () => void): void {
+    this.main.hidden = true;
+    this.art.showMist(true);
+    this.worlds.open(flags, onPick);
+  }
+
   private showMain(): void {
+    this.worlds.close();
+    this.main.hidden = false;
+    this.art.showMist(false);
     const place = this.callbacks.savedPlace();
     this.where.textContent = place ?? 'Nova jornada';
     const items: MenuItem[] = [];
     if (this.callbacks.hasSave()) {
-      items.push({ label: 'Continuar', onSelect: this.callbacks.onContinue });
+      items.push({
+        label: 'Continuar',
+        onSelect: () => this.chooseWorld(this.callbacks.savedFlags(), this.callbacks.onContinue),
+      });
       items.push({ label: 'Novo jogo', onSelect: () => this.confirmNewGame() });
     } else {
-      items.push({ label: 'Jogar', onSelect: this.callbacks.onNewGame });
+      items.push({ label: 'Jogar', onSelect: () => this.chooseWorld([], this.callbacks.onNewGame) });
     }
     if (canUseFullscreen()) {
       items.push({
@@ -85,7 +114,7 @@ export class TitleScreen {
   private confirmNewGame(): void {
     this.menu.setItems([
       { label: 'Voltar', onSelect: () => this.showMain() },
-      { label: 'Apagar e começar', onSelect: this.callbacks.onNewGame },
+      { label: 'Apagar e começar', onSelect: () => this.chooseWorld([], this.callbacks.onNewGame) },
     ]);
   }
 }

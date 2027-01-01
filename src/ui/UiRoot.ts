@@ -36,7 +36,7 @@ export class UiRoot {
     debug: boolean,
   ) {
     const { bus, pause } = services;
-    this.title = new TitleScreen(callbacks);
+    this.title = new TitleScreen(bus, callbacks);
     this.pauseScreen = new PauseScreen({ onResume: () => pause.set('menu', false), onQuit: callbacks.onQuit });
     this.pauseButton.type = 'button';
     this.pauseButton.setAttribute('aria-label', 'Pausar');
@@ -85,7 +85,7 @@ export class UiRoot {
     bus.on('room:unknown', ({ roomId }) => this.showToast(`A sala "${roomId}" não existe`));
     bus.on('input:pressed', ({ action }) => {
       if (pause.has('portrait')) return;
-      if (this.mode === 'title') this.title.menu.handle(action);
+      if (this.mode === 'title') this.title.handle(action);
       else if (pause.has('map')) {
         if (action === 'map' || action === 'pause') pause.set('map', false);
       } else if (action === 'map' && !pause.has('menu')) pause.set('map', true);
