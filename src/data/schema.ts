@@ -17,6 +17,9 @@ export const num =
       ? value
       : fail(path, `número entre ${min} e ${max}`, value);
 
+export const bool = (): Parser<boolean> => (value, path) =>
+  typeof value === 'boolean' ? value : fail(path, 'um sim ou não (true/false)', value);
+
 export const str = (): Parser<string> => (value, path) =>
   typeof value === 'string' && value.length > 0 ? value : fail(path, 'texto', value);
 

@@ -49,6 +49,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   `PlayerCombat` guarda o golpe atual. Números em `combat.json`. Vida e fervor ficam em `services/Vitals.ts`, fora da sala.
 - Inimigos: uma pasta por tipo em `src/enemies/` (lógica, estados, desenho). Registrar em `createEnemy.ts` e em `ENEMY_KINDS`.
 - Efeitos: `src/effects/CombatEffects.ts` só escuta eventos. Nenhuma regra de jogo entra ali.
+- Cenário vivo: `src/world/scenery/`. `Wind` é o vento único; capim, árvores e folhas obedecem a ele. Números em `scenery.json`.
+  Cada desenho tem quadros prontos (`livingArt.ts`) e em jogo só se troca o quadro. É só enfeite, sem regra de jogo.
+- Animações: as poses-chave ficam em `heroPoses.ts`; `action` e `through` calculam os quadros do meio.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `heroArtist.ts` faz o Paulinho; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
@@ -64,7 +67,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Pontos de bênção** voltam a funcionar depois de cada morte (Etapa 6), senão o chefe seria enfrentado sem bênçãos.
 - **Só aparecem botões de ações prontas.** A lista fica em `ENABLED_ACTIONS`, em `RoomScene.ts`.
 - **Recarga do dash** conta a partir do começo do dash. Pular interrompe o dash.
-- **Pulo duplo** já funciona, mas fica bloqueado até a Etapa 6. Para testar: `?debug=1` e "Liberar habilidades".
+- **Pulo duplo** fica bloqueado até a Etapa 6, mas as salas de treino o emprestam (campo `lends` da sala).
+  O segundo pulo completa a altura que faltou no primeiro e não é cortado ao soltar o botão: dois toques rápidos sempre chegam a 7 tiles.
 - **Cenário da fase 1** é o cemitério diante do mosteiro, pela referência do dono. Ver `docs/ART_GUIDE.md`.
 - **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
 - **Crítico** é sempre x2 e nunca se acumula: o Corte Dimensional causa 60 mesmo em inimigo atordoado.

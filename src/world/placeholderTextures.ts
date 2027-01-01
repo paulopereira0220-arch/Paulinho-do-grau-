@@ -12,8 +12,32 @@ import {
 import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies/training-dummy/dummyArtist';
 import { drawHero, HERO_FRAME } from '../player/heroArtist';
 import { HERO_POSES, type HeroAnimation } from '../player/heroPoses';
-import { paintFar, paintFog, paintMiddle, paintNear, paintSky } from './graveyardArt';
+import { paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
 import { TILE_SIZE } from './roomData';
+import {
+  CROW_FRAME,
+  CROW_POSES,
+  drawBell,
+  drawCrow,
+  drawFront,
+  drawGrass,
+  drawLeaf,
+  drawPuff,
+  drawTree,
+  drawWisp,
+  FRONT_FRAME,
+  FRONT_KINDS,
+  FRONT_SWAYS,
+  GRASS_FRAME,
+  GRASS_KINDS,
+  GRASS_SWAYS,
+  paintClouds,
+  TREE_FRAME,
+  TREE_KINDS,
+  TREE_SWAYS,
+  WISP_FRAME,
+  WISP_FRAMES,
+} from './scenery/livingArt';
 
 // Arte provisória desenhada por código. Para usar um sprite final, basta carregar
 // uma imagem com a mesma chave; o resto do jogo não muda.
@@ -29,14 +53,20 @@ export const TEXTURES = {
   sky: 'bg-sky',
   far: 'bg-far',
   middle: 'bg-middle',
-  near: 'bg-near',
+  clouds: 'bg-clouds',
+  tree: 'bg-tree',
+  wisp: 'bg-wisp',
+  bell: 'bg-bell',
+  crow: 'crow',
+  front: 'fg-front',
+  leaf: 'fx-leaf',
+  puff: 'fx-puff',
   fog: 'bg-fog',
   vignette: 'vignette',
 } as const;
 
 /** Posição de cada desenho na imagem de tiles. */
 export const TILE_FRAMES = { ground: 0, wall: 1 } as const;
-export const GRASS_VARIANTS = 6;
 
 /** Nome do quadro na folha do jogador. Exemplo: "run-3". */
 export const playerFrame = (animation: HeroAnimation, index: number): string => `${animation}-${index}`;
@@ -48,8 +78,6 @@ const STONE = {
   slab: '#4b6d6b',
   slabShade: '#35524f',
   edge: '#9dbcae',
-  grass: '#7c6638',
-  grassLight: '#b3954f',
 };
 
 function addTexture(
@@ -92,28 +120,15 @@ function paintTiles(): PixelCanvas {
   return canvas;
 }
 
-/** Tufos de capim para colocar sobre o chão. */
-function paintGrass(): PixelCanvas {
-  const canvas = new PixelCanvas(TILE_SIZE * GRASS_VARIANTS, TILE_SIZE);
-  for (let variant = 0; variant < GRASS_VARIANTS; variant++) {
-    for (let i = 0; i < 3 + variant; i++) {
-      const x = variant * TILE_SIZE + 2 + ((i * 5 + variant * 3) % 12);
-      const height = 2 + ((i * 7 + variant * 2) % 5);
-      const lean = ((i + variant) % 3) - 1;
-      canvas.stroke([x, 15], [x + lean, 15 - height], 1, 1, i % 2 ? STONE.grassLight : STONE.grass);
-    }
-  }
-  return canvas;
-}
-
 /** Monta uma folha de quadros com nome a partir de desenhos feitos por código. */
 function addSheet(
   textures: Phaser.Textures.TextureManager,
   key: string,
   { width, height }: { width: number; height: number },
   frames: readonly { name: string; draw: () => PixelCanvas }[],
+  columns = 16,
 ): void {
-  const columns = 8;
+  columns = Math.min(columns, frames.length);
   addTexture(textures, key, width * columns, height * Math.ceil(frames.length / columns), (ctx, texture) => {
     frames.forEach(({ name, draw }, i) => {
       const x = (i % columns) * width;
@@ -123,6 +138,24 @@ function addSheet(
     });
   });
 }
+
+/** Quadros "tipo-balanço", como "2-5". */
+const grid = (kinds: number, sways: number, draw: (kind: number, sway: number) => PixelCanvas) =>
+  Array.from({ length: kinds * sways }, (_, i) => {
+    const kind = Math.floor(i / sways);
+    const sway = i % sways;
+    return { name: `${kind}-${sway}`, draw: () => draw(kind, sway) };
+  });
+
+const strip = (count: number, draw: (frame: number) => PixelCanvas) =>
+  Array.from({ length: count }, (_, i) => ({ name: `${i}`, draw: () => draw(i) }));
+
+const crowFrames = () => CROW_POSES.map((pose) => ({ name: pose, draw: () => drawCrow(pose) }));
+
+const frontFrames = () =>
+  FRONT_KINDS.flatMap((kind) =>
+    Array.from({ length: FRONT_SWAYS }, (_, sway) => ({ name: `${kind}-${sway}`, draw: () => drawFront(kind, sway) })),
+  );
 
 const playerFrames = () =>
   Object.entries(HERO_POSES).flatMap(([name, poses]) =>
@@ -147,11 +180,18 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
     return canvas;
   });
   addPixels(textures, TEXTURES.tiles, paintTiles);
-  addPixels(textures, TEXTURES.grass, paintGrass);
   addPixels(textures, TEXTURES.sky, paintSky);
   addPixels(textures, TEXTURES.far, paintFar);
   addPixels(textures, TEXTURES.middle, paintMiddle);
-  addPixels(textures, TEXTURES.near, paintNear);
+  addPixels(textures, TEXTURES.clouds, paintClouds);
+  addPixels(textures, TEXTURES.bell, drawBell);
+  addPixels(textures, TEXTURES.leaf, drawLeaf);
+  addPixels(textures, TEXTURES.puff, drawPuff);
+  addSheet(textures, TEXTURES.tree, TREE_FRAME, grid(TREE_KINDS, TREE_SWAYS, drawTree), 6);
+  addSheet(textures, TEXTURES.grass, GRASS_FRAME, grid(GRASS_KINDS, GRASS_SWAYS, drawGrass));
+  addSheet(textures, TEXTURES.wisp, WISP_FRAME, strip(WISP_FRAMES, drawWisp));
+  addSheet(textures, TEXTURES.crow, CROW_FRAME, crowFrames());
+  addSheet(textures, TEXTURES.front, FRONT_FRAME, frontFrames());
   addPixels(textures, TEXTURES.fog, paintFog);
   addSheet(textures, TEXTURES.player, HERO_FRAME, playerFrames());
   addSheet(textures, TEXTURES.dummy, DUMMY_FRAME, dummyFrames());

@@ -7,7 +7,8 @@ import trainingDummyJson from './enemies/trainingDummy.json';
 import effectsJson from './effects.json';
 import playerJson from './player.json';
 import playerViewJson from './playerView.json';
-import { list, nullable, num, obj, oneOf, str, type Parsed } from './schema';
+import { bool, list, nullable, num, obj, oneOf, str, type Parsed } from './schema';
+import sceneryJson from './scenery.json';
 import touchJson from './touch.json';
 
 const playerSchema = obj({
@@ -26,6 +27,8 @@ const playerSchema = obj({
   /** Quanto sobra da velocidade de subida ao soltar o botão. */
   jumpCutMultiplier: num(0, 1),
   doubleJumpHeight: num(1),
+  /** O segundo pulo completa o que faltou no primeiro, subindo no máximo isto. */
+  doubleJumpMaxRise: num(1),
   coyoteTime: num(0),
   inputBuffer: num(0),
   /** A recarga conta a partir do começo do dash. */
@@ -50,18 +53,33 @@ const effectsSchema = obj({
   shake: obj({ light: shake, heavy: shake, dimensional: shake, execution: shake, critical: shake, hurt: shake }),
 });
 
-const animation = obj({ fps: num(0.1) });
+const scenerySchema = obj({
+  /** Força do vento de 0 a 1, segundos entre rajadas e velocidade com que a rajada cruza a tela. */
+  wind: obj({ calm: num(0, 1), gust: num(0, 1), gustEvery: num(1), travel: num(1) }),
+  grass: obj({ touchRadius: num(1) }),
+  leaves: obj({ every: num(0.05), max: num(2, 80) }),
+  wisps: num(0, 12),
+  crows: obj({ perRoom: num(0, 8), scareDistance: num(1), flock: num(0, 12), flockEvery: num(1) }),
+  bellEvery: num(1),
+});
+
+const animation = obj({ fps: num(0.1), loop: bool() });
 const playerViewSchema = obj({
   animations: obj({
     idle: animation,
     run: animation,
     jump: animation,
+    apex: animation,
     doubleJump: animation,
     fall: animation,
+    land: animation,
+    turn: animation,
     dash: animation,
     hurt: animation,
     dead: animation,
   }),
+  /** Abaixo desta velocidade vertical ele está no topo do pulo. */
+  apexSpeed: num(0),
   squashTime: num(0.001),
   jumpStretch: num(0.5, 2),
   landSquash: num(0.5, 2),
@@ -170,6 +188,7 @@ export type AudioConfig = Parsed<typeof audioSchema>;
 export const playerConfig = playerSchema(playerJson, 'player');
 export const playerViewConfig = playerViewSchema(playerViewJson, 'playerView');
 export const effectsConfig = effectsSchema(effectsJson, 'effects');
+export const sceneryConfig = scenerySchema(sceneryJson, 'scenery');
 export const combatConfig = combatSchema(combatJson, 'combat');
 export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');
 export const touchConfig = touchSchema(touchJson, 'touch');

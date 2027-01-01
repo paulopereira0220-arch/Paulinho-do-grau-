@@ -16,23 +16,26 @@ As imagens de guia ficam em `references/`.
 Quadro de **96x84 px**. O chão fica na linha 80 e o centro do corpo na coluna 48. Corpo com cerca de 48 px, sem contar os chifres.
 Nome de cada quadro: `animação-número`, começando em 0. Exemplo: `run-3`.
 
-| Animação | Quadros hoje | Sugestão final | Velocidade (quadros/s) | Quando |
-|---|---|---|---|---|
-| `idle` | 6 | 6 | 6 | Parado, respirando, casaco balançando |
-| `run` | 8 | 8 | 14 | Correndo, inclinado, casaco para trás |
-| `jump` | 1 | 2 | 1 | Subindo |
-| `doubleJump` | 4 | 4 | 12 | Casaco aberto como asas |
-| `fall` | 2 | 2 | 8 | Caindo, casaco subindo |
-| `dash` | 2 | 3 | 16 | Avanço rápido, rente ao chão |
-| `attack1`, `attack2`, `attack3` | 3 | 5 | por fase | Combo de garras |
-| `airAttack` | 3 | 4 | por fase | Garra no ar |
-| `dimensional` | 3 | 8 | por fase | Corte Dimensional |
-| `parry` | 3 | 3 | por fase | Aparo |
-| `execute` | 3 | 6 | por fase | Execução |
-| `hurt` | 1 | 2 | 1 | Levando dano |
-| `dead` | 1 | 5 | 1 | Caído |
+| Animação | Quadros | Repete | Quando |
+|---|---|---|---|
+| `idle` | 16 | sim | Parado: respira, mexe as garras e pisca |
+| `run` | 12 | sim | Correndo |
+| `jump` | 4 | sim | Subindo |
+| `apex` | 4 | sim | No topo do pulo |
+| `doubleJump` | 8 | não | Casaco batendo como asas |
+| `fall` | 4 | sim | Caindo |
+| `land` | 5 | não | Tocando o chão |
+| `turn` | 3 | não | Virando durante a corrida |
+| `dash` | 4 | sim | Avanço rápido |
+| `attack1`, `attack2`, `attack3` | 9 | não | Combo de garras |
+| `airAttack` | 9 | não | Garra no ar |
+| `dimensional` | 9 | não | Corte Dimensional |
+| `parry` | 9 | não | Aparo |
+| `execute` | 9 | não | Execução |
+| `hurt` | 4 | não | Levando dano |
+| `dead` | 9 | não | Caindo |
 
-"Por fase": quadro 0 na preparação, 1 no acerto e 2 na recuperação. A duração vem de `src/data/combat.json`.
+Nos golpes, os quadros 0 a 2 são a preparação, 3 e 4 o acerto, 5 a 8 a recuperação. A duração vem de `src/data/combat.json`.
 
 As velocidades ficam em `src/data/playerView.json`. As poses ficam em `src/player/heroPoses.ts` e o desenho em `src/player/heroArtist.ts`.
 
@@ -54,10 +57,21 @@ Cores com significado: vermelho é o Paulinho, violeta é o Corte Dimensional, a
 | `bg-far` | 1024x512 | Mosteiro, colinas e árvores ao longe | 0,12 |
 | `bg-middle` | 1024x512 | Túmulos, cruzes e monumento | 0,35 |
 | `bg-fog` | 512x128 | Névoa, usada em duas faixas | 0,4 e 0,7 |
-| `bg-near` | 1024x512 | Árvores secas | 0,6 |
 | `tiles` | 32x16 | Quadro 0: chão. Quadro 1: parede | 1 |
-| `grass` | 96x16 | 6 tufos de capim | 1 |
 | `wall` | 16x16 | Parede em volta da sala | 1 |
+
+Partes que se mexem (quadros chamados `tipo-balanço`, do vento para a esquerda ao vento para a direita):
+
+| Chave | Quadro | Conteúdo |
+|---|---|---|
+| `bg-clouds` | 1024x256 | Nuvens, em duas faixas que andam |
+| `bg-tree` | 410x270 | 2 árvores x 9 balanços |
+| `bg-wisp` | 26x32 | Fogo-fátuo, 6 quadros |
+| `bg-bell` | 11x13 | Sino do mosteiro |
+| `grass` | 24x18 | 6 tufos x 7 balanços |
+| `crow` | 20x16 | `rest`, `look`, `peck`, `up`, `middle`, `down` |
+| `fg-front` | 120x84 | Silhuetas na frente de tudo, 4 tipos x 7 balanços |
+| `fx-leaf`, `fx-puff` | 5x3, 9x7 | Folha e poeira, em branco: a cor vem na hora |
 
 As camadas se repetem para os lados sem emenda. Só a parte de cima (360 px) aparece na tela.
 

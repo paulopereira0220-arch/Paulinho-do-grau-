@@ -104,7 +104,7 @@ function drawArm(canvas: PixelCanvas, shoulder: Point, hand: Point, near: boolea
 }
 
 /** Parte do casaco entre dois pontos do ombro/cintura, terminando em pontas rasgadas. */
-function drawCoat(canvas: PixelCanvas, { hip, coat, spread }: HeroPose, chest: Point): void {
+function drawCoat(canvas: PixelCanvas, { hip, coat, spread, wave, flutter }: HeroPose, chest: Point): void {
   const [hx, hy] = hip;
   // Com vento, a barra inclina: a ponta de trás sobe e o casaco voa como uma bandeira.
   const wind = Math.abs(coat[0]);
@@ -117,9 +117,11 @@ function drawCoat(canvas: PixelCanvas, { hip, coat, spread }: HeroPose, chest: P
     const long = i % 2 === 0;
     // O meio da barra pende mais que as pontas quando o casaco abre.
     const sag = Math.sin(t * Math.PI) * spread * 0.5;
+    // A onda corre da frente para a barra de trás, que balança mais.
+    const ripple = flutter * (0.35 + t * 0.65);
     hem.push([
-      right[0] + (left[0] - right[0]) * t,
-      right[1] + (left[1] - right[1]) * t + sag + (long ? 3 - (i % 3) : -5),
+      right[0] + (left[0] - right[0]) * t + Math.cos(wave - t * 5) * ripple * 0.5,
+      right[1] + (left[1] - right[1]) * t + sag + (long ? 3 - (i % 3) : -5) + Math.sin(wave - t * 5) * ripple,
     ]);
   }
   canvas.polygon(
@@ -223,7 +225,7 @@ function drawHorn(canvas: PixelCanvas, points: readonly Point[], near: boolean):
   );
 }
 
-function drawHead(canvas: PixelCanvas, [hx, hy]: Point, hair: number): void {
+function drawHead(canvas: PixelCanvas, [hx, hy]: Point, { hair, wave, flutter, blink }: HeroPose): void {
   // Chifres longos: sobem, abrem para trás e enrolam a ponta.
   drawHorn(
     canvas,
@@ -248,6 +250,23 @@ function drawHead(canvas: PixelCanvas, [hx, hy]: Point, hair: number): void {
     ],
     C.hair,
   );
+  // Mechas soltas que acompanham o vento.
+  for (const [row, reach] of [
+    [-1, 5],
+    [3, 7],
+  ] as const) {
+    const sway = Math.sin(wave - row) * flutter * 0.5;
+    canvas.path(
+      [
+        [hx - 4, hy + row],
+        [hx - 5 + hair * 0.7, hy + row + 3 + sway * 0.5],
+        [hx - 5 + hair * 1.3, hy + row + reach + sway + Math.min(0, hair) * 0.8],
+      ],
+      2,
+      1,
+      C.hair,
+    );
+  }
   // Rosto, nariz e queixo.
   canvas.polygon(
     [
@@ -265,8 +284,9 @@ function drawHead(canvas: PixelCanvas, [hx, hy]: Point, hair: number): void {
   canvas.stroke([hx - 1, hy + 2], [hx, hy + 4], 1, 1, C.skinDeep);
   // Sobrancelha fechada, olhos vermelhos e sorriso de desafio.
   canvas.stroke([hx, hy - 2], [hx + 4, hy - 2], 1, 1, C.hair);
-  canvas.set(hx + 1, hy - 1, C.redLight);
-  canvas.set(hx + 4, hy - 1, C.redLight);
+  const eyes = blink ? C.skinDeep : C.redLight;
+  canvas.set(hx + 1, hy - 1, eyes);
+  canvas.set(hx + 4, hy - 1, eyes);
   canvas.stroke([hx + 1, hy + 2], [hx + 3, hy + 2], 1, 1, C.skinDeep);
   canvas.set(hx + 4, hy + 1, C.skinDeep);
   // Orelha pontuda.
@@ -305,7 +325,7 @@ export function drawHero(pose: HeroPose): PixelCanvas {
   const canvas = new PixelCanvas(HERO_FRAME.width, HERO_FRAME.height, HERO_FRAME.originX, HERO_FRAME.originY);
   const [hx, hy] = pose.hip;
   const chest: Point = [hx + pose.lean, hy - 14 + pose.lean * 0.25];
-  const head: Point = [chest[0] + 1 + pose.lean * 0.25, chest[1] - 6.5];
+  const head: Point = [chest[0] + 1 + pose.lean * 0.25, chest[1] - 6.5 + pose.nod];
   drawCoat(canvas, pose, chest);
   drawLeg(canvas, [hx + 2, hy + 1], pose.farFoot, false);
   drawArm(canvas, [chest[0] + 5, chest[1] + 2], pose.farHand, false);
@@ -313,7 +333,7 @@ export function drawHero(pose: HeroPose): PixelCanvas {
   drawTorso(canvas, pose, chest);
   drawArm(canvas, [chest[0] - 6, chest[1] + 3], pose.nearHand, true);
   drawCollar(canvas, [chest[0], chest[1]]);
-  drawHead(canvas, head, pose.hair);
+  drawHead(canvas, head, pose);
   canvas.outline(C.rim, C.rimShade);
   return canvas;
 }

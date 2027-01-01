@@ -21,7 +21,9 @@ export class PlayerMotor {
   facing: 1 | -1 = 1;
   private readonly gravity: number;
   private readonly jumpSpeed: number;
-  private readonly doubleJumpSpeed: number;
+  /** Altura que os dois pulos somados alcançam, a partir do chão de onde saiu. */
+  private readonly doubleJumpReach: number;
+  private takeoffY: number;
   private timeOffFloor = Infinity;
   private timeRising = 0;
   private dashRemaining = 0;
@@ -37,7 +39,8 @@ export class PlayerMotor {
   ) {
     const height = config.jumpHeight + config.jumpClearance;
     ({ gravity: this.gravity, jumpSpeed: this.jumpSpeed } = jumpPhysics(height, config.timeToApex));
-    this.doubleJumpSpeed = Math.sqrt(2 * this.gravity * config.doubleJumpHeight);
+    this.doubleJumpReach = height + config.doubleJumpHeight;
+    this.takeoffY = body.y;
   }
 
   get onFloor(): boolean {
@@ -77,6 +80,7 @@ export class PlayerMotor {
     this.timeRising += dt;
     if (this.onFloor) {
       this.timeOffFloor = 0;
+      this.takeoffY = this.body.y;
       this.airDashReady = true;
       this.airJumpReady = true;
     } else {
@@ -121,9 +125,16 @@ export class PlayerMotor {
     this.rise(this.jumpSpeed);
   }
 
+  /**
+   * Chega sempre à mesma altura, não importa quando o segundo toque vem: se o primeiro pulo
+   * foi curto (toque rápido), o segundo sobe mais. Assim ninguém precisa acertar o momento exato.
+   */
   airJump(): void {
     this.airJumpReady = false;
-    this.rise(this.doubleJumpSpeed);
+    const { doubleJumpHeight, doubleJumpMaxRise } = this.config;
+    const missing = this.body.y - (this.takeoffY - this.doubleJumpReach);
+    const height = Math.min(doubleJumpMaxRise, Math.max(doubleJumpHeight, missing));
+    this.rise(Math.sqrt(2 * this.gravity * height));
   }
 
   /** Soltou o botão no meio da subida: o pulo fica mais baixo. Devolve true quando o corte acontece. */

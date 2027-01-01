@@ -1,3 +1,4 @@
+import { ABILITIES } from '../abilities/abilities';
 import { DataError, list, num, obj, oneOf, str, type Parsed } from '../data/schema';
 
 export const TILE_SIZE = 16;
@@ -21,6 +22,8 @@ const roomSchema = obj({
   spawn: point,
   doors: list(doorSchema),
   enemies: list(enemySchema),
+  /** Habilidades emprestadas só dentro desta sala, para treinar antes de desbloquear. */
+  lends: list(oneOf(ABILITIES)),
   tiles: list(str()),
 });
 

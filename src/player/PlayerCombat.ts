@@ -15,6 +15,13 @@ export type PlayerAttackName = 'attack1' | 'attack2' | 'attack3' | 'airAttack' |
 /** O que o desenho mostra enquanto uma ação acontece. */
 export type PlayerActionName = PlayerAttackName | 'parry';
 
+export interface PlayerAction {
+  name: PlayerActionName;
+  phase: AttackPhase;
+  /** De 0 a 1 dentro da fase. */
+  progress: number;
+}
+
 const COMBO_NAMES = ['attack1', 'attack2', 'attack3'] as const;
 
 /** Golpes, aparo e invencibilidade do jogador. */
@@ -36,8 +43,9 @@ export class PlayerCombat {
     private readonly bus: EventBus,
   ) {}
 
-  get action(): { name: PlayerActionName; phase: AttackPhase } | null {
-    return this.timeline && this.actionName ? { name: this.actionName, phase: this.timeline.phase } : null;
+  get action(): PlayerAction | null {
+    if (!this.timeline || !this.actionName) return null;
+    return { name: this.actionName, phase: this.timeline.phase, progress: this.timeline.phaseProgress };
   }
 
   get phase(): AttackPhase {

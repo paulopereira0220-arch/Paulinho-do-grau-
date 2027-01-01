@@ -42,6 +42,8 @@ export interface GameEvents {
   'combat:parried': Place;
   'combat:posture-broken': Place;
   'enemy:died': Place;
+  /** Um corvo se assustou e levantou voo. */
+  'scenery:crow': undefined;
   'room:change': { roomId: string; doorId: string };
   'room:entered': { roomId: string; name: string };
   'room:unknown': { roomId: string };

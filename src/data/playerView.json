@@ -1,14 +1,18 @@
 {
   "animations": {
-    "idle": { "fps": 6 },
-    "run": { "fps": 14 },
-    "jump": { "fps": 1 },
-    "doubleJump": { "fps": 12 },
-    "fall": { "fps": 8 },
-    "dash": { "fps": 16 },
-    "hurt": { "fps": 1 },
-    "dead": { "fps": 1 }
+    "idle": { "fps": 10, "loop": true },
+    "run": { "fps": 23, "loop": true },
+    "jump": { "fps": 14, "loop": true },
+    "apex": { "fps": 14, "loop": true },
+    "doubleJump": { "fps": 20, "loop": false },
+    "fall": { "fps": 16, "loop": true },
+    "land": { "fps": 24, "loop": false },
+    "turn": { "fps": 26, "loop": false },
+    "dash": { "fps": 24, "loop": true },
+    "hurt": { "fps": 18, "loop": false },
+    "dead": { "fps": 12, "loop": false }
   },
+  "apexSpeed": 110,
   "squashTime": 0.07,
   "jumpStretch": 1.14,
   "landSquash": 0.84,

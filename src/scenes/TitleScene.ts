@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { Backdrop } from '../world/Backdrop';
+import { Wind } from '../world/scenery/Wind';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
 
 /** Só o cenário da tela de título; os botões ficam em ui/TitleScreen. */
 export class TitleScene extends Phaser.Scene {
   static readonly KEY = 'title';
+  private readonly wind = new Wind();
   private backdrop!: Backdrop;
   private scroll = 0;
 
@@ -22,6 +24,7 @@ export class TitleScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     this.scroll += delta * 0.02;
-    this.backdrop.update(this.scroll, delta / 1000);
+    this.wind.update(delta / 1000);
+    this.backdrop.update(this.scroll, this.wind);
   }
 }

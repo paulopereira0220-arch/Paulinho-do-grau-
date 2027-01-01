@@ -11,6 +11,7 @@
   "minJumpTime": 0.07,
   "jumpCutMultiplier": 0.45,
   "doubleJumpHeight": 48,
+  "doubleJumpMaxRise": 108,
   "coyoteTime": 0.1,
   "inputBuffer": 0.12,
   "dash": { "distance": 72, "duration": 0.18, "invulnerability": 0.15, "cooldown": 0.45 },

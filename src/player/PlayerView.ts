@@ -1,19 +1,27 @@
 import type Phaser from 'phaser';
-import type { AttackPhase } from '../core/combat/AttackTimeline';
 import { HitFlash } from '../core/components/HitFlash';
 import { combatConfig, effectsConfig, playerViewConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import { smooth } from '../world/cameraMath';
 import { playerFrame, TEXTURES } from '../world/placeholderTextures';
 import { HERO_FRAME } from './heroArtist';
-import { HERO_POSES } from './heroPoses';
+import { HERO_POSES, PHASE_FRAMES } from './heroPoses';
 import type { Player } from './Player';
+import type { PlayerAction } from './PlayerCombat';
 import type { PlayerStateName } from './states/types';
 
 const TRAIL_TINT = 0xd02a22;
-const PHASES: readonly AttackPhase[] = ['windup', 'active', 'recovery'];
 type TimedAnimation = keyof typeof playerViewConfig.animations;
-const isTimed = (state: PlayerStateName): state is TimedAnimation => state in playerViewConfig.animations;
+const isTimed = (state: PlayerStateName): state is PlayerStateName & TimedAnimation =>
+  state in playerViewConfig.animations;
+
+/** Cada fase do golpe tem os seus quadros. A preparação chega rápido à pose e segura nela. */
+function actionFrame({ phase, progress }: PlayerAction): number {
+  const { windup, active } = PHASE_FRAMES;
+  const first = { windup: 0, active: windup, recovery: windup + active }[phase];
+  const pace = phase === 'windup' ? Math.sqrt(progress) : progress;
+  return first + Math.min(PHASE_FRAMES[phase] - 1, Math.floor(pace * PHASE_FRAMES[phase]));
+}
 
 /** Só o desenho do jogador. Pode ser trocado por sprites sem mexer na lógica. */
 export class PlayerView {
@@ -28,6 +36,8 @@ export class PlayerView {
   private animation: TimedAnimation = 'idle';
   private readonly flash = new HitFlash(effectsConfig.flashTime);
   private blink = 0;
+  private landing = false;
+  private lastFacing: 1 | -1 = 1;
   private time = 0;
 
   constructor(
@@ -46,7 +56,10 @@ export class PlayerView {
     this.image = create().setDepth(10);
     this.unsubscribe = [
       bus.on('player:jumped', () => (this.stretch = playerViewConfig.jumpStretch)),
-      bus.on('player:landed', () => (this.stretch = playerViewConfig.landSquash)),
+      bus.on('player:landed', () => {
+        this.stretch = playerViewConfig.landSquash;
+        this.landing = true;
+      }),
       bus.on('combat:hit', ({ target }) => {
         if (target !== 'player') return;
         this.flash.trigger();
@@ -79,14 +92,45 @@ export class PlayerView {
   }
 
   private frameName(): string {
-    const { action, state } = this.player;
-    // Nos golpes, cada fase tem o seu quadro; no resto, a animação corre pelo tempo.
-    if (action) return playerFrame(action.name, PHASES.indexOf(action.phase));
-    const name = isTimed(state) ? state : 'idle';
+    const { action } = this.player;
+    if (action) return playerFrame(action.name, actionFrame(action));
+    const name = this.pickAnimation();
     if (name !== this.animation) this.time = 0;
     this.animation = name;
-    const frame = Math.floor(this.time * playerViewConfig.animations[name].fps) % HERO_POSES[name].length;
-    return playerFrame(name, frame);
+    const { fps, loop } = playerViewConfig.animations[name];
+    const count = HERO_POSES[name].length;
+    const frame = Math.floor(this.time * fps);
+    return playerFrame(name, loop ? frame % count : Math.min(frame, count - 1));
+  }
+
+  private pickAnimation(): TimedAnimation {
+    const { state, velocityY, facing } = this.player;
+    const turned = facing !== this.lastFacing;
+    this.lastFacing = facing;
+    if (state === 'run') {
+      if (turned) this.time = 0;
+      return turned || (this.animation === 'turn' && !this.isOver('turn')) ? 'turn' : 'run';
+    }
+    if (state === 'idle') return this.landing && !this.isOver('land') ? 'land' : this.settleDown();
+    this.landing = false;
+    if (state === 'doubleJump') return 'doubleJump';
+    if (state === 'jump' || state === 'fall') {
+      // Termina a batida de asas antes de voltar para a queda comum.
+      if (this.animation === 'doubleJump' && !this.isOver('doubleJump')) return 'doubleJump';
+      if (Math.abs(velocityY) < playerViewConfig.apexSpeed) return 'apex';
+      return velocityY < 0 ? 'jump' : 'fall';
+    }
+    return isTimed(state) ? state : 'idle';
+  }
+
+  private settleDown(): TimedAnimation {
+    this.landing = false;
+    return 'idle';
+  }
+
+  private isOver(name: TimedAnimation): boolean {
+    if (this.animation !== name) return false;
+    return this.time * playerViewConfig.animations[name].fps >= HERO_POSES[name].length;
   }
 
   private updateTrail(dt: number): void {

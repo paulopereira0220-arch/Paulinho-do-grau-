@@ -25,6 +25,15 @@ export class AttackTimeline {
     return this.elapsed + EPSILON < windup + active ? 'active' : 'recovery';
   }
 
+  /** De 0 a 1 dentro da fase atual. */
+  get phaseProgress(): number {
+    const { windup, active } = this.timing;
+    const { phase } = this;
+    if (phase === 'recovery') return this.recoveryProgress;
+    const progress = phase === 'windup' ? this.elapsed / windup : (this.elapsed - windup) / active;
+    return Math.min(1, Math.max(0, progress));
+  }
+
   /** De 0 a 1 dentro da recuperação. Antes dela, 0. */
   get recoveryProgress(): number {
     const { windup, active, recovery } = this.timing;

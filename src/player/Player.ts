@@ -1,4 +1,3 @@
-import type { AttackPhase } from '../core/combat/AttackTimeline';
 import type { Combatant, CombatSystem, Hit, HitOutcome } from '../core/combat/CombatSystem';
 import { bodyRect, type Rect } from '../core/geometry';
 import { StateMachine } from '../core/state-machine/StateMachine';
@@ -6,7 +5,7 @@ import type { CombatConfig, PlayerConfig } from '../data';
 import type { InputManager } from '../input/InputManager';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
-import { PlayerCombat, type PlayerActionName } from './PlayerCombat';
+import { PlayerCombat, type PlayerAction } from './PlayerCombat';
 import { PlayerMotor, type PhysicsBody } from './PlayerMotor';
 import { AirAttackState } from './states/AirAttackState';
 import { AttackState } from './states/AttackState';
@@ -95,12 +94,17 @@ export class Player implements Combatant {
     return this.machine.current;
   }
 
-  get action(): { name: PlayerActionName; phase: AttackPhase } | null {
+  get action(): PlayerAction | null {
     return this.combat.action;
   }
 
   get facing(): 1 | -1 {
     return this.motor.facing;
+  }
+
+  /** Negativo = subindo. */
+  get velocityY(): number {
+    return this.motor.velocityY;
   }
 
   get isInvulnerable(): boolean {

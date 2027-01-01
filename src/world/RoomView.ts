@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { cameraConfig } from '../data';
-import { GRASS_VARIANTS, TEXTURES, TILE_FRAMES } from './placeholderTextures';
+import { TEXTURES, TILE_FRAMES } from './placeholderTextures';
 import { isSolid, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
 
 /** Monta a sala na cena: tiles com colisão e parede em volta. */
@@ -19,23 +19,7 @@ export function buildRoom(scene: Phaser.Scene, room: RoomData): Phaser.Tilemaps.
   const layer = tileset && map.createLayer(0, tileset, 0, 0);
   if (!layer) throw new Error(`Não foi possível montar a sala ${room.id}`);
   layer.setCollisionByExclusion([-1]);
-  growGrass(scene, room);
   return layer as Phaser.Tilemaps.TilemapLayer;
-}
-
-/** Capim sobre o chão, um pouco à frente do personagem. Só enfeite, sem colisão. */
-function growGrass(scene: Phaser.Scene, room: RoomData): void {
-  const data = room.tiles.map((row, y) =>
-    [...row].map((_, x) => {
-      if (isSolid(room, x, y) || !isSolid(room, x, y + 1)) return -1;
-      // Conta fixa por posição: o capim é sempre igual, mas não parece repetido.
-      const pick = (x * 37 + y * 17 + ((x * x) % 11)) % 10;
-      return pick < GRASS_VARIANTS ? pick : -1;
-    }),
-  );
-  const map = scene.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
-  const tileset = map.addTilesetImage(TEXTURES.grass, TEXTURES.grass, TILE_SIZE, TILE_SIZE);
-  if (tileset) map.createLayer(0, tileset, 0, 0)?.setDepth(11);
 }
 
 /** Em telas mais largas que a sala, a sobra vira parede em vez de vazio. */

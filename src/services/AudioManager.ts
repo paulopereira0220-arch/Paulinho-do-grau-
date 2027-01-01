@@ -44,6 +44,7 @@ export class AudioManager {
     bus.on('combat:parried', () => this.play('parry'));
     bus.on('combat:posture-broken', () => this.play('postureBreak'));
     bus.on('enemy:died', () => this.play('enemyDeath'));
+    bus.on('scenery:crow', () => this.play('crow'));
     bus.on('player:denied', () => this.play('denied'));
     bus.on('dimensional:charge', () => {
       this.play('charge');

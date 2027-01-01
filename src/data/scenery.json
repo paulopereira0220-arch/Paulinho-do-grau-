@@ -1,0 +1,8 @@
+{
+  "wind": { "calm": 0.25, "gust": 0.75, "gustEvery": 7, "travel": 260 },
+  "grass": { "touchRadius": 22 },
+  "leaves": { "every": 0.32, "max": 26 },
+  "wisps": 4,
+  "crows": { "perRoom": 3, "scareDistance": 76, "flock": 5, "flockEvery": 16 },
+  "bellEvery": 9
+}

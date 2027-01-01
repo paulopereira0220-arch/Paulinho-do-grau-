@@ -18,6 +18,7 @@
     { "id": "postureBreak", "file": null, "wave": "triangle", "from": 700, "to": 140, "duration": 0.3, "gain": 0.4 },
     { "id": "execute", "file": null, "wave": "noise", "from": 1400, "to": 90, "duration": 0.34, "gain": 0.8 },
     { "id": "enemyDeath", "file": null, "wave": "noise", "from": 600, "to": 80, "duration": 0.4, "gain": 0.5 },
+    { "id": "crow", "file": null, "wave": "noise", "from": 1500, "to": 500, "duration": 0.22, "gain": 0.16 },
     { "id": "ui", "file": null, "wave": "square", "from": 330, "to": 440, "duration": 0.06, "gain": 0.08 }
   ]
 }

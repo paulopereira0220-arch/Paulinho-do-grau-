@@ -3,17 +3,18 @@ import { FixedStepper, STEP_SECONDS } from '../core/FixedStepper';
 import { CombatSystem } from '../core/combat/CombatSystem';
 import { combatConfig, playerConfig } from '../data';
 import { CombatEffects } from '../effects/CombatEffects';
+import { MovementEffects } from '../effects/MovementEffects';
 import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
 import { ACTIONS, type Action } from '../input/actions';
 import { Player } from '../player/Player';
 import type { PhysicsBody } from '../player/PlayerMotor';
 import { PlayerView } from '../player/PlayerView';
 import type { Services } from '../services';
-import { Backdrop } from '../world/Backdrop';
 import { CameraRig } from '../world/CameraRig';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
 import { roomPixelSize, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
 import { buildRoom } from '../world/RoomView';
+import { LivingScenery } from '../world/scenery/LivingScenery';
 
 const FADE_MS = 160;
 /** Tempo para ver a queda antes de recomeçar. */
@@ -31,7 +32,8 @@ export class RoomScene extends Phaser.Scene {
   private enemies: SpawnedEnemy[] = [];
   private effects!: CombatEffects;
   private hitStop = 0;
-  private backdrop!: Backdrop;
+  private movement!: MovementEffects;
+  private scenery!: LivingScenery;
   private rig!: CameraRig;
   private stepper!: FixedStepper;
   private previous = { x: 0, y: 0 };
@@ -50,7 +52,7 @@ export class RoomScene extends Phaser.Scene {
     this.leaving = false;
     this.stepper = new FixedStepper();
     createPlaceholderTextures(this.textures);
-    this.backdrop = new Backdrop(this);
+    this.scenery = new LivingScenery(this, this.room, bus);
     const ground = buildRoom(this, this.room);
 
     const { width, height } = playerConfig.body;
@@ -67,7 +69,7 @@ export class RoomScene extends Phaser.Scene {
       body: this.adaptBody(this.body),
       input,
       bus,
-      abilities: state,
+      abilities: { hasAbility: (id) => this.room.lends.includes(id) || state.hasAbility(id) },
       vitals,
       system,
     });
@@ -75,6 +77,7 @@ export class RoomScene extends Phaser.Scene {
       createEnemy(kind, this, { system, bus, player: this.player, ...tileToWorld(tile) }),
     );
     this.effects = new CombatEffects(this, bus);
+    this.movement = new MovementEffects(this, this.player, bus);
     this.hitStop = 0;
     this.playerView = new PlayerView(this, this.player, bus);
     this.previous = this.feet();
@@ -105,8 +108,9 @@ export class RoomScene extends Phaser.Scene {
     this.playerView.render(x, y, actorDt);
     for (const { view } of this.enemies) view.render(actorDt);
     this.effects.render(dt);
+    this.movement.render(actorDt);
     this.rig.follow(x, y, this.player.facing, dt, this.effects.shakeOffset);
-    this.backdrop.update(this.cameras.main.scrollX, dt);
+    this.scenery.update({ x, y }, dt);
     this.services.bus.emit('debug:stats', {
       fps: this.game.loop.actualFps,
       state: this.player.state,
@@ -182,11 +186,10 @@ export class RoomScene extends Phaser.Scene {
     const resize = () => {
       // Refaz só o fundo e a câmera; reiniciar a cena interromperia um pulo no meio.
       this.cameras.main.setSize(this.scale.width, this.scale.height);
-      this.backdrop.destroy();
-      this.backdrop = new Backdrop(this);
+      this.scenery.resize();
       const { x, y } = this.feet();
       this.rig.snapTo(x, y, this.player.facing);
-      this.backdrop.update(this.cameras.main.scrollX, 0);
+      this.scenery.update({ x, y }, 0);
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, resize);
     const cancel = [
@@ -204,6 +207,7 @@ export class RoomScene extends Phaser.Scene {
       for (const stop of cancel) stop();
       this.playerView.destroy();
       this.effects.destroy();
+      this.movement.destroy();
       for (const { view } of this.enemies) view.destroy();
     });
   }
