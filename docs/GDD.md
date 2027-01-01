@@ -1,5 +1,11 @@
 # PROMPT: Base de um jogo Metroidvania 2D (Fase 1)
 
+> **Mudanças pedidas pelo dono, que valem mais do que o texto abaixo:**
+>
+> - O **Azhariel foi descartado**. A seção 7 e a sala S9 não existem mais. Quem fecha a fase 1 é o Demônio de Chifres, e o portal dele abre o próximo mundo.
+> - O jogo tem quatro mundos. O segundo, **Vale do Enxofre**, tem as salas V1 a V8, três ambientes (floresta, caverna de cera e pântano dos gigantes) e quatro monstros mais fortes: açougueiro, cão de piche, carregador de túmulo e verme da dama de ferro.
+> - Chefe do Vale (próxima entrega): a feiticeira do ácido, fiel à imagem do dono e ainda mais grotesca e sangrenta. Muitos golpes, derretimento e ácido que deixa só os ossos.
+
 Você é o programador principal e game designer técnico deste projeto. Vamos construir a base de um Metroidvania 2D de ação, com a primeira fase jogável do início ao chefe. O código precisa ser organizado para eu acrescentar fases, inimigos, armas e habilidades depois, sem reescrever o que já existe.
 
 Fale comigo em português do Brasil, com linguagem simples. Código e nomes de arquivos em inglês; comentários em português.

@@ -104,3 +104,13 @@ Só o clima e as cores servem de inspiração; o desenho final precisa ser origi
 - `effects/BrokenBody.ts` move pedaços de um corpo: juntos ou arrancados, com queda e sangue.
 - Demônio: `sprites/demonParts.ts` só corta o desenho original. Paulinho: `player/heroParts.ts` corta o quadro parado e põe sangue na beirada.
   **Se o desenho do Paulinho mudar, refaça os cortes em `partAt`.**
+
+## Vale do Enxofre
+
+Pintado por nós no estilo das referências do dono, que são de outros autores e por isso não entram no projeto.
+
+- **Ambientes:** `src/world/vale/images/<ambiente>-<camada>.webp`, 1024x448, repetindo de lado, com a linha do chão em y = 392. Camadas: `far`, `canopy` (só na floresta), `mid` e `near`.
+- **Pedras:** `<ambiente>-tiles.webp`, 32 colunas (pedaços de um desenho de 128x64) por 19 linhas: 16 bordas, sombra, breu e a franja que pende.
+- **Peças vivas:** `props.webp` e `propsAtlas.json`. `livingSpots.json` diz onde cada uma fica no fundo.
+- **Monstros:** `src/enemies/fiend/images/`, uma folha e um JSON por monstro.
+- Regra do lugar: textura em tudo, sangue em tudo e sempre algo se mexendo.

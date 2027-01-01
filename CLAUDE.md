@@ -16,7 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 6 (Progressão), versão 0.6.0: bênçãos, sineira e relíquia, aguardando aprovação. Etapas 1 a 5 aprovadas.
+**Etapa atual:** 7 (Vale do Enxofre), versão 0.7.0: cenários, salas V1 a V8 e quatro monstros, aguardando aprovação. Depois da aprovação vem só a chefe do Vale. Etapas 1 a 6 aprovadas.
+**Chefe do Vale (pedido do dono):** fiel à imagem da feiticeira de pele azulada com veios dourados e cabelo no rosto, ainda mais grotesca e sangrenta, corpo coberto por cabelo e teias, muitos golpes, ácido e derretimento; a morte do Paulinho deixa só os ossos.
 
 ## Comandos
 
@@ -100,7 +101,12 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
 - Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio, `^` espinho, `~` água rasa. As portas são de mão dupla.
-- **Sala nova:** siga `docs/NEW_ROOM.md`. Fase 1: `S1` a `S10`.
+- **Sala nova:** siga `docs/NEW_ROOM.md`. Banho Sangrento: `S1` a `S8` e `S10`. Vale do Enxofre: `V1` a `V8`.
+- **Mundos no save:** cada sala tem `world`; `camps` guarda o último altar de cada mundo, e `App.continueGame` volta para ele. O mapa só mostra o mundo atual.
+- **Monstros do Vale:** uma classe só, `src/enemies/fiend/Fiend.ts`, com golpes descritos em `data/enemies/{butcher,hound,bones,worm}.json` (`fiendSchema`). Golpe novo costuma ser só um item em `moves`.
+  Só podem ser agarrados com metade da vida (`grab.below`); a barra fica dourada para avisar. Testes em `tests/fiends.test.ts`.
+- **Cenário do Vale:** `src/world/vale/`. `ValeBackdrop` desenha as camadas e as peças vivas do fundo (`livingSpots.json`); `scenery/valeOrnaments.ts`, os enfeites presos à sala. `isValeTheme` e `isOutdoors` ficam em `roomData.ts`.
+  As pedras são um desenho grande cortado em tiles (`valeTiles.ts`), por isso a textura continua de um tile para o outro.
 - `world/Exploration.ts` tem as regras fora da luta (altar, alavanca, passagens, espinhos, dicas, cinzas), testáveis sem Phaser.
   `world/RoomProps.ts` só desenha. `world/mapModel.ts` monta o mapa e `ui/MapScreen.ts` mostra.
 - `tests/world.test.ts` percorre todas as salas com a física real (`tests/reach.ts`): caminho possível, sem ficar preso, da esquerda para a direita.
@@ -131,14 +137,14 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Vencer o demônio** quebra o selo da porta da torre (S3 para S7), no lugar de dar o pulo duplo. Cinzas ainda não compram nada (ver `docs/IDEAS.md`).
 - **Demônio de Chifres:** 420 de vida e seis golpes (martelada, garras, colunas de sangue, onda, investida, salto). Com metade da vida ruge e fica mais rápido.
 - **Morrer com o demônio vivo** mostra a cena dele; um toque pula.
-- **S6**: entra pela esquerda e o atalho fica à direita. **S9** está vazia até a Etapa 7; O segredo da S10 é a relíquia.
+- **S6**: entra pela esquerda e o atalho fica à direita. A S9 foi tirada junto com o Azhariel, e o portal do fim da fase fica também na S8. O segredo da S10 é a relíquia.
 - **Barra de vida embaixo**, com anjo e demônio, pedido do dono a partir de uma arte de fã assinada. A nossa moldura foi pintada do zero; não copiar a original.
 - **Bênçãos:** um sino rachado na S4 e outro no alto da S7, perto da saída: quem morre no chefe e volta ao altar da S8 pega outra logo atrás.
   A escolha é obrigatória depois de tocar o sino, para não dar para sortear de novo. Valem junto com os poderes das espadas.
-- **Raimundinha** (nome dado pelo dono), a sineira cega, fica no Refúgio e conversa com o Paulinho, que responde debochado. O sininho em cima dela avisa que há novidade.
+- **Raimundinha** (nome dado pelo dono), a sineira cega, fica no Refúgio e também na Gruta das velas, no Vale, e conversa com o Paulinho, que responde debochado. O sininho em cima dela avisa que há novidade.
 - **Relíquia** (S10): +20 de vida máxima para sempre, marca `relicario`. Novo jogo recomeça sem ela.
 - **Mundos:** Banho Sangrento (a fase 1), Vale do Enxofre, Vômito do Belzebu e, embaixo, Inferno Absoluto. Save novo começa só com o primeiro aberto.
-  Quem abre o próximo é o Demônio de Chifres, pelo portal que surge onde ele morreu (pedido do dono). Em saves em que ele já morreu, o portal espera no meio da sala. O Azhariel não abre mundo. Emblemas pintados por nós no estilo da referência do dono.
+  Quem abre o próximo é o Demônio de Chifres, pelo portal que surge onde ele morreu (pedido do dono). Em saves em que ele já morreu, o portal espera no meio da sala. O Azhariel foi descartado pelo dono. Emblemas pintados por nós no estilo da referência do dono.
 - **Hordas** em S2, S4, S5 e S7. Não trancam as portas, voltam ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
 - **Golpes dos inimigos:** brutamontes: murro, salto esmagador, giro, mergulho e fogo. Herege: fogo, leque, colunas, mergulho e giro. Lanceiro: estocada, estocada dupla e investida.
   As chances ficam em `chance`, nos arquivos de cada inimigo. Continua valendo: 2 atacam ao mesmo tempo e 1 atira.
@@ -152,7 +158,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
-- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
+- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
 - **Caminho da esquerda para a direita:** entrar pela esquerda e sair pela direita, em todas as salas. Pedido do dono.
 
@@ -165,6 +171,5 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   `references/protagonista.jpg` é o visual antigo, de vermelho, que não é mais usado.
 - `references/paulinho-3d.png`: o Paulinho da tela de início. `references/tela-inicial.jpg`: modelo da composição dessa tela.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
-- `references/chefe-fase1.jpg`: **Azhariel**, o de azul, chefe da fase 1. Azul-noite `#0F141E` / `#203040`, petróleo `#204960`,
-  gelo `#4EBFE3`, prata `#BFD3D7` / `#959D9F`, pele `#F1D4A7` / `#CDA57E`.
-- As imagens mandam sobre o texto do GDD. A do Azhariel é guia de desenho, não sprite: não reduzir direto para o jogo.
+- `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.
+- As imagens mandam sobre o texto do GDD.

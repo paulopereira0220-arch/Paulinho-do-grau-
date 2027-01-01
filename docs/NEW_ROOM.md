@@ -4,7 +4,9 @@
 2. Desenhe os `tiles`, um caractere por tile de 16 px. Uma tela tem 40 x 22.
    `#` parede, `.` vazio, `^` espinhos, `~` água rasa (enfeite).
 3. Preencha os campos:
+   - `world`: mundo da sala (`id` em `worlds.json`). `null` = sala de teste. Portas não levam de um mundo para outro.
    - `theme`: `graveyard` (ao ar livre), `crypt` (pedra e janelas) `frost` (gelo) ou `blood` (salão do demônio; só para salas de chão plano, com uns 17 tiles de altura livre).
+     No Vale: `swamp` (floresta), `waxcave` (caverna de cera) e `titans` (pântano dos gigantes).
    - `map`: canto da sala no mapa, em telas. `null` deixa fora do mapa (salas de teste).
    - `doors`: portas na borda, de mão dupla. **Entrada na esquerda, saída na direita.**
      `needs` diz a habilidade necessária para alcançar. `gate` é a marca que destranca uma passagem no meio da sala. `seal` é a marca que derruba as estacas de uma saída da borda.

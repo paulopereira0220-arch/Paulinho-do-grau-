@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -101,7 +101,7 @@ async function openPhone(width, height, { full = false, ...extra } = {}) {
 }
 
 /** Passa pela escolha de mundo, que vem depois de "Jogar" e de "Continuar". */
-async function startFrom(phone, button) {
+async function startFrom(phone, button, world = 'Banho Sangrento') {
   // Toque direto na tela: com várias páginas abertas, o tap() do Playwright às vezes jura que o botão está invisível.
   const touch = async (name) => {
     const target = phone.page.getByRole('button', { name, exact: true });
@@ -113,7 +113,7 @@ async function startFrom(phone, button) {
   await touch(button);
   await phone.page.locator('.worlds').waitFor();
   await phone.wait(300);
-  await touch('Banho Sangrento');
+  await touch(world);
   await phone.page.locator('.worlds').waitFor({ state: 'hidden' });
 }
 
@@ -267,7 +267,11 @@ async function journey() {
   await phone.page.reload();
   check(
     'abre sem internet',
-    await phone.page.getByRole('button', { name: 'Continuar', exact: true }).isVisible({ timeout: 5000 }),
+    await phone.page
+      .getByRole('button', { name: 'Continuar', exact: true })
+      .waitFor({ timeout: 8000 })
+      .then(() => true)
+      .catch(() => false),
   );
   await phone.context.setOffline(false);
 }
@@ -671,11 +675,90 @@ async function portal() {
   await phone.shot('30-mundo-livre');
   check('só dois mundos continuam presos', (await phone.page.locator('.world.is-locked').count()) === 2);
   await phone.page.getByRole('button', { name: 'Vale do Enxofre', exact: true }).tap();
-  const text = await phone.page.locator('.worlds-message').textContent();
-  check('o mundo novo avisa que está sendo criado', text.includes('sendo criado'), text);
-  await phone.page.getByRole('button', { name: 'Banho Sangrento', exact: true }).tap();
-  check('e dá para voltar ao jogo', await phone.waitFor(async () => (await phone.stats()).room === 'S6'));
+  check('o mundo novo começa na primeira sala', await phone.waitFor(async () => (await phone.stats()).room === 'V1'));
+  await phone.page.goto(`${url}?debug=1`);
+  await startFrom(phone, 'Continuar');
+  check(
+    'o mundo antigo continua no último altar',
+    await phone.waitFor(async () => (await phone.stats()).room === 'S3'),
+  );
   check('sem perder as cinzas', (await phone.saved()).ashes === 7);
+}
+
+/** Vale do Enxofre: altar, volta de um mundo para o outro e caminho até a segunda sala. */
+async function vale() {
+  const phone = await openSave({ flags: ['demonio-derrotado', 'mundo-vencido:blood'], ashes: 7 });
+  const enter = async (world) => {
+    await phone.page.goto(`${url}?debug=1`);
+    await startFrom(phone, 'Continuar', world);
+    await phone.page.locator('.touch-button').first().waitFor();
+    await phone.wait(900);
+  };
+  await enter('Vale do Enxofre');
+  await phone.shot('40-vale');
+  check('o Vale tem um altar logo na entrada', await phone.reach(200));
+  await phone.tap('interact');
+  check('descansar salva o altar de lá', await phone.waitFor(async () => (await phone.saved()).altarRoomId === 'V1'));
+  await enter('Banho Sangrento');
+  check('o outro mundo volta ao altar dele', (await phone.stats()).room === 'S3');
+  await enter('Vale do Enxofre');
+  check('e o Vale também lembra do seu', (await phone.stats()).room === 'V1');
+  await phone.page.getByRole('button', { name: 'Mapa' }).tap();
+  await phone.wait(300);
+  await phone.shot('41-mapa-do-vale');
+}
+
+/** Luta de verdade contra os monstros do Vale, com vida infinita: bater até dourar e agarrar. */
+async function slay(room, names) {
+  const phone = await openPhone(844, 390);
+  const { page } = phone;
+  await page.goto(`${url}?debug=1&room=${room}`);
+  await page.locator('.touch-button').first().waitFor();
+  await page.getByRole('button', { name: 'Debug', exact: true }).tap();
+  await page.getByRole('button', { name: '☐ Invencível' }).tap();
+  await page.getByRole('button', { name: 'Debug', exact: true }).tap();
+  const total = (await phone.stats()).enemies;
+  check(`${room}: os monstros estão lá`, total === names, `${total}`);
+  const limit = Date.now() + 70000;
+  let left = total;
+  let grabs = 0;
+  let toward = 'ArrowRight';
+  let last = -1;
+  let waiting = false;
+  const grab = page.locator('.touch-button[data-action=grab]');
+  while (left > 0 && Date.now() < limit) {
+    await page.keyboard.down(toward);
+    // Atacando ele quase não anda: primeiro um pedaço do caminho, depois os golpes.
+    await phone.wait(waiting ? 30 : 350);
+    for (let i = 0; i < (waiting ? 3 : 4); i++)
+      await page.keyboard.press('KeyJ', { delay: 60 }).then(() => phone.wait(110));
+    await page.keyboard.up(toward);
+    await page.keyboard.press('KeyO', { delay: 60 });
+    await phone.wait(250);
+    if (await grab.evaluate((element) => element.classList.contains('is-empty'))) {
+      if (grabs++ === 0)
+        for (const ms of [0, 700, 900, 700]) await phone.wait(ms).then(() => phone.shot(`42-${room}-agarrao-${ms}`));
+      await phone.wait(1200);
+    }
+    const now = await phone.stats();
+    left = now.enemies;
+    if (now.room !== room) break;
+    // Encostou na parede ou passou por todos: vira.
+    // O verme some debaixo da terra e vem até ele: melhor esperar no lugar, batendo para os dois lados.
+    waiting = room === 'T8' && left === 1 && now.x > 480;
+    if (waiting) toward = toward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    else if (Math.abs(now.x - last) < 6 || now.x > 670 || now.x < 60) toward = now.x > 360 ? 'ArrowLeft' : 'ArrowRight';
+    last = now.x;
+  }
+  check(`${room}: dá para matar todos`, left === 0, `sobraram ${left}, ${grabs} agarrões`);
+}
+const butchery = () => slay('T7', 2);
+const tombs = () => slay('T8', 2);
+
+/** Resto do portal: na segunda vez, sem a cena. */
+async function portalAgain() {
+  const phone = await openSave({ roomId: 'S6', flags: ['demonio-derrotado', 'mundo-vencido:blood'], ashes: 7 });
+  const scene = phone.page.locator('.freed');
   check('o portal continua lá', await phone.reach(456));
   await phone.tap('interact');
   await phone.page.locator('.worlds').waitFor({ timeout: 8000 });
@@ -965,6 +1048,10 @@ const scenarios = {
   danger,
   boss,
   portal,
+  portalAgain,
+  vale,
+  butchery,
+  tombs,
   horde,
   grab,
   devour,
