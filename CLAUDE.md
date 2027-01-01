@@ -57,3 +57,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Pontos de bênção** voltam a funcionar depois de cada morte (Etapa 6), senão o chefe seria enfrentado sem bênçãos.
 - **Só aparecem botões de ações prontas.** A lista fica em `ENABLED_ACTIONS`, em `RoomScene.ts`.
 - As salas `T1` e `T2` são de teste. A sala inicial é definida em `START_ROOM_ID`.
+
+## Personagens (imagens oficiais)
+
+- `references/protagonista.jpg`: **Paulinho do Grau**, o de vermelho. Cores medidas na imagem: casaco `#19110E`, vermelho `#690D05`
+  na sombra (usar `#A01414` na luz), pele `#EBC285` / `#B58149`, botas `#352D27`, pelo `#5D5952`.
+- `references/chefe-fase1.jpg`: **Azhariel**, o de azul, chefe da fase 1. Azul-noite `#0F141E` / `#203040`, petróleo `#204960`,
+  gelo `#4EBFE3`, prata `#BFD3D7` / `#959D9F`, pele `#F1D4A7` / `#CDA57E`.
+- As imagens mandam sobre o texto do GDD. São guia de desenho, não sprites: não reduzir direto para o jogo.
