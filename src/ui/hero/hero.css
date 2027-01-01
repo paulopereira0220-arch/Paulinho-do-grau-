@@ -543,6 +543,10 @@
   line-height: 1.2;
   text-shadow: 0 0 12px #ff9a2a88;
 }
+/* Só para o celular sem placa de vídeo, em que o Paulinho fica parado com a espada do desenho. */
+.portrait.is-alive ~ .held-sword {
+  display: none;
+}
 .held-sword {
   position: absolute;
   bottom: -3%;

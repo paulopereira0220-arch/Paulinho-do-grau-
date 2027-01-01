@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
+import type { SwordConfig } from '../data';
 import { heroParts, type HeroPart } from '../player/heroParts';
 import { HERO_FRAME } from '../player/sprites/heroArt';
 import type { EventBus } from '../services/EventBus';
 import { TEXTURES } from '../world/placeholderTextures';
+import { GRIPS, SHOP_TEXTURES, SWORD_FRAME } from '../weapons/swordArt';
 import { BrokenBody } from './BrokenBody';
 
 /** Puxões do demônio, em segundos depois de agarrar. O lado é para longe dele. */
@@ -45,10 +47,20 @@ export class Devouring {
     private readonly bus: EventBus,
     readonly holder: Holder,
     solidAt: (x: number, y: number) => boolean,
+    sword: SwordConfig,
   ) {
     // Um pouco atrás do demônio, para a garra dele aparecer na frente.
     const feet = { x: HERO_FRAME.originX, y: HERO_FRAME.originY };
     this.body = new BrokenBody<HeroPart>(scene, TEXTURES.heroParts, heroParts(), feet, 1, 7.9, bus, solidAt);
+    if (sword.price > 0) {
+      const { guard: at, angle, scale } = GRIPS[0]!;
+      const { width, guard } = SWORD_FRAME;
+      this.body.replace(
+        'sword',
+        { texture: SHOP_TEXTURES.swords, frame: `${sword.id}-0`, origin: { x: guard / width, y: 0.5 } },
+        { at, angle, scale, half: { x: 40, y: 7 } },
+      );
+    }
     this.body.setAlpha(0);
   }
 

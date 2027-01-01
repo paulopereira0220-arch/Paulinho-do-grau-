@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), versão 0.5.7, com moedas, loja de espadas, perfil e cenário vivo, aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Etapa atual:** 5 (Mundo), versão 0.5.8, com moedas, loja de espadas, perfil e cenário vivo, aguardando aprovação. Etapas 1 a 4 aprovadas.
 
 ## Comandos
 
@@ -86,6 +86,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Espada nova:** uma linha em `swords.webp` na ordem de `SWORD_IDS`, um item em `swords.json`, um caso em `SpecialsView` e um em `specialPicture.ts`.
 - **Perfil e loja:** `src/ui/hero/`. `HeroScreen` tem as duas abas; abre no título, na pausa e no botão das espadas. No título usa as moedas e as espadas do save.
   Salas de teste usam as espadas do save, mas não gravam nada. Listas que rolam precisam da classe `scrolls`.
+  `HeroPortrait` põe a espada equipada na mão do Paulinho 3D: `hero-blade.png` marca a espada do desenho original, que sai (a mão fica),
+  e `smoothSword.ts` aumenta a nova com contornos lisos. A tela de início continua com a espada original.
 - **Enfeites vivos:** `world/scenery/ambiencePlan.ts` escolhe os lugares (sempre iguais) e `Ambience.ts` anima. Distâncias por ambiente em `ambience`, no `scenery.json`.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.

@@ -366,7 +366,7 @@ export class RoomScene extends Phaser.Scene {
     boss.devour?.();
     this.services.bus.emit('cinema:start');
     const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
-    this.devouring = new Devouring(this, this.services.bus, boss, solidAt);
+    this.devouring = new Devouring(this, this.services.bus, boss, solidAt, this.services.armory.equipped);
   }
 
   private renderDevouring(dt: number, hero: { x: number; y: number }): void {

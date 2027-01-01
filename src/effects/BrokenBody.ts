@@ -15,6 +15,9 @@ interface Piece {
   vy: number;
   spin: number;
   nextDrop: number;
+  /** Inclinação e tamanho próprios de uma peça trocada. */
+  lean: number;
+  size: number;
 }
 
 export interface BodyPlace {
@@ -49,10 +52,34 @@ export class BrokenBody<Name extends string> {
           .setDepth(depth);
         return [
           part.name as Name,
-          { part, image, loose: false, x: 0, y: 0, vx: 0, vy: 0, spin: 0, nextDrop: 0 } satisfies Piece,
+          {
+            part,
+            image,
+            loose: false,
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            spin: 0,
+            nextDrop: 0,
+            lean: 0,
+            size: 1,
+          } satisfies Piece,
         ];
       }),
     );
+  }
+
+  /** Troca o desenho de uma peça (a espada comprada no lugar da antiga). `origin` é o ponto preso ao corpo. */
+  replace(
+    name: Name,
+    look: { texture: string; frame: string; origin: { x: number; y: number } },
+    place: { at: { x: number; y: number }; angle: number; scale: number; half: { x: number; y: number } },
+  ): void {
+    const piece = this.pieces.get(name)!;
+    piece.image.setTexture(look.texture, look.frame).setOrigin(look.origin.x, look.origin.y);
+    piece.part = { ...piece.part, pivot: place.at, half: place.half };
+    Object.assign(piece, { lean: place.angle, size: place.scale });
   }
 
   /** Posição do corpo. Só leva junto o que ainda não foi arrancado. */
@@ -65,7 +92,7 @@ export class BrokenBody<Name extends string> {
       const dy = (piece.part.pivot.y - this.feet.y) * this.scale;
       piece.x = x + dx * cos - dy * sin;
       piece.y = y + dx * sin + dy * cos;
-      piece.image.setRotation(rotation);
+      piece.image.setRotation(rotation + piece.lean * facing);
       this.draw(piece);
     }
   }
@@ -153,7 +180,8 @@ export class BrokenBody<Name extends string> {
     this.draw(piece);
   }
 
-  private draw({ image, x, y }: Piece): void {
-    image.setPosition(Math.round(x), Math.round(y)).setScale(this.place.facing * this.scale, this.scale);
+  private draw({ image, x, y, size }: Piece): void {
+    const scale = this.scale * size;
+    image.setPosition(Math.round(x), Math.round(y)).setScale(this.place.facing * scale, scale);
   }
 }

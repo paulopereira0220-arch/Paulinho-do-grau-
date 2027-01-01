@@ -149,7 +149,7 @@ export class ProfilePage {
     this.gear[2]!.picture.replaceChildren(specialPicture(sword));
     this.element.style.setProperty('--tone', sword.colors.main);
     this.element.style.setProperty('--tone-light', sword.colors.light);
-    this.portrait.setColor(sword.colors.main, changed);
+    this.portrait.hold(sword, changed);
     if (!changed) return;
     this.stage.classList.remove('is-swapping');
     void this.stage.offsetWidth;
