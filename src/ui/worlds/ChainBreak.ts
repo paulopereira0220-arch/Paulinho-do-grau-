@@ -1,5 +1,6 @@
 import type { WorldConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
+import { bloodLine } from '../bloodText';
 import { el } from '../dom';
 import { breakChains, CHAINS_SIZE, type ChainPiece } from './brokenChains';
 
@@ -55,10 +56,10 @@ export class ChainBreak {
     const text = el(
       'div',
       'freed-text',
-      el('p', 'freed-small', 'As correntes se quebraram'),
-      el('p', 'freed-big', `${world.name} desbloqueado`),
+      bloodLine('freed-small', 'As correntes se quebraram'),
+      bloodLine('freed-big', `${world.name} desbloqueado`),
     );
-    if (note) text.append(el('p', 'freed-small', note));
+    if (note) text.append(bloodLine('freed-small', note));
     this.element = el('div', 'freed', el('i', 'freed-flash'), this.emblem, this.canvas, text);
     this.element.addEventListener('click', () => this.skip());
     const sheet = el('img', '');

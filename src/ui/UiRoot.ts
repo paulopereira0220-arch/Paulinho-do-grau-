@@ -2,6 +2,7 @@ import type { SwordId } from '../data';
 import type { Services } from '../services';
 import { BlessingScreen } from './blessings/BlessingScreen';
 import { DebugPanel } from './DebugPanel';
+import { writeInBlood } from './bloodText';
 import { el } from './dom';
 import { HeroScreen, type HeroTab } from './hero/HeroScreen';
 import { Hud } from './Hud';
@@ -39,8 +40,9 @@ export class UiRoot {
   /** Nome do golpe especial, que aparece quando ele sai. */
   private readonly special = el('p', 'special-name');
   private readonly hint = el('p', 'hint');
-  private readonly fallen = el('p', 'fallen', 'Paulinho caiu');
-  private readonly cinema = el('div', 'cinema', el('p', 'cinema-skip', 'Toque para pular'));
+  private readonly fallen = el('p', 'fallen');
+  private readonly skip = el('p', 'cinema-skip');
+  private readonly cinema = el('div', 'cinema', this.skip);
   private toastTimer = 0;
   private readonly endCinema: () => void;
   private mode: 'title' | 'game' = 'title';
@@ -52,6 +54,8 @@ export class UiRoot {
     debug: boolean,
   ) {
     const { bus, pause } = services;
+    writeInBlood(this.fallen, 'Paulinho caiu');
+    writeInBlood(this.skip, 'Toque para pular');
     this.hero = new HeroScreen(services, () => this.closeHero());
     this.blessing = new BlessingScreen(services);
     this.talk = new TalkPanel(services);
@@ -117,9 +121,12 @@ export class UiRoot {
     bus.on('relic:taken', ({ health }) => this.showToast(`Coração do santo: vida máxima ${health}`));
     bus.on('notice', ({ text }) => this.showToast(text));
     bus.on('horde:wave', ({ wave, total }) => this.showToast(`Horda ${wave} de ${total}`));
-    bus.on('player:fallen', () => this.fallen.classList.add('is-visible'));
+    bus.on('player:fallen', () => {
+      this.hint.classList.remove('is-visible');
+      this.fallen.classList.add('is-visible');
+    });
     bus.on('hint:show', ({ text }) => {
-      if (text) this.hint.textContent = text;
+      if (text) writeInBlood(this.hint, text);
       this.hint.classList.toggle('is-visible', text !== null);
     });
     bus.on('room:unknown', ({ roomId }) => this.showToast(`A sala "${roomId}" não existe`));
@@ -179,7 +186,7 @@ export class UiRoot {
   }
 
   showToast(text: string): void {
-    this.toast.textContent = text;
+    writeInBlood(this.toast, text);
     this.toast.classList.add('is-visible');
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(

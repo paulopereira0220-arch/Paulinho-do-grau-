@@ -2,6 +2,7 @@ import { worldsConfig, type WorldConfig } from '../../data';
 import type { Action } from '../../input/actions';
 import type { EventBus } from '../../services/EventBus';
 import { isWorldOpen, worldFlag } from '../../world/worlds';
+import { writeInBlood } from '../bloodText';
 import { el } from '../dom';
 import { ChainBreak } from './ChainBreak';
 import blood from './images/blood.webp';
@@ -121,7 +122,7 @@ export class WorldScreen {
 
   private refuse(button: HTMLElement, text: string): void {
     this.bus.emit('world:refused');
-    this.message.textContent = text;
+    writeInBlood(this.message, text);
     for (const element of [button, this.message]) {
       element.classList.remove('is-refused');
       void element.offsetWidth; // reinicia a animação

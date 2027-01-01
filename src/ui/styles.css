@@ -4,6 +4,11 @@
   font-display: block;
 }
 @font-face {
+  font-family: 'Nosifer';
+  src: url('/assets/fonts/nosifer-latin-400-normal.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
   font-family: 'Cinzel';
   font-weight: 500;
   src: url('/assets/fonts/cinzel-latin-500-normal.woff2') format('woff2');
@@ -518,15 +523,8 @@ body {
   bottom: calc(12px + var(--safe-bottom));
   width: calc(50% - 64vh * 0.45 - 30px);
   min-width: 150px;
-  color: #f2dcb4;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 11px;
   text-align: right;
-  text-wrap: balance;
-  text-shadow:
-    0 1px 3px #000,
-    0 0 8px #000;
 }
 .worlds-message.is-refused {
   animation: worlds-show 0.3s;
@@ -655,17 +653,17 @@ body {
   opacity: 1;
   animation: title-rise 0.6s 0.35s both;
 }
-.freed-small {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.2;
+.freed-small,
+.freed-big {
+  position: relative;
+  width: max-content;
+  max-width: 90vw;
+  margin: 0 auto;
+  padding: 0 26px;
+  font-size: 11px;
 }
 .freed-big {
-  color: #ffd873;
-  font:
-    700 clamp(20px, 6.4vh, 30px)/1.15 'Cinzel',
-    serif;
-  text-transform: uppercase;
+  font-size: clamp(16px, 5.4vh, 25px);
 }
 @keyframes freed-come {
   from {
@@ -770,14 +768,10 @@ body {
   position: absolute;
   top: calc(58px + var(--safe-top));
   left: 50%;
-  padding: 6px 20px;
-  background: #0b0e16cc;
-  font-size: 19px;
-  line-height: 1.2;
   width: max-content;
-  max-width: min(520px, 62vw);
+  max-width: min(560px, 66vw);
+  font-size: 16px;
   text-align: center;
-  text-wrap: balance;
   opacity: 0;
   transform: translateX(-50%);
   transition: opacity 0.25s;
@@ -1160,20 +1154,63 @@ body {
   opacity: 0.95;
 }
 
+/* ---------- letras de sangue dos avisos ---------- */
+.bloody {
+  /* Cor do alto e da base das letras. */
+  --wet: #ff6a58;
+  --gore: #c00d12;
+  padding: 4px 26px 12px;
+  background: radial-gradient(closest-side, #050307d9 30%, #0503079c 62%, #05030700);
+}
+.blood-letters {
+  display: inline-block;
+  background: linear-gradient(var(--wet) 12%, var(--gore) 62%, #8a060c) 0 0 / 100% 1.5em;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font: 400 1em/1.5 'Nosifer', serif;
+  text-wrap: balance;
+  filter: drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);
+}
+.blood-drop {
+  position: absolute;
+  bottom: 10px;
+  width: 4px;
+  height: 7px;
+  border-radius: 50% 50% 50% 50% / 75% 75% 30% 30%;
+  background: linear-gradient(var(--gore), var(--wet) 70%, #ffd0c4);
+  opacity: 0;
+  animation: blood-fall 1.9s infinite cubic-bezier(0.6, 0, 1, 0.7);
+}
+@keyframes blood-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.3);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px) scaleY(1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blood-drop {
+    animation: none;
+  }
+}
+
 /* ---------- dicas e queda ---------- */
 .hint {
   position: absolute;
   top: calc(100px + var(--safe-top));
   left: 50%;
-  max-width: 46vw;
-  color: var(--bone);
-  font-size: 21px;
-  font-weight: 700;
+  max-width: 52vw;
+  width: max-content;
+  font-size: 14px;
   text-align: center;
-  text-wrap: balance;
-  text-shadow:
-    0 0 6px #000,
-    0 2px 4px #000;
   opacity: 0;
   transform: translateX(-50%);
   transition: opacity 0.3s;
@@ -1185,12 +1222,7 @@ body {
   position: absolute;
   top: 34%;
   width: 100%;
-  padding: 6px 0;
-  background: linear-gradient(90deg, transparent, #0b0e16d9 30% 70%, transparent);
-  color: #e4564a;
-  font:
-    400 60px/1.1 'Pirata One',
-    serif;
+  font-size: 44px;
   text-align: center;
   opacity: 0;
   transition: opacity 0.5s;
@@ -1233,9 +1265,7 @@ body {
   right: calc(20px + var(--safe-right));
   bottom: 12%;
   margin: 0;
-  color: var(--bone);
-  font-size: 15px;
-  text-shadow: 0 1px 3px #000;
+  font-size: 12px;
   opacity: 0;
   animation: appear 0.4s 2.4s forwards;
 }
