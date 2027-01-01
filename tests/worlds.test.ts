@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { worldsConfig } from '../src/data';
+import { rooms } from '../src/world/roomRegistry';
 import { isWorldOpen, worldFlag } from '../src/world/worlds';
 
 const open = (flags: string[]) => worldsConfig.filter((world) => isWorldOpen(world, flags)).map(({ name }) => name);
@@ -23,7 +24,11 @@ describe('mundos', () => {
     });
   });
 
-  it('o demônio de chifres é do meio da fase e não abre o próximo mundo', () => {
-    expect(open(['demonio-derrotado'])).toEqual(['Banho Sangrento']);
+  it('o portal do demônio de chifres abre o Vale do Enxofre', () => {
+    const portal = rooms.get('S6')!.props.find(({ kind }) => kind === 'portal')!;
+    expect(portal.needs).toBe('demonio-derrotado');
+    // Só matar não basta: é preciso entrar no portal.
+    expect(open([portal.needs!])).toEqual(['Banho Sangrento']);
+    expect(open([portal.flag!])).toEqual(['Banho Sangrento', 'Vale do Enxofre']);
   });
 });

@@ -85,6 +85,11 @@ export class App {
 
     for (const event of ['room:entered', 'save:request'] as const) bus.on(event, () => this.saveGame());
 
+    // Espera o quadro acabar: a sala não pode ser fechada no meio do próprio desenho.
+    bus.on('portal:crossed', ({ flag, first }) =>
+      this.game.events.once(Phaser.Core.Events.POST_STEP, () => this.leaveByPortal(flag, first)),
+    );
+
     if (params.get('res') === '1') this.resolution = 1;
     this.game = this.createGame();
     this.game.events.on(Phaser.Core.Events.STEP, (_time: number, delta: number) => {
@@ -183,6 +188,13 @@ export class App {
     this.game.scene.stop(RoomScene.KEY);
     this.game.scene.start(TitleScene.KEY);
     this.ui.show('title');
+  }
+
+  /** O portal do chefe leva à escolha de mundo. Na primeira vez, as correntes do próximo se quebram. */
+  private leaveByPortal(flag: string, first: boolean): void {
+    this.showTitle();
+    const note = this.savingEnabled ? null : 'Sala de teste: isto não fica salvo';
+    this.ui.arriveByPortal(this.services.state.progress.flags, first ? flag : null, note);
   }
 
   private canvasSize(): { width: number; height: number } {

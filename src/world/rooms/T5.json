@@ -13,6 +13,7 @@
     {"kind": "shieldBearer", "x": 43, "y": 17, "once": null},
     {"kind": "impFlying", "x": 48, "y": 17, "once": null}
   ],
+  "hordes": [],
   "props": [],
   "hints": [],
   "lends": ["doubleJump"],

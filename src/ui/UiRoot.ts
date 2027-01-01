@@ -77,6 +77,7 @@ export class UiRoot {
       this.showToast(name);
     });
     bus.on('notice', ({ text }) => this.showToast(text));
+    bus.on('horde:wave', ({ wave, total }) => this.showToast(`Horda ${wave} de ${total}`));
     bus.on('player:fallen', () => this.fallen.classList.add('is-visible'));
     bus.on('hint:show', ({ text }) => {
       if (text) this.hint.textContent = text;
@@ -100,6 +101,12 @@ export class UiRoot {
     if (mode === 'title') this.title.open();
     else this.title.close();
     this.refresh();
+  }
+
+  /** Título já aberto, direto na escolha de mundo. */
+  arriveByPortal(flags: readonly string[], freed: string | null, note: string | null): void {
+    this.show('title');
+    this.title.arriveByPortal(flags, freed, note);
   }
 
   showToast(text: string): void {

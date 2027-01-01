@@ -79,6 +79,14 @@ export class TitleScreen {
     else this.menu.handle(action);
   }
 
+  /** Saiu do jogo pelo portal de um chefe. `freed` é a marca do mundo que acabou de ser vencido. */
+  arriveByPortal(flags: readonly string[], freed: string | null, note: string | null): void {
+    this.main.hidden = true;
+    this.art.showMist(true);
+    if (freed) this.worlds.free(freed, flags, note, this.callbacks.onContinue);
+    else this.worlds.open(flags, this.callbacks.onContinue);
+  }
+
   /** Antes de jogar vem a escolha de mundo. O save só muda depois dela. */
   private chooseWorld(flags: readonly string[], onPick: () => void): void {
     this.main.hidden = true;

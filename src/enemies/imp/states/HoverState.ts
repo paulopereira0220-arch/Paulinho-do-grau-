@@ -14,7 +14,7 @@ export const HoverState: ImpState = {
     let climb = Math.max(-config.flySpeed, Math.min(config.flySpeed, (target - imp.y) * 4));
     let direction: number = imp.ringDirection();
     if (imp.choosePlan()) {
-      if (imp.plan === 'spit') return 'spit';
+      if (imp.plan === 'spit' || imp.plan === 'volley' || imp.plan === 'pyre') return imp.plan;
       // Só mergulha depois de subir, para o aviso ser visto.
       if (imp.playerDistance < config.diveDistance && Math.abs(imp.y - target) < 14 && imp.seesPlayer()) return 'dive';
       direction = imp.facing;

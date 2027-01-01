@@ -6,6 +6,8 @@ import { isSolidAt, isSpikeAt, TILE_SIZE, tileToWorld, type DoorData, type RoomD
 /** Folga larga: no celular é difícil parar no ponto exato. */
 const REACH = { x: 34, y: 24 };
 const PICKUP = { x: 20, y: 44 };
+/** Espaço livre entre o portal e o que mais se usa na sala. */
+const PORTAL_GAP = 60;
 /** Meia largura de chão firme que um lugar precisa ter para ser seguro. */
 const SAFE_HALF = 14;
 
@@ -19,6 +21,8 @@ interface Explorer {
 interface Target {
   x: number;
   y: number;
+  /** Falso enquanto não dá para usar nem há botão. */
+  ready?: boolean;
   /** Devolve a porta por onde se sai, quando for uma passagem. */
   use(): DoorData | null;
 }
@@ -27,6 +31,8 @@ interface Target {
 export class Exploration {
   /** Último chão firme, longe dos espinhos. */
   safe: { x: number; y: number };
+  /** Portal do chefe. Fica invisível até o chefe morrer. */
+  readonly portal: (Target & { ready: boolean }) | null = null;
   private readonly targets: Target[];
   private hint: string | null = null;
   private warned = false;
@@ -53,12 +59,19 @@ export class Exploration {
         return [{ ...place, use: () => this.pass(door, gate) }];
       }),
     ];
+    const gate = room.props.find(({ kind }) => kind === 'portal');
+    if (!gate?.flag) return;
+    const { flag, needs } = gate;
+    this.portal = { ...tileToWorld(gate), ready: !needs || state.hasFlag(needs), use: () => this.cross(flag) };
+    this.targets.push(this.portal);
   }
 
   /** O que dá para usar daqui, ou null. */
   target({ x, y, onFloor }: Explorer): Target | null {
     if (!onFloor) return null;
-    const near = this.targets.filter((spot) => Math.abs(spot.x - x) <= REACH.x && Math.abs(spot.y - y) <= REACH.y);
+    const near = this.targets.filter(
+      (spot) => spot.ready !== false && Math.abs(spot.x - x) <= REACH.x && Math.abs(spot.y - y) <= REACH.y,
+    );
     return near.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] ?? null;
   }
 
@@ -93,6 +106,38 @@ export class Exploration {
     this.state.setFlag(once);
     this.bus.emit('notice', { text: 'O selo da torre, no Refúgio, se quebrou!' });
     this.bus.emit('save:request');
+  }
+
+  /** O corpo do chefe se desfez: o portal nasce ali, sem tapar a alavanca nem a passagem. */
+  openPortal(x: number): void {
+    const { portal } = this;
+    if (!portal || portal.ready) return;
+    const width = (this.room.tiles[0]?.length ?? 0) * TILE_SIZE;
+    const center = width / 2;
+    const isClear = (spot: number) =>
+      Math.min(spot, width - spot) >= PORTAL_GAP &&
+      this.targets.every((other) => other === portal || Math.abs(other.x - spot) >= PORTAL_GAP) &&
+      this.isFirm(spot - 24, portal.y) &&
+      this.isFirm(spot + 24, portal.y);
+    while (!isClear(x) && Math.abs(x - center) > 8) x += x < center ? 8 : -8;
+    portal.x = Math.round(x);
+    portal.ready = true;
+    this.bus.emit('portal:opened', { x: portal.x, y: portal.y });
+    this.bus.emit('notice', { text: 'Um portal se abriu! Chegue perto e toque em Usar' });
+  }
+
+  /** Emboscada vencida: devolve um frasco. */
+  endHorde(): void {
+    this.vitals.gainFlask();
+    this.bus.emit('notice', { text: 'Horda vencida! Você ganhou um frasco' });
+  }
+
+  private cross(flag: string): null {
+    const first = !this.state.hasFlag(flag);
+    this.state.setFlag(flag);
+    this.bus.emit('save:request');
+    this.bus.emit('portal:entered', { x: this.portal!.x, y: this.portal!.y, flag, first });
+    return null;
   }
 
   private isFirm(x: number, y: number): boolean {

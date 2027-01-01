@@ -9,6 +9,7 @@
     {"id": "east", "area": {"x": 39, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 17}, "to": {"room": "S9", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [],
+  "hordes": [],
   "props": [
     {"kind": "altar", "x": 16, "y": 17, "flag": null, "needs": null},
     {"kind": "candles", "x": 11, "y": 17, "flag": null, "needs": null},

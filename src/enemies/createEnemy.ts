@@ -38,7 +38,13 @@ const impFactory =
     const loop = (name: keyof typeof IMP_POSES, time: number, fps: number) => loopFrame(IMP_POSES, name, time, fps);
     const pick = (time: number): string => {
       const { state, attackPhase } = imp;
-      if (state === 'punch' || state === 'spit' || state === 'dive') return phaseFrame(state, attackPhase);
+      if (state === 'punch' || state === 'spit' || state === 'dive' || state === 'volley' || state === 'pyre')
+        return phaseFrame(state, attackPhase);
+      if (state === 'smash') return attackPhase === 'windup' ? 'smash-0' : imp.isAirborne ? 'smash-1' : 'smash-2';
+      if (state === 'spin') {
+        if (attackPhase === 'windup') return loop('spinReady', time, 16);
+        return attackPhase === 'active' ? loop('spin', time, 16) : 'punch-2';
+      }
       if (state === 'hover' || (state === 'prowl' && imp.isAirborne)) return loop('fly', time, 16);
       if (state === 'prowl') return isMoving(imp) ? loop('walk', time, 13) : loop('idle', time, 8);
       if (state === 'laugh' || state === 'scared') return loop(state, time, 12);
@@ -56,6 +62,10 @@ const shieldFactory: Factory = (scene, parts, variant) => {
   const pick = (time: number): string => {
     const { state, attackPhase } = bearer;
     if (state === 'thrust') return phaseFrame('thrust', attackPhase);
+    if (state === 'bash') {
+      if (attackPhase === 'windup') return loop('bashReady', time, 14);
+      return attackPhase === 'active' ? loop('bash', time, 16) : 'bashEnd-0';
+    }
     if (state === 'guard') return isMoving(bearer) ? loop('walk', time, 8) : loop('idle', time, 5);
     return state === 'dying' ? 'broken-0' : loop(state, time, 7);
   };

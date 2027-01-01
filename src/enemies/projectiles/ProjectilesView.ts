@@ -5,7 +5,7 @@ import type { Projectile } from './Projectile';
 import { GEYSER_FRAMES, PROJECTILE_FRAME, PROJECTILE_FRAMES } from './projectileArt';
 import type { Projectiles } from './Projectiles';
 
-const MAX_SHOWN = 12;
+const MAX_SHOWN = 20;
 
 /** Desenha os projéteis reaproveitando as mesmas imagens. */
 export class ProjectilesView {

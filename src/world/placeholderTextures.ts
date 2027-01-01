@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawPortal, PORTAL_FRAME, PORTAL_FRAMES } from './portalArt';
 import { PixelCanvas } from '../art/PixelCanvas';
 import { BLOOD_FRAME, bloodFrames } from '../effects/bloodArt';
 import {
@@ -88,6 +89,7 @@ export const TEXTURES = {
   heroParts: 'hero-parts',
   geyser: 'geyser',
   props: 'props',
+  portal: 'portal',
   flame: 'fx-flame',
   spikes: 'spikes',
   water: 'water',
@@ -218,6 +220,7 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
     PROP_FRAME,
     PROP_FRAMES.map((name) => ({ name, draw: () => drawProp(name) })),
   );
+  addSheet(textures, TEXTURES.portal, PORTAL_FRAME, strip(PORTAL_FRAMES, drawPortal), 6);
   addSheet(textures, TEXTURES.flame, FLAME_FRAME, strip(FLAME_FRAMES, drawFlame));
   addPixels(textures, TEXTURES.spikes, drawSpikes);
   addPixels(textures, TEXTURES.water, drawWater);

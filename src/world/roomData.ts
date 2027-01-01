@@ -17,8 +17,8 @@ export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
 export const ROOM_THEMES = ['graveyard', 'crypt', 'frost', 'blood'] as const;
 export type RoomTheme = (typeof ROOM_THEMES)[number];
-/** Altar e alavanca se usam; o resto é enfeite. */
-export const PROP_KINDS = ['altar', 'lever', 'statue', 'candles', 'skulls'] as const;
+/** Altar, alavanca e portal se usam; o resto é enfeite. */
+export const PROP_KINDS = ['altar', 'lever', 'portal', 'statue', 'candles', 'skulls'] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
 const point = obj({ x: num(0), y: num(0) });
@@ -45,10 +45,15 @@ const propSchema = obj({
   kind: oneOf(PROP_KINDS),
   x: num(0),
   y: num(0),
-  /** Marca que a alavanca liga. */
+  /** Marca que a alavanca ou o portal liga. */
   flag: nullable(str()),
-  /** Marca que precisa existir antes de usar. */
+  /** Marca que precisa existir antes de usar. O portal só aparece com ela. */
   needs: nullable(str()),
+});
+/** Emboscada: ao pisar na área, as ondas saem do chão, uma depois da outra. */
+const hordeSchema = obj({
+  area: obj({ x: num(0), y: num(0), w: num(1), h: num(1) }),
+  waves: list(list(obj({ kind: oneOf(ENEMY_KINDS), x: num(0), y: num(0) }))),
 });
 const roomSchema = obj({
   id: str(),
@@ -59,6 +64,7 @@ const roomSchema = obj({
   spawn: point,
   doors: list(doorSchema),
   enemies: list(enemySchema),
+  hordes: list(hordeSchema),
   props: list(propSchema),
   /** Dicas que aparecem ao passar pela faixa de tiles. */
   hints: list(obj({ x: num(0), w: num(1), text: str() })),
@@ -68,6 +74,8 @@ const roomSchema = obj({
 });
 
 export type RoomData = Parsed<typeof roomSchema>;
+export type HordeData = Parsed<typeof hordeSchema>;
+export type HordeEnemy = HordeData['waves'][number][number];
 export type PropData = Parsed<typeof propSchema>;
 export type DoorData = Parsed<typeof doorSchema>;
 

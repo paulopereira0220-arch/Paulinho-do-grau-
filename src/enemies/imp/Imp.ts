@@ -13,14 +13,18 @@ import { HoverState } from './states/HoverState';
 import { LaughState } from './states/LaughState';
 import { ProwlState } from './states/ProwlState';
 import { PunchState } from './states/PunchState';
+import { PyreState } from './states/PyreState';
 import { ScaredState } from './states/ScaredState';
+import { SmashState } from './states/SmashState';
+import { SpinState } from './states/SpinState';
 import { SpitState } from './states/SpitState';
-import type { ImpStateName } from './states/types';
+import { VolleyState } from './states/VolleyState';
+import type { ImpPlan, ImpStateName } from './states/types';
 
 /** Diabrete de Cinza: um inimigo só, que anda ou voa e troca de modo durante a luta. */
 export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMember {
   /** O que pretende fazer agora que tem a vez de atacar. */
-  plan: 'melee' | 'spit' | null = null;
+  plan: ImpPlan | null = null;
   planTime = 0;
   farTime = 0;
   spitCooldown = 0;
@@ -40,6 +44,10 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
         HoverState,
         PunchState,
         SpitState,
+        VolleyState,
+        PyreState,
+        SmashState,
+        SpinState,
         DiveState,
         LaughState,
         ScaredState,
@@ -70,9 +78,26 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
     const canSpit =
       this.spitCooldown <= 0 && this.seesPlayer() && distance > spit.minDistance && distance < spit.maxDistance;
     const wantsSpit = canSpit && this.parts.random() < spit.chance && this.parts.pack.aim(this);
-    this.plan = wantsSpit ? 'spit' : 'melee';
+    this.plan = wantsSpit ? this.pickShot() : this.pickBlow();
     this.planTime = 0;
     return true;
+  }
+
+  /** Atira na direção do jogador. */
+  shoot(turn = 0): void {
+    const { player, projectiles } = this.parts;
+    const { shotFrom } = this.config;
+    const target = { x: player.x, y: player.y - 20 };
+    projectiles.shoot(this, this.x + this.facing * shotFrom.x, this.y + shotFrom.y, target, turn);
+  }
+
+  /** O salto cairia em chão firme, na mesma altura e sem parede no caminho? */
+  canSmash(): boolean {
+    const { near, far } = this.config.smashJump;
+    const { player, solidAt } = this.parts;
+    const distance = this.playerDistance;
+    if (distance < near || distance > far || Math.abs(player.y - this.y) > 70) return false;
+    return solidAt(player.x, this.y + 4) && !solidAt(player.x, this.y - 8) && this.seesPlayer();
   }
 
   /** Passa a vez para os companheiros e descansa. */
@@ -86,7 +111,7 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
   ringDirection(): -1 | 0 | 1 {
     const { near, far } = this.config.ring;
     const toPlayer = this.playerDx < 0 ? -1 : 1;
-    const crowd = this.parts.pack.crowding(this, 24);
+    const crowd = this.parts.pack.crowding(this, 32);
     if (crowd) return crowd;
     if (this.playerDistance < near) return toPlayer === 1 ? -1 : 1;
     if (this.playerDistance > far) return toPlayer;
@@ -114,13 +139,32 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
 
   /** Altura do chão mais próximo embaixo dele. */
   floorBelow(): number {
-    let y = Math.floor(this.y / 8) * 8;
-    for (let i = 0; i < 60 && !this.parts.solidAt(this.x, y); i++) y += 8;
+    return this.floorUnder(this.x, this.y);
+  }
+
+  floorUnder(x: number, from: number): number {
+    let y = Math.floor(from / 8) * 8;
+    for (let i = 0; i < 60 && !this.parts.solidAt(x, y); i++) y += 8;
     return y;
   }
 
   scare(): void {
     if (this.state === 'prowl' || this.state === 'hover') this.machine.change('scared');
+  }
+
+  private pickShot(): ImpPlan {
+    const { volley, pyre } = this.config;
+    const luck = this.parts.random();
+    if (luck < volley.chance) return 'volley';
+    return luck < volley.chance + pyre.chance ? 'pyre' : 'spit';
+  }
+
+  private pickBlow(): ImpPlan {
+    if (this.isFlying) return 'melee';
+    const { smashJump, spinMove } = this.config;
+    const luck = this.parts.random();
+    if (luck < smashJump.chance) return 'smash';
+    return luck < smashJump.chance + spinMove.chance ? 'spin' : 'melee';
   }
 
   protected override force(name: SharedStateName): void {

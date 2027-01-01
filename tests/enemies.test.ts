@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STEP_SECONDS } from '../src/core/FixedStepper';
-import { bellRingerConfig, impConfig, projectilesConfig, shieldBearerConfig, type ImpConfig } from '../src/data';
+import {
+  bellRingerConfig,
+  hereticConfig,
+  impConfig,
+  projectilesConfig,
+  shieldBearerConfig,
+  type ImpConfig,
+} from '../src/data';
 import { BellRinger } from '../src/enemies/bell-ringer/BellRinger';
 import type { Enemy, EnemyParts } from '../src/enemies/Enemy';
 import { Imp } from '../src/enemies/imp/Imp';
@@ -14,7 +21,7 @@ const WIDTH = 60;
 const tiles = Array.from({ length: 22 }, (_, y) =>
   y === 0 || y >= 18 ? '#'.repeat(WIDTH) : `#${'.'.repeat(WIDTH - 2)}#`,
 );
-const blank = { theme: 'crypt', map: null, doors: [], enemies: [], props: [], hints: [], lends: [] };
+const blank = { theme: 'crypt', map: null, doors: [], enemies: [], hordes: [], props: [], hints: [], lends: [] };
 const room = parseRoom({ ...blank, id: 'X', name: 'x', spawn: { x: 4, y: 17 }, tiles }, 'x');
 
 /** A mesma arena com uma plataforma a 64 px do chão. */
@@ -83,6 +90,11 @@ function oneImp({ x = 300, flying = false, changes = {} as Partial<ImpConfig>, r
   return { ...world, imp };
 }
 const neverSpit = { spit: { ...impConfig.spit, chance: 0 } };
+const onlyPunch = {
+  ...neverSpit,
+  smashJump: { ...impConfig.smashJump, chance: 0 },
+  spinMove: { ...impConfig.spinMove, chance: 0 },
+};
 // Longe e com calma, para a recarga do fogo sempre estar pronta quando chega a vez.
 const alwaysSpit = {
   spit: { ...impConfig.spit, chance: 1 },
@@ -217,6 +229,81 @@ describe('diabrete de cinza', () => {
   });
 });
 
+describe('golpes novos dos brutamontes e hereges', () => {
+  const only = (move: 'smash' | 'spin') => ({
+    ...neverSpit,
+    smashJump: { ...impConfig.smashJump, chance: move === 'smash' ? 1 : 0 },
+    spinMove: { ...impConfig.spinMove, chance: move === 'spin' ? 1 : 0 },
+  });
+  const cast = (move: 'volley' | 'pyre') => ({
+    ...alwaysSpit,
+    volley: { ...hereticConfig.volley, chance: move === 'volley' ? 1 : 0 },
+    pyre: { ...hereticConfig.pyre, chance: move === 'pyre' ? 1 : 0 },
+  });
+
+  it('salto esmagador: avisa por 0,5 s, acerta quem fica parado e erra quem sai de baixo', () => {
+    for (const flees of [false, true]) {
+      const { imp, until, vitals, input } = oneImp({ x: 300, changes: only('smash') });
+      until(() => imp.state === 'smash');
+      expect(until(() => imp.isAirborne, 2)).toBeGreaterThanOrEqual(0.48);
+      if (flees) input.press('left', 'd');
+      until(() => imp.state !== 'smash', 3);
+      expect(100 - vitals.health.current).toBe(flees ? 0 : impConfig.smash.damage);
+    }
+  });
+
+  it('só salta se vai cair em chão firme', () => {
+    let imp!: Imp;
+    const pit = {
+      ...room,
+      tiles: room.tiles.map((row, y) => (y === 18 || y === 19 ? `${row.slice(0, 11)}...${row.slice(14)}` : row)),
+    };
+    const { body } = arena((parts) => [(imp = new Imp({ ...impConfig, ...only('smash') }, at(parts, 300), false))], {
+      place: pit,
+    });
+    expect(imp.canSmash()).toBe(false);
+    body.x = 160;
+    expect(imp.canSmash()).toBe(true);
+  });
+
+  it('giro: avisa, avança e acerta uma vez só; o aparo o atordoa', () => {
+    const hit = oneImp({ x: 260, changes: only('spin') });
+    let hits = 0;
+    hit.bus.on('combat:hit', () => hits++);
+    hit.until(() => hit.imp.state === 'spin');
+    expect(hit.until(() => hits > 0, 2)).toBeGreaterThanOrEqual(0.48);
+    hit.until(() => hit.imp.state !== 'spin', 3);
+    expect(hits).toBe(1);
+    expect(100 - hit.vitals.health.current).toBe(impConfig.spin.damage);
+
+    const parry = oneImp({ x: 260, changes: only('spin') });
+    parry.until(() => parry.imp.attackPhase === 'active' && parry.imp.playerDistance < 50);
+    parry.tap('parry');
+    parry.until(() => parry.imp.state === 'stunned', 0.3);
+    expect(parry.imp.attackPhase).toBeNull();
+  });
+
+  it('leque: três bolas de fogo em direções diferentes', () => {
+    const { until, parts, imp } = oneImp({ x: 380, flying: true, changes: cast('volley') });
+    until(() => imp.state === 'volley');
+    until(() => parts.projectiles.active.size > 0, 1);
+    const speeds = [...parts.projectiles.active].map(({ velocityX }) => Math.round(velocityX));
+    expect(speeds).toHaveLength(3);
+    expect(new Set(speeds).size).toBe(3);
+  });
+
+  it('colunas: a primeira nasce embaixo do jogador; quem sai na direção do herege escapa de todas', () => {
+    for (const moves of [false, true]) {
+      const { until, parts, imp, input, vitals } = oneImp({ x: 380, flying: true, changes: cast('pyre') });
+      until(() => imp.state === 'pyre');
+      until(() => parts.projectiles.active.size === impConfig.pyre.count, 1);
+      if (moves) input.press('right', 'd');
+      until(() => parts.projectiles.active.size === 0, 3);
+      expect(100 - vitals.health.current).toBe(moves ? 0 : impConfig.pyre.damage);
+    }
+  });
+});
+
 describe('bola de fogo', () => {
   const shooting = () => {
     const world = oneImp({ x: 380, changes: alwaysSpit });
@@ -277,7 +364,7 @@ describe('grupo de diabretes', () => {
       step();
       body.x = 200;
       vitals.health.refill();
-      const attacking = imps.filter(({ state }) => ['punch', 'spit', 'dive'].includes(state));
+      const attacking = imps.filter(({ state }) => ['punch', 'spit', 'dive', 'smash', 'spin'].includes(state));
       most = Math.max(most, attacking.length);
       expect(attacking.length).toBeLessThanOrEqual(2);
       expect(attacking.filter(({ state }) => state === 'spit').length).toBeLessThanOrEqual(1);
@@ -362,10 +449,58 @@ describe('portador de escudo', () => {
   });
 });
 
+describe('golpes novos do portador de escudo', () => {
+  const setup = (x: number, changes: Partial<typeof shieldBearerConfig>) => {
+    let bearer!: ShieldBearer;
+    const world = arena((parts) => [(bearer = new ShieldBearer({ ...shieldBearerConfig, ...changes }, at(parts, x)))]);
+    return { ...world, bearer };
+  };
+  const bash = { bashRun: { ...shieldBearerConfig.bashRun, chance: 1 } };
+
+  it('investida: avisa, corre e atropela; depois a guarda fica aberta', () => {
+    const { bearer, until, vitals, tap } = setup(330, bash);
+    until(() => bearer.state === 'bash');
+    expect(until(() => bearer.attackPhase === 'active', 2)).toBeGreaterThanOrEqual(0.53);
+    until(() => vitals.health.current < 100, 2);
+    expect(100 - vitals.health.current).toBe(shieldBearerConfig.bash.damage);
+    expect(bearer.attackPhase).toBe('recovery');
+    const before = bearer.health.current;
+    bearer.takeHit({ amount: 5, posture: 0, critical: false, strength: 'light', direction: 1 });
+    expect(bearer.health.current).toBe(before - 5);
+    tap('left');
+  });
+
+  it('investida que bate na parede o deixa tonto', () => {
+    const { bearer, until, body } = setup(140, bash);
+    body.x = 30;
+    until(() => bearer.state === 'bash');
+    until(() => bearer.attackPhase === 'active', 2);
+    body.x = 500;
+    until(() => bearer.state === 'stunned', 3);
+    expect(bearer.attackPhase).toBeNull();
+  });
+
+  it('estocada dupla: a segunda vem logo depois e também pode ser aparada', () => {
+    const { bearer, until, tap, step, body, vitals } = setup(234, {
+      bashRun: { ...shieldBearerConfig.bashRun, chance: 0 },
+      secondThrust: { ...shieldBearerConfig.secondThrust, chance: 1 },
+    });
+    until(() => bearer.state === 'thrust');
+    body.x = 60;
+    until(() => bearer.thrusts === 2, 2);
+    expect(vitals.health.current).toBe(100);
+    body.x = bearer.x - 44;
+    step(Math.round(shieldBearerConfig.secondThrust.windup * 60) - 4);
+    tap('parry');
+    until(() => bearer.state === 'stunned', 0.6);
+    expect(bearer.attackPhase).toBeNull();
+  });
+});
+
 describe('aparo', () => {
   it('atordoa o murro do diabrete e a martelada do Sineiro', () => {
     const cases: [(parts: EnemyParts) => Enemy, string][] = [
-      [(parts) => new Imp({ ...impConfig, ...neverSpit }, at(parts, 250), false), 'punch'],
+      [(parts) => new Imp({ ...impConfig, ...onlyPunch }, at(parts, 250), false), 'punch'],
       [(parts) => new BellRinger(bellRingerConfig, at(parts, 245)), 'hammer'],
     ];
     for (const [make, move] of cases) {

@@ -11,8 +11,10 @@
   "enemies": [
     {"kind": "bellRinger", "x": 28, "y": 17, "once": "demonio-derrotado"}
   ],
+  "hordes": [],
   "props": [
     {"kind": "skulls", "x": 8, "y": 17, "flag": null, "needs": null},
+    {"kind": "portal", "x": 28, "y": 17, "flag": "mundo-vencido:blood", "needs": "demonio-derrotado"},
     {"kind": "lever", "x": 35, "y": 17, "flag": "atalho-S6", "needs": "demonio-derrotado"}
   ],
   "hints": [],

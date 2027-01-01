@@ -84,9 +84,9 @@ export class CombatEffects {
         this.shake('light');
       }),
       bus.on('projectile:burst', ({ x, y }) => this.burst(x, y, 0xff8a2a, 14)),
-      bus.on('enemy:slam', ({ x, y }) => {
-        this.burst(x, y - 4, 0xb8a888, 20);
-        this.shake('dimensional');
+      bus.on('enemy:slam', ({ x, y, small }) => {
+        this.burst(x, y - 4, 0xb8a888, small ? 10 : 20);
+        this.shake(small ? 'heavy' : 'dimensional');
       }),
       bus.on('combat:posture-broken', ({ x, y }) => this.burst(x, y, 0xe8edf2, 14)),
       bus.on('enemy:died', ({ x, y, direction, gore }) => {
@@ -99,6 +99,14 @@ export class CombatEffects {
         this.shake(size > 1.2 ? 'critical' : 'execution');
       }),
       bus.on('enemy:roar', () => this.shake('roar')),
+      bus.on('horde:birth', ({ x, y }) => {
+        this.blood.spray(x, y - 30, 1, 8, 1);
+        this.shake('heavy');
+      }),
+      bus.on('portal:opened', ({ x, y }) => {
+        this.burst(x, y - 50, 0xffa040, 30);
+        this.shake('roar');
+      }),
       bus.on('enemy:geyser', ({ x, y }) => {
         this.blood.spray(x, y - 40, 1, 10, 1);
         this.shake('heavy');

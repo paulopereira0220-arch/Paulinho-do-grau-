@@ -9,6 +9,7 @@
     {"id": "east", "area": {"x": 115, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 112, "y": 17}, "to": {"room": "T2", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [],
+  "hordes": [],
   "props": [],
   "hints": [],
   "lends": ["doubleJump"],

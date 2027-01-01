@@ -1,6 +1,6 @@
 import type { ImpState } from './types';
 
-/** No chão: ronda o jogador e, quando chega a sua vez, avança para o murro ou cospe fogo. */
+/** No chão: ronda o jogador e, quando chega a sua vez, avança para bater, salta ou cospe fogo. */
 export const ProwlState: ImpState = {
   name: 'prowl',
   enter(imp) {
@@ -21,8 +21,11 @@ export const ProwlState: ImpState = {
       motor.walk(direction && imp.canWalk(direction) ? direction * config.walkSpeed * 0.7 : 0, dt);
       return null;
     }
-    if (imp.plan === 'spit') return 'spit';
-    if (imp.playerDistance < config.punch.range + 10 && Math.abs(imp.parts.player.y - imp.y) < 20) return 'punch';
+    if (imp.plan === 'spit' || imp.plan === 'volley' || imp.plan === 'pyre') return imp.plan;
+    if (imp.plan === 'smash' && imp.canSmash()) return 'smash';
+    const level = Math.abs(imp.parts.player.y - imp.y) < 20;
+    if (imp.plan === 'spin' && level && imp.playerDistance < config.spinMove.distance) return 'spin';
+    if (level && imp.playerDistance < config.punch.range + 10) return 'punch';
     imp.planTime += dt;
     const blocked = !imp.canWalk(imp.facing);
     motor.walk(blocked ? 0 : imp.facing * config.walkSpeed, dt);

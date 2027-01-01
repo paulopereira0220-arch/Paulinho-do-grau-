@@ -16,12 +16,12 @@ export class Projectiles {
     private readonly solidAt: (x: number, y: number) => boolean,
   ) {}
 
-  /** Sai em linha reta na direção do alvo. */
-  shoot(shooter: Combatant, x: number, y: number, target: { x: number; y: number }): void {
+  /** Sai em linha reta na direção do alvo. `turn` desvia a mira, em radianos, para os tiros em leque. */
+  shoot(shooter: Combatant, x: number, y: number, target: { x: number; y: number }, turn = 0): void {
     const { fireball } = projectilesConfig;
-    const distance = Math.hypot(target.x - x, target.y - y) || 1;
-    const vx = ((target.x - x) / distance) * fireball.speed;
-    const vy = ((target.y - y) / distance) * fireball.speed;
+    const angle = Math.atan2(target.y - y, target.x - x) + turn;
+    const vx = Math.cos(angle) * fireball.speed;
+    const vy = Math.sin(angle) * fireball.speed;
     this.active.add(new Fireball(fireball, this.system, this.bus, this.solidAt, shooter, x, y, vx, vy));
     this.bus.emit('enemy:shot');
   }
@@ -34,9 +34,9 @@ export class Projectiles {
   }
 
   /** Coluna de sangue em um ponto do chão. Dentro da parede, não nasce. */
-  erupt(x: number, y: number, delay: number): void {
+  erupt(x: number, y: number, delay: number, damage = projectilesConfig.geyser.damage): void {
     if (this.solidAt(x, y - 4) || !this.solidAt(x, y + 4)) return;
-    this.active.add(new Geyser(projectilesConfig.geyser, this.system, this.bus, x, y, delay));
+    this.active.add(new Geyser({ ...projectilesConfig.geyser, damage }, this.system, this.bus, x, y, delay));
   }
 
   fixedUpdate(dt: number): void {

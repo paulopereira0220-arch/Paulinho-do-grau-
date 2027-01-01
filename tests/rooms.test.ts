@@ -37,7 +37,8 @@ describe('salas', () => {
     });
 
     it('os inimigos nascem em pé, fora das paredes', () => {
-      for (const { x, y } of room.enemies) {
+      const born = room.hordes.flatMap(({ waves }) => waves.flat());
+      for (const { x, y } of [...room.enemies, ...born]) {
         expect(isSolid(room, x, y)).toBe(false);
         expect(isSolid(room, x, y + 1)).toBe(true);
       }
@@ -76,6 +77,7 @@ describe('salas', () => {
       doors: [],
       enemies: [],
       lends: [],
+      hordes: [],
     };
     expect(() => parseRoom({ ...base, tiles: ['##', '#'] }, 'X')).toThrow('linha 1');
     expect(() => parseRoom({ ...base, tiles: ['#?'] }, 'X')).toThrow('"?"');

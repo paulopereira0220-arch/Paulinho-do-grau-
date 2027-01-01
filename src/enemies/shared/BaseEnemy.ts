@@ -188,6 +188,18 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
     return this.parts.system.strike(this.swing, area) > 0;
   }
 
+  /** Acerta os dois lados. Quem já foi atingido não apanha de novo. */
+  strikeAround(): boolean {
+    const { facing } = this;
+    let hit = false;
+    for (const side of [facing, -facing] as (1 | -1)[]) {
+      this.facing = side;
+      hit = this.strike() || hit;
+    }
+    this.facing = facing;
+    return hit;
+  }
+
   endAttack(): void {
     this.timeline = null;
     this.swing = null;

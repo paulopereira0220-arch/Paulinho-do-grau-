@@ -8,6 +8,7 @@
     {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "S8", "door": "east"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [],
+  "hordes": [],
   "props": [
     {"kind": "statue", "x": 8, "y": 17, "flag": null, "needs": null},
     {"kind": "statue", "x": 34, "y": 17, "flag": null, "needs": null}

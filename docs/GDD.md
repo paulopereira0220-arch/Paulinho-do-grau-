@@ -251,7 +251,9 @@ Todo ataque tem aviso visual claro antes de acertar. Nenhum inimigo ataca de for
 - **Altura de voo:** no máximo 56 px acima do chão mais próximo, para as garras alcançarem com um pulo simples.
 - **Bola de fogo interage:** as garras a destroem; o aparo a devolve e causa 24 de dano, o suficiente para matar um diabrete; o Corte Dimensional atravessa e apaga.
 - **Fraqueza:** morre com o combo de 3 garras ou com um Corte Dimensional. Um golpe no ar derruba o voador.
-- **Em grupo:** de 2 a 4 por combate. No máximo 2 atacam ao mesmo tempo e só 1 atira por vez; os outros rondam e provocam.
+- **Golpes extras (versão 0.5.5):** o brutamontes salta e esmaga (10) ou gira a arma avançando (8); o herege atira três bolas em leque ou ergue três colunas de sangue (10); o portador de escudo dá estocada dupla ou investe com o escudo (12).
+- **Hordas (versão 0.5.5):** ondas que saem do chão em S2, S4, S5 e S7. Vencer uma horda devolve um frasco.
+- **Em grupo:** de 2 a 4 por combate (nas hordas, mais). No máximo 2 atacam ao mesmo tempo e só 1 atira por vez; os outros rondam e provocam.
 - Vida, dano, velocidade e chance de cada golpe ficam em JSON, para eu criar variações depois.
 
 ## 7. Chefe da fase 1

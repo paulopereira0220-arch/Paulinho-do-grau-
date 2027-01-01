@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { EventBus } from '../services/EventBus';
 import type { GameState } from '../services/GameState';
+import { PortalView } from './PortalView';
 import { TEXTURES } from './placeholderTextures';
 import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
 import { TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
@@ -8,7 +9,7 @@ import { TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
 const CANDLE = 0xffd088;
 const MOTES = 3;
 
-/** Desenho de altares, alavancas, passagens, espinhos, água e cinzas caídas. As regras ficam em Exploration. */
+/** Desenho de altares, alavancas, portal, passagens, espinhos, água e cinzas caídas. As regras ficam em Exploration. */
 export class RoomProps {
   private readonly switches: { image: Phaser.GameObjects.Image; flag: string | null; off: PropFrame; on: PropFrame }[] =
     [];
@@ -16,6 +17,7 @@ export class RoomProps {
   private readonly glows: { image: Phaser.GameObjects.Image; phase: number; alpha: number }[] = [];
   private readonly water: Phaser.GameObjects.TileSprite[] = [];
   private readonly ashes: Phaser.GameObjects.Image[] = [];
+  private portal: PortalView | null = null;
   private readonly stop: () => void;
   private time = 0;
 
@@ -35,7 +37,9 @@ export class RoomProps {
     }
     for (const prop of room.props) {
       const place = tileToWorld(prop);
-      if (prop.kind === 'lever') this.addSwitch(place, prop.flag, 'lever-off', 'lever-on', 4);
+      if (prop.kind === 'portal') {
+        if (!prop.needs || state.hasFlag(prop.needs)) this.portal = new PortalView(scene, place.x, place.y, false);
+      } else if (prop.kind === 'lever') this.addSwitch(place, prop.flag, 'lever-off', 'lever-on', 4);
       else {
         this.addImage(place, prop.kind, 4);
         this.light(place, prop.kind);
@@ -45,6 +49,8 @@ export class RoomProps {
     this.refresh();
     const cancel = [
       bus.on('lever:pulled', () => this.refresh()),
+      bus.on('portal:opened', ({ x, y }) => (this.portal = new PortalView(scene, x, y, true))),
+      bus.on('portal:entered', () => this.portal?.swallow()),
       bus.on('altar:used', () => this.flare()),
       bus.on('ashes:changed', () => this.refresh()),
     ];
@@ -58,6 +64,7 @@ export class RoomProps {
       const flicker = Math.sin(this.time * 7 + glow.phase) * 0.05 + Math.sin(this.time * 19 + glow.phase * 3) * 0.03;
       glow.image.setAlpha(glow.alpha + flicker);
     }
+    this.portal?.render(dt);
     for (const sprite of this.water) sprite.tilePositionX = Math.round(this.time * 7);
     const { dropped } = this.state.progress;
     this.ashes.forEach((mote, i) => {

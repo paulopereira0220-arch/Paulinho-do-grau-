@@ -7,7 +7,8 @@ import { AshMotes } from '../effects/AshMotes';
 import { CombatEffects } from '../effects/CombatEffects';
 import { Devouring } from '../effects/Devouring';
 import { MovementEffects } from '../effects/MovementEffects';
-import type { Enemy } from '../enemies/Enemy';
+import { Summoning } from '../effects/Summoning';
+import type { Enemy, EnemyParts } from '../enemies/Enemy';
 import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
 import { Projectiles } from '../enemies/projectiles/Projectiles';
 import { ProjectilesView } from '../enemies/projectiles/ProjectilesView';
@@ -20,6 +21,7 @@ import type { Services } from '../services';
 import { smooth } from '../world/cameraMath';
 import { CameraRig } from '../world/CameraRig';
 import { Exploration } from '../world/Exploration';
+import { Hordes } from '../world/Hordes';
 import { GroundShadows } from '../world/GroundShadows';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
 import { isSolidAt, roomPixelSize, TILE_SIZE, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
@@ -28,6 +30,8 @@ import { buildRoom } from '../world/RoomView';
 import { LivingScenery } from '../world/scenery/LivingScenery';
 
 const FADE_MS = 160;
+/** O portal engole o Paulinho e a tela se apaga. */
+const PORTAL_MS = 750;
 /** Botões que pulam a cena da morte. */
 const SKIP_ACTIONS: readonly Action[] = ['attack', 'jump', 'dash', 'parry', 'dimensional', 'heal'];
 /** Tempo para ver a queda antes de recomeçar. */
@@ -55,7 +59,11 @@ export class RoomScene extends Phaser.Scene {
   private player!: Player;
   private playerView!: PlayerView;
   private body!: Phaser.Physics.Arcade.Body;
-  private enemies: (SpawnedEnemy & { data: RoomData['enemies'][number] })[] = [];
+  private enemies: (SpawnedEnemy & { data: RoomData['enemies'][number]; horde: boolean })[] = [];
+  /** O que todo inimigo desta sala recebe ao nascer. */
+  private enemyParts!: Omit<EnemyParts, 'x' | 'y'>;
+  private hordes!: Hordes;
+  private summoning!: Summoning;
   private exploration!: Exploration;
   private props!: RoomProps;
   private motes!: AshMotes;
@@ -78,6 +86,7 @@ export class RoomScene extends Phaser.Scene {
   private stepper!: FixedStepper;
   private previous = { x: 0, y: 0 };
   private leaving = false;
+  private crossing = false;
   private hitboxesVisible = false;
   private allButtonsVisible = false;
 
@@ -90,6 +99,7 @@ export class RoomScene extends Phaser.Scene {
     const entry = router.currentEntry();
     this.room = entry.room;
     this.leaving = false;
+    this.crossing = false;
     this.stepper = new FixedStepper();
     createPlaceholderTextures(this.textures);
     this.camera = GameCamera.install(this);
@@ -130,7 +140,7 @@ export class RoomScene extends Phaser.Scene {
     });
     const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
     this.projectiles = new Projectiles(system, bus, solidAt);
-    const shared = {
+    this.enemyParts = {
       system,
       bus,
       player: this.player,
@@ -145,18 +155,13 @@ export class RoomScene extends Phaser.Scene {
     };
     const size = roomPixelSize(this.room);
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    this.enemies = this.room.enemies
+    this.enemies = [];
+    for (const data of this.room.enemies) {
       // Minichefe vencido não volta.
-      .filter(({ once }) => !once || !state.hasFlag(once))
-      .map((data, index, all) => ({
-        data,
-        ...createEnemy(
-          data.kind,
-          this,
-          { ...shared, ...tileToWorld(data) },
-          all.slice(0, index).filter((other) => other.kind === data.kind).length,
-        ),
-      }));
+      if (!data.once || !state.hasFlag(data.once)) this.addEnemy(data);
+    }
+    this.hordes = new Hordes(this.room.hordes, bus, () => this.exploration.endHorde());
+    this.summoning = new Summoning(this, bus);
     this.projectilesView = new ProjectilesView(this, this.projectiles);
     this.shadows = new GroundShadows(this, this.room);
     this.effects = new CombatEffects(this, bus, solidAt);
@@ -185,6 +190,13 @@ export class RoomScene extends Phaser.Scene {
     bus.emit('room:entered', { roomId: this.room.id, name: this.room.name });
   }
 
+  private addEnemy(data: RoomData['enemies'][number], horde = false): void {
+    // Alterna entre os desenhos do mesmo tipo.
+    const variant = this.enemies.filter(({ data: { kind } }) => kind === data.kind).length;
+    const parts = { ...this.enemyParts, ...tileToWorld(data) };
+    this.enemies.push({ data, horde, ...createEnemy(data.kind, this, parts, variant) });
+  }
+
   override update(_time: number, delta: number): void {
     if (this.services.pause.paused) return;
     const alpha = this.leaving ? 1 : this.stepper.advance(delta, () => this.step());
@@ -195,7 +207,7 @@ export class RoomScene extends Phaser.Scene {
     const y = Phaser.Math.Linear(this.previous.y, now.y, alpha);
     // Na parada do golpe (hit stop) os personagens congelam, mas os efeitos continuam.
     const actorDt = this.hitStop > 0 ? 0 : dt;
-    this.playerView.render(x, y, actorDt);
+    if (!this.crossing) this.playerView.render(x, y, actorDt);
     this.renderDevouring(actorDt, { x, y });
     const actorAlpha = this.hitStop > 0 ? 1 : alpha;
     for (const { view } of this.enemies) view.render(actorDt, actorAlpha);
@@ -292,6 +304,8 @@ export class RoomScene extends Phaser.Scene {
       return null;
     }
     exploration.update(player);
+    const standing = this.enemies.filter(({ enemy, horde }) => horde && !enemy.health.isEmpty).length;
+    for (const born of this.hordes.update(STEP_SECONDS, player, standing)) this.addEnemy({ ...born, once: null }, true);
     const target = exploration.target(player);
     if (this.canUse !== (target !== null)) {
       this.canUse = target !== null;
@@ -305,7 +319,11 @@ export class RoomScene extends Phaser.Scene {
   /** Tira da sala quem já se desfez. */
   private clearFallen(): void {
     if (!this.enemies.some(({ enemy }) => enemy.isGone)) return;
-    for (const { enemy, view } of this.enemies) if (enemy.isGone) view.destroy();
+    for (const { enemy, view, data } of this.enemies) {
+      if (!enemy.isGone) continue;
+      view.destroy();
+      if (data.once) this.exploration.openPortal(enemy.x);
+    }
     this.enemies = this.enemies.filter(({ enemy }) => !enemy.isGone);
   }
 
@@ -316,6 +334,15 @@ export class RoomScene extends Phaser.Scene {
       this.services.bus.emit('room:change', { roomId: door.to.room, doorId: door.to.door });
       this.scene.restart();
     });
+  }
+
+  /** O portal engole o Paulinho. Depois do escuro, quem continua é a escolha de mundo. */
+  private crossPortal(flag: string, first: boolean): void {
+    this.leaving = this.crossing = true;
+    this.playerView.hide();
+    this.cameras.main.flash(180, 255, 150, 60);
+    this.time.delayedCall(180, () => this.cameras.main.fadeOut(PORTAL_MS - 180, 0, 0, 0));
+    this.time.delayedCall(PORTAL_MS, () => this.services.bus.emit('portal:crossed', { flag, first }));
   }
 
   /** Morto com o chefe vivo, o fim é na mão dele. Nos outros casos, só a queda. */
@@ -396,6 +423,7 @@ export class RoomScene extends Phaser.Scene {
         const boss = this.enemies.find(({ enemy }) => enemy.bossName && enemy.state === 'dying')?.enemy;
         if (boss) this.spotlight ??= { enemy: boss, left: cameraConfig.closeUp.bossDeathTime };
       }),
+      bus.on('portal:entered', ({ flag, first }) => this.crossPortal(flag, first)),
       bus.on('cinema:skip', () => (this.skipCinema = true)),
       bus.on('debug:hitboxes', ({ visible }) => this.showHitboxes(visible)),
       bus.on('debug:all-buttons', ({ visible }) => {
@@ -411,6 +439,7 @@ export class RoomScene extends Phaser.Scene {
       this.movement.destroy();
       this.motes.destroy();
       this.props.destroy();
+      this.summoning.destroy();
       for (const { view } of this.enemies) view.destroy();
     });
   }

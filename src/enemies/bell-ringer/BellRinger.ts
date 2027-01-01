@@ -70,16 +70,6 @@ export class BellRinger extends BaseEnemy<BellRingerConfig, RingerStateName> {
     if (!this.health.isEmpty) this.machine.change('devour');
   }
 
-  /** Acerta os dois lados. Quem já foi atingido não apanha de novo. */
-  strikeAround(): void {
-    const { facing } = this;
-    for (const side of [facing, -facing] as (1 | -1)[]) {
-      this.facing = side;
-      this.strike();
-    }
-    this.facing = facing;
-  }
-
   override takeRest(): void {
     super.takeRest();
     if (this.isEnraged) this.rest *= this.config.rage.restScale;

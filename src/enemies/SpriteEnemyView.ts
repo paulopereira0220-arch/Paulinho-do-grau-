@@ -22,7 +22,11 @@ export interface EnemySprite {
 /** Ritmo do tremor da brasa que avisa do golpe. */
 const WARNING_SPEED = 32;
 /** Golpes em arco. A estocada da lança e a investida não deixam rastro. */
-const SWINGS = new Set(['punch', 'hammer', 'rake']);
+const SWINGS = new Set(['punch', 'hammer', 'rake', 'spin']);
+/** Meias-voltas por segundo de quem gira com a arma. */
+const SPIN_RATE = 15;
+/** Tiros que saem da boca ou do cajado. */
+const SHOTS = new Set(['spit', 'volley', 'pyre']);
 
 /** Desenho comum dos inimigos: quadro, clarão, brasa de aviso, rastro, barrinhas e queda. */
 export class SpriteEnemyView implements EnemyView {
@@ -36,6 +40,8 @@ export class SpriteEnemyView implements EnemyView {
   private time = 0;
   private stateKey = '';
   private dying = 0;
+  /** Lado do desenho. Só difere do lado do inimigo enquanto ele gira. */
+  private side: 1 | -1 = 1;
 
   constructor(
     scene: Phaser.Scene,
@@ -72,10 +78,13 @@ export class SpriteEnemyView implements EnemyView {
     const y = Phaser.Math.Linear(enemy.previous.y, enemy.y, alpha);
     const frame = sprite.pick(this.time);
     const { scale } = ENEMY_ART[sprite.art];
+    const turned =
+      enemy.state === 'spin' && enemy.attackPhase === 'active' && Math.floor(this.time * SPIN_RATE) % 2 === 1;
+    this.side = turned ? (enemy.facing === 1 ? -1 : 1) : enemy.facing;
     this.image
       .setFrame(frame)
       .setPosition(Math.round(x), Math.round(y))
-      .setScale(enemy.facing * scale, scale);
+      .setScale(this.side * scale, scale);
     if (this.flash.isOn) this.image.setTintFill(0xffffff);
     else this.image.clearTint();
     this.warn(frame, x, y);
@@ -99,7 +108,7 @@ export class SpriteEnemyView implements EnemyView {
     if (!active) return;
     const { rig, poses, scale } = ENEMY_ART[this.sprite.art] as EnemyArt;
     const [name, index] = frame.split('-') as [string, string];
-    const point = pointIn(rig, poses[name]![Number(index)]!, enemy.state === 'spit' ? rig.mouth : rig.weapon);
+    const point = pointIn(rig, poses[name]![Number(index)]!, SHOTS.has(enemy.state) ? rig.mouth : rig.weapon);
     glow
       .setPosition(Math.round(x + point.x * scale * enemy.facing), Math.round(y + point.y * scale))
       .setScale(0.8 + Math.min(1, this.time * 2.5) * 0.5 + Math.sin(this.time * WARNING_SPEED) * 0.12);
@@ -107,19 +116,18 @@ export class SpriteEnemyView implements EnemyView {
 
   /** Rastro cor de osso de quem bate com a arma. */
   private drawSwing(x: number, y: number): void {
-    const { enemy, swing } = this;
+    const { enemy, swing, side } = this;
     const shown = enemy.attackPhase === 'active' && SWINGS.has(enemy.state);
     swing.setVisible(shown);
     if (!shown) return;
     const { scale } = ENEMY_ART[this.sprite.art];
-    const step = Math.min(SLASH_STEPS - 1, Math.floor(this.time * 40));
+    const spinning = enemy.state === 'spin';
+    const time = spinning ? this.time % (1 / SPIN_RATE) : this.time;
+    const step = Math.min(SLASH_STEPS - 1, Math.floor(time * (spinning ? 60 : 40)));
     swing
-      .setFrame(`${enemy.state === 'punch' ? 'attack1' : 'attack3'}-${step}`)
-      .setPosition(
-        Math.round(x + enemy.facing * enemy.hurtbox.width * 1.3),
-        Math.round(y - enemy.hurtbox.height * 0.55),
-      )
-      .setScale(enemy.facing * scale, scale)
+      .setFrame(`${enemy.state === 'punch' || spinning ? 'attack1' : 'attack3'}-${step}`)
+      .setPosition(Math.round(x + side * enemy.hurtbox.width * 1.3), Math.round(y - enemy.hurtbox.height * 0.55))
+      .setScale(side * scale, scale)
       .setTintFill(0xe6dcc0);
   }
 

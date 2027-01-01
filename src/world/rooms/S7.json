@@ -9,9 +9,22 @@
     {"id": "east", "area": {"x": 39, "y": 4, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 7}, "to": {"room": "S8", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "impFlying", "x": 22, "y": 49, "once": null},
+    {"kind": "imp", "x": 24, "y": 49, "once": null},
+    {"kind": "impFlying", "x": 19, "y": 49, "once": null},
     {"kind": "imp", "x": 8, "y": 43, "once": null},
-    {"kind": "impFlying", "x": 22, "y": 25, "once": null}
+    {"kind": "shieldBearer", "x": 21, "y": 37, "once": null},
+    {"kind": "impFlying", "x": 8, "y": 31, "once": null},
+    {"kind": "impFlying", "x": 22, "y": 25, "once": null},
+    {"kind": "imp", "x": 8, "y": 19, "once": null}
+  ],
+  "hordes": [
+    {
+      "area": {"x": 15, "y": 58, "w": 12, "h": 4},
+      "waves": [
+        [{"kind": "imp", "x": 31, "y": 61}, {"kind": "imp", "x": 35, "y": 61}, {"kind": "impFlying", "x": 26, "y": 61}],
+        [{"kind": "shieldBearer", "x": 33, "y": 61}, {"kind": "imp", "x": 8, "y": 61}, {"kind": "impFlying", "x": 24, "y": 61}]
+      ]
+    }
   ],
   "props": [
     {"kind": "candles", "x": 6, "y": 61, "flag": null, "needs": null},

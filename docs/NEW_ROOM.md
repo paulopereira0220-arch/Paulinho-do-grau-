@@ -9,7 +9,8 @@
    - `doors`: portas na borda, de mão dupla. **Entrada na esquerda, saída na direita.**
      `needs` diz a habilidade necessária para alcançar. `gate` é a marca que destranca uma passagem no meio da sala. `seal` é a marca que derruba as estacas de uma saída da borda.
    - `enemies`: `once` é a marca gravada quando ele morre para sempre.
-   - `props`: `altar` e `lever` se usam; `statue`, `candles` e `skulls` são enfeite. A alavanca liga `flag` e pode exigir `needs`.
+   - `hordes`: emboscadas. Ao pisar em `area`, as `waves` saem do chão, uma depois da outra. Todos nascem em pé sobre chão firme, até os que voam.
+   - `props`: `altar`, `lever` e `portal` se usam; `statue`, `candles` e `skulls` são enfeite. A alavanca e o portal ligam `flag` e podem exigir `needs`; o portal só aparece com `needs`.
    - `hints`: texto curto que aparece na faixa de tiles de `x` até `x + w`.
 4. Medidas: pulo simples sobe 4 tiles, pulo duplo sobe 7. Saliência que exige pulo duplo tem **6**. Buraco do caminho principal: até 5.
    Deixe **3 tiles livres** embaixo de plataformas, senão o Paulinho não passa.

@@ -58,6 +58,17 @@ export class AudioManager {
     bus.on('dimensional:end', () => this.muffle(false));
     bus.on('world:refused', () => this.play('block'));
     bus.on('world:entered', () => this.play('roar'));
+    bus.on('chains:strained', () => this.play('block'));
+    bus.on('chains:broken', () => {
+      for (const sound of ['postureBreak', 'execute', 'slam']) this.play(sound);
+    });
+    bus.on('portal:opened', () => {
+      for (const sound of ['rift', 'roar']) this.play(sound);
+    });
+    bus.on('portal:entered', () => this.play('rift'));
+    bus.on('horde:wave', () => this.play('roar'));
+    bus.on('horde:birth', () => this.play('geyser'));
+    bus.on('horde:won', () => this.play('altar'));
     bus.on('room:change', () => this.play('door'));
     bus.on('player:spiked', () => this.play('hurt'));
     bus.on('player:healed', () => this.play('heal'));

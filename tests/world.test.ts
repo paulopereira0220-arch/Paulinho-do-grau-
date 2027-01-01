@@ -5,6 +5,7 @@ import { EventBus } from '../src/services/EventBus';
 import { GameState } from '../src/services/GameState';
 import { Vitals } from '../src/services/Vitals';
 import { Exploration } from '../src/world/Exploration';
+import { Hordes } from '../src/world/Hordes';
 import { buildMap } from '../src/world/mapModel';
 import { tileToWorld, type DoorData, type RoomData } from '../src/world/roomData';
 import { rooms, START_ROOM_ID } from '../src/world/roomRegistry';
@@ -173,6 +174,91 @@ describe('altar, alavanca e atalho', () => {
     for (const x of [6, 7, 15, 25]) exploration.update(stand(x, 17));
     expect(shown).toHaveLength(3);
     expect(shown[2]).toBeNull();
+  });
+});
+
+describe('portal do chefe', () => {
+  const open = (at: number) => {
+    const visited = visit('S6');
+    const entered: boolean[] = [];
+    visited.bus.on('portal:entered', ({ first }) => entered.push(first));
+    visited.exploration.defeat({ once: 'demonio-derrotado' });
+    visited.exploration.openPortal(tileToWorld({ x: at, y: 17 }).x);
+    return { ...visited, entered };
+  };
+
+  it('só existe depois do demônio, e nasce onde ele morreu', () => {
+    const before = visit('S6');
+    expect(before.exploration.target(before.stand(28, 17))).toBeNull();
+    const { exploration, stand, state, entered, saves } = open(12);
+    expect(exploration.target(stand(28, 17))).toBeNull();
+    const saved = saves();
+    for (let i = 0; i < 2; i++) expect(exploration.target(stand(12, 17))!.use()).toBeNull();
+    expect(state.hasFlag('mundo-vencido:blood')).toBe(true);
+    expect(saves()).toBeGreaterThan(saved);
+    expect(entered).toEqual([true, false]);
+  });
+
+  it('nunca tapa a alavanca, a passagem nem as paredes', () => {
+    for (let at = 1; at < 45; at++) {
+      const { exploration } = open(at);
+      const { x } = exploration.portal!;
+      for (const other of [35, 40]) expect(Math.abs(x - tileToWorld({ x: other, y: 17 }).x)).toBeGreaterThanOrEqual(60);
+      expect(x).toBeGreaterThan(50);
+      expect(x).toBeLessThan(45 * 16 - 20);
+    }
+  });
+
+  it('em um save em que o demônio já morreu, o portal espera na sala', () => {
+    const { state, vitals, bus, stand } = visit('S6');
+    state.setFlag('demonio-derrotado');
+    const again = new Exploration(room('S6'), { x: 50, y: 288 }, state, vitals, bus);
+    expect(again.target(stand(28, 17))).toBe(again.portal);
+  });
+});
+
+describe('hordas', () => {
+  const start = () => {
+    const { bus, exploration, vitals } = visit('S2');
+    const [horde] = room('S2').hordes;
+    const hordes = new Hordes(room('S2').hordes, bus, () => exploration.endHorde());
+    const waves: number[] = [];
+    bus.on('horde:wave', ({ wave }) => waves.push(wave));
+    const inside = tileToWorld({ x: horde!.area.x + 2, y: 17 });
+    /** Passa o tempo e devolve quantos nasceram. */
+    const wait = (seconds: number, alive: number, at = inside) => {
+      let born = 0;
+      for (let i = 0; i < seconds * 60; i++) born += hordes.update(1 / 60, at, alive + born).length;
+      return born;
+    };
+    return { horde: horde!, hordes, waves, wait, vitals, outside: tileToWorld({ x: 20, y: 17 }) };
+  };
+
+  it('começa ao pisar na área e chama a próxima onda só quando a anterior cai', () => {
+    const { horde, hordes, waves, wait, outside, vitals } = start();
+    vitals.damage(50);
+    vitals.drink();
+    expect(wait(2, 0, outside)).toBe(0);
+    horde.waves.forEach((wave, index) => {
+      expect(wait(4, 0)).toBe(wave.length);
+      expect(waves).toHaveLength(index + 1);
+      // Com um de pé, nada acontece, mesmo que o jogador saia dali.
+      expect(wait(3, 1, outside)).toBe(0);
+    });
+    wait(0.1, 0);
+    expect(hordes.isActive).toBe(false);
+    expect(vitals.flasks).toBe(2);
+    expect(wait(3, 0)).toBe(0);
+  });
+
+  it('avisa no chão 0,8 s antes de cada monstro', () => {
+    const { bus } = visit('S2');
+    const hordes = new Hordes(room('S2').hordes, bus, () => undefined);
+    const log: string[] = [];
+    bus.on('horde:omen', () => log.push('aviso'));
+    bus.on('horde:birth', () => log.push('nasceu'));
+    for (let i = 0; i < 46; i++) hordes.update(1 / 60, tileToWorld({ x: 95, y: 17 }), 0);
+    expect(log).toEqual(['aviso', 'aviso', 'aviso']);
   });
 });
 

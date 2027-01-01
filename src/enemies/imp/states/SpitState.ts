@@ -9,15 +9,13 @@ export const SpitState: ImpState = {
     imp.beginAttack({ ...imp.config.punch, damage: 0, windup, active: 1 / 60, recovery });
   },
   update(imp, dt) {
-    const { motor, parts } = imp;
+    const { motor } = imp;
     if (imp.isFlying) motor.fly(0, 0, dt);
     else motor.walk(0, dt);
     if (imp.attackPhase === 'windup') imp.facePlayer();
     if (imp.advanceAttack(dt)) {
       imp.spitCooldown = imp.config.spit.cooldown;
-      const { x, y } = parts.player;
-      const { shotFrom } = imp.config;
-      parts.projectiles.shoot(imp, imp.x + imp.facing * shotFrom.x, imp.y + shotFrom.y, { x, y: y - 20 });
+      imp.shoot();
     }
     if (!imp.isAttackDone) return null;
     return imp.isFlying ? 'hover' : 'prowl';

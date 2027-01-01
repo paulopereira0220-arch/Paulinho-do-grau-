@@ -11,6 +11,7 @@
     {"id": "shortcut", "area": {"x": 31, "y": 36, "w": 3, "h": 4}, "arrive": {"x": 35, "y": 39}, "to": {"room": "S6", "door": "shortcut"}, "gate": "atalho-S6", "seal": null, "needs": null}
   ],
   "enemies": [],
+  "hordes": [],
   "props": [
     {"kind": "altar", "x": 14, "y": 39, "flag": null, "needs": null},
     {"kind": "candles", "x": 8, "y": 39, "flag": null, "needs": null},

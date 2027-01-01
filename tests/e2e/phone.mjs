@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, devour, tower)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, devour, tower)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -624,6 +624,10 @@ async function boss() {
   await phone.shot('25-demonio-despedacado');
   check('a barra do chefe some', await phone.waitFor(() => phone.page.locator('.boss').isHidden()));
   check('o corpo some no fim da cena', await phone.waitFor(async () => (await phone.stats()).enemies === 0, 12000));
+  await phone.wait(1300);
+  await phone.shot('25-portal');
+  const portalText = phone.page.getByText('Um portal se abriu');
+  check('e um portal se abre no lugar', await phone.waitFor(() => portalText.isVisible(), 4000));
   const { abilities, ashes } = await phone.saved();
   check('o save antigo ganhou o pulo duplo', abilities.join() === 'doubleJump');
   check(
@@ -631,6 +635,47 @@ async function boss() {
     ashes === 60 || (await phone.page.locator('.hud-ashes').textContent()) === '60',
     `${ashes}`,
   );
+}
+
+/** O demônio já morreu: o portal espera na sala, quebra as correntes uma vez e deixa voltar ao jogo. */
+async function portal() {
+  const phone = await openSave({ roomId: 'S6', flags: ['demonio-derrotado'], ashes: 7 });
+  check('dá para usar o portal', await phone.reach(456));
+  await phone.shot('28-portal');
+  await phone.tap('interact');
+  const scene = phone.page.locator('.freed');
+  await phone.page.locator('.freed.is-broken').waitFor({ timeout: 20000 });
+  await phone.wait(150);
+  await phone.shot('29-correntes');
+  check('a cena mostra o próximo mundo', (await scene.textContent()).includes('Vale do Enxofre desbloqueado'));
+  check('o progresso foi salvo', (await phone.saved()).flags.includes('mundo-vencido:blood'));
+  await scene.waitFor({ state: 'detached', timeout: 20000 });
+  await phone.wait(900);
+  await phone.shot('30-mundo-livre');
+  check('só dois mundos continuam presos', (await phone.page.locator('.world.is-locked').count()) === 2);
+  await phone.page.getByRole('button', { name: 'Vale do Enxofre', exact: true }).tap();
+  const text = await phone.page.locator('.worlds-message').textContent();
+  check('o mundo novo avisa que está sendo criado', text.includes('sendo criado'), text);
+  await phone.page.getByRole('button', { name: 'Banho Sangrento', exact: true }).tap();
+  check('e dá para voltar ao jogo', await phone.waitFor(async () => (await phone.stats()).room === 'S6'));
+  check('sem perder as cinzas', (await phone.saved()).ashes === 7);
+  check('o portal continua lá', await phone.reach(456));
+  await phone.tap('interact');
+  await phone.page.locator('.worlds').waitFor({ timeout: 8000 });
+  check('na segunda vez vai direto para os mundos', (await scene.count()) === 0);
+}
+
+async function horde() {
+  const phone = await openSave({ roomId: 'S2', doorId: 'east', abilities: ['doubleJump'] });
+  await phone.page.locator('.debug-button').first().tap();
+  await phone.page.getByRole('button', { name: /Invencível/ }).tap();
+  await phone.page.locator('.debug-button').first().tap();
+  const before = (await phone.stats()).enemies;
+  await phone.walk(1600);
+  const wave = phone.page.getByText('Horda 1 de 3');
+  check('a horda é anunciada', await phone.waitFor(() => wave.isVisible()));
+  check('e três monstros saem do chão', await phone.waitFor(async () => (await phone.stats()).enemies >= before + 3));
+  await phone.shot('31-horda');
 }
 
 async function devour() {
@@ -666,7 +711,21 @@ async function tower() {
   check('sem o demônio, a torre abre', await open.waitFor(async () => (await open.stats()).room === 'S7'));
 }
 
-const scenarios = { controls, journey, keyboard, fight, fall, arenas, world, danger, boss, devour, tower };
+const scenarios = {
+  controls,
+  journey,
+  keyboard,
+  fight,
+  fall,
+  arenas,
+  world,
+  danger,
+  boss,
+  portal,
+  horde,
+  devour,
+  tower,
+};
 const chosen = process.argv.slice(2);
 await Promise.all(
   (chosen.length ? chosen : Object.keys(scenarios)).map(async (name) => {

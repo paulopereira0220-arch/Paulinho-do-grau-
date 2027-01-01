@@ -11,6 +11,7 @@
     {"kind": "trainingDummy", "x": 15, "y": 17, "once": null},
     {"kind": "trainingDummyArmed", "x": 30, "y": 17, "once": null}
   ],
+  "hordes": [],
   "props": [],
   "hints": [],
   "lends": ["doubleJump"],

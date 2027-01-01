@@ -50,6 +50,21 @@ export interface GameEvents {
   'world:refused': undefined;
   /** Escolheu um mundo aberto. */
   'world:entered': undefined;
+  /** As correntes de um mundo se esticam, e depois arrebentam. */
+  'chains:strained': undefined;
+  'chains:broken': undefined;
+  /** Um portal se abriu onde o chefe morreu. */
+  'portal:opened': Place;
+  /** O Paulinho entrou. `flag` é a marca do mundo vencido; `first` diz se acabou de ganhá-la. */
+  'portal:entered': Place & { flag: string; first: boolean };
+  /** A tela já escureceu: hora de mostrar os mundos. */
+  'portal:crossed': { flag: string; first: boolean };
+  /** Começou mais uma onda da horda. */
+  'horde:wave': { wave: number; total: number };
+  /** Um monstro vai sair daqui em instantes, e depois sai. */
+  'horde:omen': Place & { seconds: number };
+  'horde:birth': Place;
+  'horde:won': undefined;
   /** Recado curto no alto da tela. */
   notice: { text: string };
   /** Dica do cenário. null = esconder. */
@@ -86,8 +101,8 @@ export interface GameEvents {
   'enemy:geyser': Place;
   'enemy:shot': undefined;
   'enemy:laugh': undefined;
-  /** Pancada que treme o chão. */
-  'enemy:slam': Place;
+  /** Pancada que treme o chão. `small` é a dos brutamontes. */
+  'enemy:slam': Place & { small?: boolean };
   'projectile:burst': Place;
   /** Um corvo se assustou e levantou voo. */
   'scenery:crow': undefined;

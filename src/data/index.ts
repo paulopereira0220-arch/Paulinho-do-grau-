@@ -224,6 +224,24 @@ const impSchema = obj({
     maxDistance: num(1),
     chance: num(0, 1),
   }),
+  /** Três bolas de fogo em leque. `chance` é a parte dos tiros que vira leque. */
+  volley: obj({ chance: num(0, 1), windup: num(0), recovery: num(0), shots: num(1, 5), spread: num(0, 1) }),
+  /** Colunas que nascem embaixo do jogador e seguem para onde ele foge. */
+  pyre: obj({
+    chance: num(0, 1),
+    windup: num(0),
+    recovery: num(0),
+    damage: num(0),
+    count: num(1, 5),
+    spacing: num(20),
+    every: num(0),
+  }),
+  /** Salta e esmaga. Só no chão, com o jogador entre `near` e `far`. */
+  smash: attack,
+  smashJump: obj({ chance: num(0, 1), near: num(0), far: num(1), time: num(0.1), maxSpeed: num(1) }),
+  /** Gira a arma avançando. */
+  spin: attack,
+  spinMove: obj({ chance: num(0, 1), speed: num(0), distance: num(1) }),
   dive: attack,
   diveSpeed: num(1),
   diveDistance: num(1),
@@ -236,6 +254,11 @@ const shieldBearerSchema = obj({
   turnTime: num(0),
   attackDistance: num(1),
   thrust: attack,
+  /** A segunda estocada da sequência. */
+  secondThrust: obj({ chance: num(0, 1), windup: num(0) }),
+  /** Investida com o escudo na frente. Na parede ou na beirada, perde o equilíbrio. */
+  bash: attack,
+  bashRun: obj({ chance: num(0, 1), near: num(0), far: num(1), speed: num(1), crashStun: num(0) }),
 });
 
 const bellRingerSchema = obj({

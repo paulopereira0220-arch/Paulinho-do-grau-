@@ -51,6 +51,11 @@ export class Vitals {
     this.announce();
   }
 
+  gainFlask(): void {
+    this.flaskCount = Math.min(this.flaskCount + 1, this.config.healing.flasks);
+    this.announce();
+  }
+
   /** Descanso no altar: vida e frascos cheios. */
   rest(): void {
     this.health.refill();
