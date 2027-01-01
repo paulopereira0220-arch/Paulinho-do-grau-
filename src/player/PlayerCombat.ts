@@ -10,6 +10,7 @@ import type { AttackConfig, CombatConfig, PlayerConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
 import type { PlayerMotor } from './PlayerMotor';
+import { NO_WAIT, type Wait } from './waits';
 
 export type PlayerAttackName = 'attack1' | 'attack2' | 'attack3' | 'airAttack' | 'dimensional' | 'execute';
 /** O que o desenho mostra enquanto uma ação acontece. */
@@ -46,6 +47,11 @@ export class PlayerCombat {
   get action(): PlayerAction | null {
     if (!this.timeline || !this.actionName) return null;
     return { name: this.actionName, phase: this.timeline.phase, progress: this.timeline.phaseProgress };
+  }
+
+  /** Quanto falta para a ação atual terminar. */
+  get wait(): Wait {
+    return this.timeline ? { left: this.timeline.remaining, total: this.timeline.total } : NO_WAIT;
   }
 
   get phase(): AttackPhase {

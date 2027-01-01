@@ -1,4 +1,5 @@
 import type { PlayerConfig } from '../data';
+import type { Wait } from './waits';
 import { jumpPhysics } from './jumpPhysics';
 
 /** O que a lógica precisa saber e fazer com o corpo físico. No jogo é o Phaser; nos testes, um corpo falso. */
@@ -66,6 +67,10 @@ export class PlayerMotor {
 
   get canDash(): boolean {
     return this.dashCooldown <= 0 && (this.onFloor || this.airDashReady);
+  }
+
+  get dashWait(): Wait {
+    return { left: this.dashCooldown, total: this.config.dash.cooldown };
   }
 
   get isDashing(): boolean {

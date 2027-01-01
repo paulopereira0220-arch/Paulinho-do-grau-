@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), versão 0.5.2, com o novo Paulinho de espada e a nova barra do chefe, aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Etapa atual:** 5 (Mundo), versão 0.5.3, com a tela de início animada e a barra de vida nova embaixo, aguardando aprovação. Etapas 1 a 4 aprovadas.
 
 ## Comandos
 
@@ -67,6 +67,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   `heroArt.ts` diz que quadros cada animação e cada golpe usa; a velocidade fica em `playerView.json`. O rastro da espada já vem no desenho.
   `heroParts.ts` corta o quadro parado para a cena do demônio.
 - **Barra do chefe:** `src/ui/images/boss-frame.webp` (moldura vazia) e `boss-blood.webp` (sangue), da imagem do dono. O CSS corta o sangue pela variável `--health`.
+- **Tela de início:** `src/ui/TitleScreen.ts` (menu) e `src/ui/title/` (quadro vivo em WebGL: `TitleArt.ts` e `titleShaders.ts`). Números em `title.json`.
+  O Paulinho 3D (`hero.webp`) é o recorte da imagem do dono, espelhado; `sway.png` diz o que o vento mexe (vermelho = capa, verde = cabelo, azul = saia).
+  Castelo e céu são pintura nossa. O castelo fica preso à direita e ele, à esquerda. Sem WebGL aparece a mesma cena parada.
+- **Barra de vida:** `src/ui/Hud.ts`, embaixo: globo de vida, globo de fervor e cinco habilidades com o tempo de espera.
+  Os tempos vêm de `Player.waits` pelo evento `player:waits`. A moldura `hud-frame.webp` tem 600 x 164 pontos; no CSS, `--u` é um ponto.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
@@ -103,6 +108,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Demônio de Chifres:** 420 de vida e seis golpes (martelada, garras, colunas de sangue, onda, investida, salto). Com metade da vida ruge e fica mais rápido.
 - **Morrer com o demônio vivo** mostra a cena dele; um toque pula.
 - **S6**: entra pela esquerda e o atalho fica à direita. **S9** está vazia até a Etapa 7; NPC, bênçãos e o segredo da S10 são da Etapa 6.
+- **Barra de vida embaixo**, com anjo e demônio, pedido do dono a partir de uma arte de fã assinada. A nossa moldura foi pintada do zero; não copiar a original.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
@@ -117,6 +123,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 
 - `references/paulinho-espada.mp4`: **Paulinho do Grau** atual: loiro, armadura negra, capa com asas douradas e roxas e espadona de energia roxa.
   `references/protagonista.jpg` é o visual antigo, de vermelho, que não é mais usado.
+- `references/paulinho-3d.png`: o Paulinho da tela de início. `references/tela-inicial.jpg`: modelo da composição dessa tela.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: **Azhariel**, o de azul, chefe da fase 1. Azul-noite `#0F141E` / `#203040`, petróleo `#204960`,
   gelo `#4EBFE3`, prata `#BFD3D7` / `#959D9F`, pele `#F1D4A7` / `#CDA57E`.

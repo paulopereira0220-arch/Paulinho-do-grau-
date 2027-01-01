@@ -1,29 +1,71 @@
 import { el } from './dom';
 import { canUseFullscreen, isFullscreen, toggleFullscreen } from './fullscreen';
 import { Menu, type MenuItem } from './Menu';
+import logo from './title/images/logo.webp';
+import { TitleArt } from './title/TitleArt';
 
 export interface TitleCallbacks {
   hasSave: () => boolean;
+  /** Nome da sala onde o jogo foi salvo. */
+  savedPlace: () => string | null;
   onContinue: () => void;
   onNewGame: () => void;
 }
 
+const MARK =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 13' fill='none' stroke='#e8c98a'><path d='M0 6.5h6M20 6.5h6'/><path d='M13 1l5.5 5.5L13 12 7.5 6.5z'/><path d='M13 4.3l2.2 2.2L13 8.7l-2.2-2.2z' fill='#e8c98a'/></svg>";
+/** Brasão: a espada entre os chifres. */
+const CREST =
+  "<svg viewBox='0 0 30 36' fill='#d9b979'><path d='M15 1l2 3-.9 1.3V11h5.4l1.5-1.6.6 3.3-7 1.1L16 29l-1 5-1-5-.6-15.2-7-1.1.6-3.3L8.500 11h5.400V5.300L13 4z'/><path d='M11.500 27C5 25.500.500 20 2 9c1.500 7 4.500 10.500 9.200 12.300zM18.500 27C25 25.500 29.500 20 28 9c-1.500 7-4.500 10.500-9.200 12.300z'/></svg>";
+
 export class TitleScreen {
   readonly menu = new Menu();
   readonly element: HTMLElement;
+  private readonly art = new TitleArt();
+  private readonly where = el('span', 'title-where');
 
   constructor(private readonly callbacks: TitleCallbacks) {
+    const image = el('img', 'title-logo');
+    image.src = logo;
+    image.alt = 'Paulinho do Grau';
+    const crest = el('span', 'title-crest');
+    crest.innerHTML = CREST;
     this.element = el(
       'section',
       'screen title',
-      el('h1', 'title-name', 'Paulinho', el('span', 'title-small', 'do'), 'Grau'),
-      this.menu.element,
+      this.art.element,
+      el('div', 'title-badge', crest, el('p', 'title-who', 'PAULINHO', this.where)),
+      el(
+        'div',
+        'title-center',
+        el('h1', 'title-name', image),
+        this.menu.element,
+        el('p', 'title-motto', 'Toda lenda tem um começo'),
+      ),
       el('p', 'version', `Versão ${__APP_VERSION__} (${__APP_BUILD__})`),
     );
+    this.element.style.setProperty('--logo', `url(${logo})`);
+    this.element.style.setProperty('--mark', `url("data:image/svg+xml,${encodeURIComponent(MARK)}")`);
     document.addEventListener('fullscreenchange', () => this.showMain());
+    document.addEventListener('visibilitychange', () => {
+      if (this.element.hidden) return;
+      if (document.hidden) this.art.stop();
+      else this.art.start();
+    });
   }
 
-  showMain(): void {
+  open(): void {
+    this.showMain();
+    this.art.start();
+  }
+
+  close(): void {
+    this.art.stop();
+  }
+
+  private showMain(): void {
+    const place = this.callbacks.savedPlace();
+    this.where.textContent = place ?? 'Nova jornada';
     const items: MenuItem[] = [];
     if (this.callbacks.hasSave()) {
       items.push({ label: 'Continuar', onSelect: this.callbacks.onContinue });
@@ -43,7 +85,7 @@ export class TitleScreen {
   private confirmNewGame(): void {
     this.menu.setItems([
       { label: 'Voltar', onSelect: () => this.showMain() },
-      { label: 'Apagar progresso e começar', onSelect: this.callbacks.onNewGame },
+      { label: 'Apagar e começar', onSelect: this.callbacks.onNewGame },
     ]);
   }
 }

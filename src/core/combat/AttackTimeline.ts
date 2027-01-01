@@ -40,6 +40,16 @@ export class AttackTimeline {
     return Math.min(1, Math.max(0, (this.elapsed + EPSILON - windup - active) / Math.max(recovery, EPSILON)));
   }
 
+  get total(): number {
+    const { windup, active, recovery } = this.timing;
+    return windup + active + recovery;
+  }
+
+  /** Segundos até o golpe acabar. */
+  get remaining(): number {
+    return Math.max(0, this.total - this.elapsed);
+  }
+
   get isDone(): boolean {
     return this.phase === 'recovery' && this.recoveryProgress >= 1;
   }

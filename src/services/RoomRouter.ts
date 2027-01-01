@@ -26,6 +26,10 @@ export class RoomRouter {
     return this.rooms.has(roomId);
   }
 
+  nameOf(roomId: string): string | null {
+    return this.rooms.get(roomId)?.name ?? null;
+  }
+
   get roomIds(): string[] {
     return [...this.rooms.keys()];
   }

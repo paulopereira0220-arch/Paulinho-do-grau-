@@ -1,0 +1,13 @@
+/** Habilidades que aparecem na barra de baixo da tela, na ordem em que são desenhadas. */
+export const HUD_ABILITIES = ['heal', 'attack', 'parry', 'dash', 'dimensional'] as const;
+export type HudAbility = (typeof HUD_ABILITIES)[number];
+
+/** Quanto falta para poder usar de novo, em segundos, e a espera inteira. */
+export interface Wait {
+  left: number;
+  total: number;
+}
+
+export type Waits = Record<HudAbility, Wait>;
+
+export const NO_WAIT: Wait = { left: 0, total: 1 };

@@ -97,7 +97,8 @@ export class UiRoot {
   show(mode: 'title' | 'game'): void {
     this.mode = mode;
     this.endCinema();
-    if (mode === 'title') this.title.showMain();
+    if (mode === 'title') this.title.open();
+    else this.title.close();
     this.refresh();
   }
 

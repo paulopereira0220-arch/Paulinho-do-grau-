@@ -336,7 +336,7 @@ Dez salas conectadas. Uma tela equivale a 40x22 tiles.
 
 ## 9. Interface, câmera e som
 
-- **HUD:** vida, fervor, frascos, cinzas e bênçãos ativas.
+- **HUD:** embaixo, globos de vida e fervor com as habilidades e o tempo de cada uma no meio; frascos, cinzas e bênçãos ativas.
 - **Mapa:** mostra só salas visitadas, a posição atual e as passagens bloqueadas já vistas.
 - **Menus:** título, continuar, pausa e opções (volume, tela cheia onde o navegador permitir, tremor de câmera, vibração, ajuste dos botões de toque, save).
 - **Leitura no celular:** textos grandes e menus que funcionam com o polegar.

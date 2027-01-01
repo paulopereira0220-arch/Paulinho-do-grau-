@@ -261,6 +261,7 @@ export class RoomScene extends Phaser.Scene {
     }
     this.services.input.tick(STEP_SECONDS);
     this.player.fixedUpdate(STEP_SECONDS);
+    this.services.bus.emit('player:waits', this.player.waits);
     for (const { enemy } of this.enemies) enemy.fixedUpdate(STEP_SECONDS);
     this.projectiles.fixedUpdate(STEP_SECONDS);
     this.clearFallen();

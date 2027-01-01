@@ -70,6 +70,10 @@ export class App {
       this.services,
       {
         hasSave: () => this.loadSave() !== null,
+        savedPlace: () => {
+          const progress = this.loadSave();
+          return progress && this.services.router.nameOf(progress.roomId);
+        },
         onContinue: () => this.continueGame(),
         onNewGame: () => this.newGame(),
         onQuit: () => this.showTitle(),

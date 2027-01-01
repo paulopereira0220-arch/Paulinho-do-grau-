@@ -14,6 +14,7 @@ import playerJson from './player.json';
 import playerViewJson from './playerView.json';
 import { bool, list, nullable, num, obj, oneOf, str, type Parsed } from './schema';
 import sceneryJson from './scenery.json';
+import titleJson from './title.json';
 import touchJson from './touch.json';
 
 const playerSchema = obj({
@@ -309,6 +310,18 @@ const cameraSchema = obj({
   viewHeight: num(1),
 });
 
+const titleSchema = obj({
+  /** Largura máxima do desenho, em pixels, e o quanto ele encolhe se o celular não der conta. */
+  maxWidth: num(320),
+  slowScale: num(0.2, 1),
+  slowFrameMs: num(10),
+  /** Lugar do Paulinho na largura da tela, tamanho e quanto os pés passam da borda de baixo. */
+  hero: obj({ at: num(0, 1), scale: num(0.1), sink: num() }),
+  introTime: num(0.1),
+  embers: num(0),
+  crows: num(0),
+});
+
 const audioSchema = obj({
   masterVolume: num(0, 1),
   sounds: list(
@@ -351,4 +364,5 @@ export const bellRingerConfig = bellRingerSchema(bellRingerJson, 'enemies/bellRi
 export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/projectiles');
 export const touchConfig = touchSchema(touchJson, 'touch');
 export const cameraConfig = cameraSchema(cameraJson, 'camera');
+export const titleConfig = titleSchema(titleJson, 'title');
 export const audioConfig = audioSchema(audioJson, 'audio');

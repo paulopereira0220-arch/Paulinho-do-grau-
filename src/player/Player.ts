@@ -21,6 +21,7 @@ import { IdleState } from './states/IdleState';
 import { JumpState } from './states/JumpState';
 import { ParryState } from './states/ParryState';
 import { RunState } from './states/RunState';
+import { NO_WAIT, type Waits } from './waits';
 import type { AbilitySource, PlayerContext, PlayerStateName } from './states/types';
 
 export interface PlayerParts {
@@ -99,6 +100,20 @@ export class Player implements Combatant {
 
   get action(): PlayerAction | null {
     return this.combat.action;
+  }
+
+  /** Espera de cada habilidade, para a barra de baixo. */
+  get waits(): Waits {
+    const { action, wait } = this.combat;
+    const during = (used: boolean) => (used ? wait : NO_WAIT);
+    const { time } = this.parts.combatConfig.healing;
+    return {
+      heal: this.state === 'heal' ? { left: Math.max(0, time - this.machine.elapsed), total: time } : NO_WAIT,
+      attack: during(action !== null && action.name !== 'parry' && action.name !== 'dimensional'),
+      parry: during(action?.name === 'parry'),
+      dash: this.motor.dashWait,
+      dimensional: during(action?.name === 'dimensional'),
+    };
   }
 
   get facing(): 1 | -1 {

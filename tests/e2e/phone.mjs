@@ -288,7 +288,7 @@ async function openTraining() {
   const phone = await openPhone(844, 390);
   await phone.page.goto(`${url}?room=T3&debug=1`);
   await phone.wait(900);
-  const bar = (name) => phone.page.locator(`.hud-${name} .hud-fill`).evaluate((fill) => parseFloat(fill.style.width));
+  const bar = (name) => phone.page.locator(`.hud-${name} .hud-fill`).evaluate((fill) => parseFloat(fill.style.height));
   const tap = async (action) => {
     await phone.down(5, ...(await phone.center(action)));
     await phone.wait(50);
@@ -375,7 +375,7 @@ async function arenas() {
       await phone.wait(50);
       await phone.up(5);
     };
-    const health = () => phone.page.locator('.hud-health .hud-fill').evaluate((fill) => parseFloat(fill.style.width));
+    const health = () => phone.page.locator('.hud-health .hud-fill').evaluate((fill) => parseFloat(fill.style.height));
     const walk = async (side, ms) => {
       await phone.down(1, 120, 300);
       await phone.move(1, 120 + side * 45, 300);
@@ -468,7 +468,7 @@ async function openSave(changes) {
     await phone.wait(70);
     await phone.up(5);
   };
-  const health = () => phone.page.locator('.hud-health .hud-fill').evaluate((fill) => parseFloat(fill.style.width));
+  const health = () => phone.page.locator('.hud-health .hud-fill').evaluate((fill) => parseFloat(fill.style.height));
   /** Anda com o direcional até passar de um ponto ou perder vida. */
   const walk = async (until) => {
     const before = await health();
@@ -517,7 +517,7 @@ async function openSave(changes) {
     waitFor,
     saved: () => phone.page.evaluate((key) => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY),
     health,
-    flasks: () => phone.page.locator('.flask.is-full').count(),
+    flasks: () => phone.page.locator('.slot-count').textContent().then(Number),
     canUse,
   };
 }

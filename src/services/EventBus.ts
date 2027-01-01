@@ -2,6 +2,7 @@ import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
 
 import type { PlayerAttackName } from '../player/PlayerCombat';
+import type { Waits } from '../player/waits';
 
 interface Place {
   x: number;
@@ -35,6 +36,8 @@ export interface GameEvents {
     flasks: number;
     maxFlasks: number;
   };
+  /** Espera de cada habilidade. Sai a cada passo do jogo. */
+  'player:waits': Waits;
   /** Terminou de beber um frasco. */
   'player:healed': Place;
   /** Pisou nos espinhos e sobreviveu. */
