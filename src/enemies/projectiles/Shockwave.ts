@@ -7,6 +7,7 @@ import type { Projectile } from './Projectile';
 export class Shockwave implements Projectile {
   readonly kind = 'shockwave';
   readonly team = 'enemy';
+  readonly bleeds = false;
   readonly isCounterOpen = false;
   readonly isExecutable = false;
   isGone = false;

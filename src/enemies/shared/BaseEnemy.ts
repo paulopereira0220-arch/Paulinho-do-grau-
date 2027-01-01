@@ -19,6 +19,7 @@ interface Machine<Name extends string> {
 /** O que todo inimigo que anda e luta tem em comum. Cada tipo acrescenta os seus estados e golpes. */
 export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string> implements Enemy {
   readonly team = 'enemy';
+  readonly bleeds = true;
   readonly health: Health;
   readonly posture: Posture;
   readonly motor: EnemyMotor;
@@ -216,6 +217,12 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   private die(): void {
     this.force('dying');
     this.onDeath();
-    this.parts.bus.emit('enemy:died', { x: this.x, y: this.y - this.config.body.height / 2 });
+    const { body, gore } = this.config;
+    this.parts.bus.emit('enemy:died', {
+      x: this.x,
+      y: this.y - body.height / 2,
+      direction: this.lastHitDirection,
+      gore,
+    });
   }
 }

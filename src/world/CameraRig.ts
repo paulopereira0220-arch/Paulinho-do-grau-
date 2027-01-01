@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import type { GameCamera } from '../core/GameCamera';
 import { cameraConfig } from '../data';
 import { clampScroll, smooth } from './cameraMath';
 
@@ -9,7 +9,7 @@ export class CameraRig {
   private ahead = 0;
 
   constructor(
-    private readonly camera: Phaser.Cameras.Scene2D.Camera,
+    private readonly camera: GameCamera,
     private readonly room: { width: number; height: number },
   ) {}
 
@@ -28,7 +28,7 @@ export class CameraRig {
   }
 
   private target(x: number, y: number): { x: number; y: number } {
-    const { width, height } = this.camera;
+    const { viewWidth: width, viewHeight: height } = this.camera;
     return {
       x: clampScroll(x + this.ahead - width / 2, width, this.room.width),
       y: clampScroll(y + cameraConfig.focusOffsetY - height / 2, height, this.room.height + cameraConfig.bottomMargin),

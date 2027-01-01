@@ -1,5 +1,6 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { PixelCanvas } from '../art/PixelCanvas';
+import { BLOOD_FRAME, bloodFrames } from '../effects/bloodArt';
 import {
   DIGIT_FRAME,
   drawDigit,
@@ -9,16 +10,16 @@ import {
   SLASH_STEPS,
   type SlashKind,
 } from '../effects/effectArt';
-import { drawBellRinger, RINGER_FRAME, RINGER_POSES } from '../enemies/bell-ringer/ringerArtist';
-import { drawImp, IMP_FRAME, IMP_POSES } from '../enemies/imp/impArtist';
 import { drawFireball, drawShockwave, PROJECTILE_FRAME, PROJECTILE_FRAMES } from '../enemies/projectiles/projectileArt';
-import { drawShieldBearer, SHIELD_FRAME, SHIELD_POSES } from '../enemies/shield-bearer/shieldArtist';
 import { poseFrames } from '../enemies/spriteFrames';
 import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies/training-dummy/dummyArtist';
 import { drawHero, HERO_FRAME } from '../player/heroArtist';
 import { HERO_POSES, type HeroAnimation } from '../player/heroPoses';
-import { paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
-import { TILE_SIZE } from './roomData';
+import { drawGiantTree, GIANT_FRAME, GIANTS, paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
+import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyArt';
+import { drawPose, frameOf } from '../enemies/sprites/rig';
+import { paintGloom, paintGlow, paintGroundShadow, paintOverhang } from './shadowArt';
+import { GRAVEYARD_STONE, paintTiles } from './tileArt';
 import {
   CROW_FRAME,
   CROW_POSES,
@@ -49,21 +50,18 @@ import {
 export const TEXTURES = {
   player: 'player',
   dummy: 'training-dummy',
-  imp: 'imp',
-  shieldBearer: 'shield-bearer',
-  bellRinger: 'bell-ringer',
   projectile: 'projectile',
   slash: 'fx-slash',
   digits: 'fx-digits',
   spark: 'fx-spark',
   tiles: 'tiles',
   grass: 'grass',
-  wall: 'wall',
   sky: 'bg-sky',
   far: 'bg-far',
   middle: 'bg-middle',
   clouds: 'bg-clouds',
   tree: 'bg-tree',
+  giant: 'bg-giant-tree',
   wisp: 'bg-wisp',
   bell: 'bg-bell',
   crow: 'crow',
@@ -71,23 +69,17 @@ export const TEXTURES = {
   leaf: 'fx-leaf',
   puff: 'fx-puff',
   fog: 'bg-fog',
-  vignette: 'vignette',
+  blood: 'fx-blood',
+  groundShadow: 'ground-shadow',
+  overhang: 'overhang-shadow',
+  glow: 'fx-glow',
+  gloom: 'gloom',
 } as const;
 
-/** Posição de cada desenho na imagem de tiles. */
-export const TILE_FRAMES = { ground: 0, wall: 1 } as const;
+export const enemyTexture = (id: string): string => `enemy-${id}`;
 
 /** Nome do quadro na folha do jogador. Exemplo: "run-3". */
 export const playerFrame = (animation: HeroAnimation, index: number): string => `${animation}-${index}`;
-
-const STONE = {
-  wall: '#15262b',
-  mark: '#20383d',
-  light: '#2b474b',
-  slab: '#4b6d6b',
-  slabShade: '#35524f',
-  edge: '#9dbcae',
-};
 
 function addTexture(
   textures: Phaser.Textures.TextureManager,
@@ -107,26 +99,6 @@ function addPixels(textures: Phaser.Textures.TextureManager, key: string, paint:
   if (textures.exists(key)) return;
   const canvas = paint();
   addTexture(textures, key, canvas.width, canvas.height, (ctx) => canvas.drawTo(ctx, 0, 0));
-}
-
-function paintWall(canvas: PixelCanvas, x: number): void {
-  canvas.rect(x, 0, TILE_SIZE, TILE_SIZE, STONE.wall);
-  for (const y of [7, 15]) canvas.rect(x, y, TILE_SIZE, 1, STONE.mark);
-  canvas.rect(x + 5, 0, 1, 7, STONE.mark);
-  canvas.rect(x + 12, 8, 1, 7, STONE.mark);
-  canvas.rect(x + 7, 1, 3, 1, STONE.light);
-  canvas.rect(x + 1, 9, 2, 1, STONE.light);
-}
-
-function paintTiles(): PixelCanvas {
-  const canvas = new PixelCanvas(TILE_SIZE * 2, TILE_SIZE);
-  paintWall(canvas, 0);
-  canvas.rect(0, 0, TILE_SIZE, 5, STONE.slab);
-  canvas.rect(0, 5, TILE_SIZE, 1, STONE.slabShade);
-  canvas.rect(0, 0, TILE_SIZE, 1, STONE.edge);
-  canvas.rect(9, 1, 1, 4, STONE.slabShade);
-  paintWall(canvas, TILE_SIZE);
-  return canvas;
 }
 
 /** Monta uma folha de quadros com nome a partir de desenhos feitos por código. */
@@ -189,12 +161,7 @@ const digitFrames = () =>
   Array.from({ length: 10 }, (_, digit) => ({ name: `${digit}`, draw: () => drawDigit(digit) }));
 
 export function createPlaceholderTextures(textures: Phaser.Textures.TextureManager): void {
-  addPixels(textures, TEXTURES.wall, () => {
-    const canvas = new PixelCanvas(TILE_SIZE, TILE_SIZE);
-    paintWall(canvas, 0);
-    return canvas;
-  });
-  addPixels(textures, TEXTURES.tiles, paintTiles);
+  addPixels(textures, TEXTURES.tiles, () => paintTiles(GRAVEYARD_STONE));
   addPixels(textures, TEXTURES.sky, paintSky);
   addPixels(textures, TEXTURES.far, paintFar);
   addPixels(textures, TEXTURES.middle, paintMiddle);
@@ -203,6 +170,7 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addPixels(textures, TEXTURES.leaf, drawLeaf);
   addPixels(textures, TEXTURES.puff, drawPuff);
   addSheet(textures, TEXTURES.tree, TREE_FRAME, grid(TREE_KINDS, TREE_SWAYS, drawTree), 6);
+  addSheet(textures, TEXTURES.giant, GIANT_FRAME, strip(GIANTS, drawGiantTree));
   addSheet(textures, TEXTURES.grass, GRASS_FRAME, grid(GRASS_KINDS, GRASS_SWAYS, drawGrass));
   addSheet(textures, TEXTURES.wisp, WISP_FRAME, strip(WISP_FRAMES, drawWisp));
   addSheet(textures, TEXTURES.crow, CROW_FRAME, crowFrames());
@@ -210,19 +178,25 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addPixels(textures, TEXTURES.fog, paintFog);
   addSheet(textures, TEXTURES.player, HERO_FRAME, playerFrames());
   addSheet(textures, TEXTURES.dummy, DUMMY_FRAME, dummyFrames());
-  addSheet(textures, TEXTURES.imp, IMP_FRAME, poseFrames(IMP_POSES, drawImp));
-  addSheet(textures, TEXTURES.shieldBearer, SHIELD_FRAME, poseFrames(SHIELD_POSES, drawShieldBearer), 8);
-  addSheet(textures, TEXTURES.bellRinger, RINGER_FRAME, poseFrames(RINGER_POSES, drawBellRinger), 8);
   addSheet(textures, TEXTURES.projectile, PROJECTILE_FRAME, projectileFrames());
   addSheet(textures, TEXTURES.slash, SLASH_FRAME, slashFrames());
   addSheet(textures, TEXTURES.digits, DIGIT_FRAME, digitFrames());
   addPixels(textures, TEXTURES.spark, drawSpark);
-  // Cantos escuros, para o olhar ir para o centro.
-  addTexture(textures, TEXTURES.vignette, 200, 90, (ctx) => {
-    const glow = ctx.createRadialGradient(100, 45, 30, 100, 45, 112);
-    glow.addColorStop(0, '#08141800');
-    glow.addColorStop(1, '#081418c0');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 200, 90);
+  for (const [id, { rig, poses }] of Object.entries<EnemyArt>(ENEMY_ART)) {
+    addSheet(
+      textures,
+      enemyTexture(id),
+      frameOf(rig),
+      poseFrames(poses, (pose) => drawPose(enemySource(id), rig, pose)),
+      8,
+    );
+  }
+  addSheet(textures, TEXTURES.blood, BLOOD_FRAME, bloodFrames());
+  addTexture(textures, TEXTURES.groundShadow, 40, 7, paintGroundShadow);
+  addTexture(textures, TEXTURES.overhang, 16, 56, paintOverhang);
+  addTexture(textures, TEXTURES.glow, 64, 64, paintGlow);
+  addTexture(textures, TEXTURES.gloom, 256, 144, (ctx, texture) => {
+    paintGloom(ctx, texture);
+    texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   });
 }

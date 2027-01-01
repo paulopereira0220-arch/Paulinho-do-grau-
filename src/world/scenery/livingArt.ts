@@ -1,5 +1,6 @@
 import { PixelCanvas, type Point } from '../../art/PixelCanvas';
-import { random, tree, COLORS } from '../graveyardArt';
+import { grain, patches, random } from '../../art/noise';
+import { COLORS, mistTree } from '../graveyardArt';
 
 // Partes do cemitério que se mexem. Cada desenho tem vários quadros prontos; em jogo só se troca o quadro.
 
@@ -7,40 +8,47 @@ import { random, tree, COLORS } from '../graveyardArt';
 export const swayFrame = (sway: number, frames: number): number =>
   Math.round(((Math.max(-1, Math.min(1, sway)) + 1) / 2) * (frames - 1));
 
-export const TREE_FRAME = { width: 410, height: 270, originX: 205, originY: 264 } as const;
-export const TREE_SWAYS = 9;
+export const TREE_FRAME = { width: 340, height: 270, originX: 170, originY: 262 } as const;
+export const TREE_SWAYS = 7;
 const TREES = [
-  { seed: 41, size: 72 },
-  { seed: 77, size: 80 },
+  { seed: 41, thick: true },
+  { seed: 86, thick: false },
+  { seed: 12, thick: false },
 ] as const;
 export const TREE_KINDS = TREES.length;
 
 export function drawTree(kind: number, frame: number): PixelCanvas {
-  const { seed, size } = TREES[kind]!;
+  const { seed, thick } = TREES[kind]!;
   const canvas = new PixelCanvas(TREE_FRAME.width, TREE_FRAME.height, TREE_FRAME.originX, TREE_FRAME.originY);
-  const sway = (frame / (TREE_SWAYS - 1)) * 2 - 1;
-  tree(canvas, seed, 0, 0, size, COLORS.nearTree, sway);
-  canvas.stroke([-5, -4], [-3, -size * 0.7], 2, 1, COLORS.nearTreeLight);
+  mistTree(canvas, seed, thick, (frame / (TREE_SWAYS - 1)) * 2 - 1);
   return canvas;
 }
 
-export const GRASS_FRAME = { width: 24, height: 18, originX: 12, originY: 17 } as const;
-export const GRASS_KINDS = 6;
+export const GRASS_FRAME = { width: 34, height: 26, originX: 17, originY: 24 } as const;
+export const GRASS_KINDS = 8;
 export const GRASS_SWAYS = 7;
+const GRASS_BRIGHT = ['#8a4c22', '#b76a2f', '#dd8d3d', '#f2b45c', '#ffdb8a'];
+const GRASS_DARK = ['#1c1516', '#352624', '#543327', '#7a4526', '#a8622e'];
 
-/** Tufo de capim. As pontas andam mais que a raiz. */
+/** Moita de capim queimado. Os quatro primeiros tipos pegam luz; os outros ficam na sombra. */
 export function drawGrass(kind: number, frame: number): PixelCanvas {
   const canvas = new PixelCanvas(GRASS_FRAME.width, GRASS_FRAME.height, GRASS_FRAME.originX, GRASS_FRAME.originY);
   const sway = (frame / (GRASS_SWAYS - 1)) * 2 - 1;
   const next = random(kind * 97 + 13);
-  for (let i = 0; i < 6 + kind * 2; i++) {
-    const x = -7 + next() * 14;
-    const height = 3 + next() * (kind > 3 ? 12 : 7);
-    const lean = (next() - 0.5) * 4 + sway * height * 0.62;
+  const colors = kind < 4 ? GRASS_BRIGHT : GRASS_DARK;
+  const blades = 20 + (kind % 4) * 5;
+  for (let i = 0; i < blades; i++) {
+    const t = i / blades;
+    const x = -11 + next() * 22;
+    // Atrás as folhas são altas e escuras; na frente, baixas e acesas.
+    const height = (5 + (kind % 4) * 2) * (1.25 - t * 0.75) * (1 - Math.abs(x) / 24) * (0.6 + next() * 0.7);
+    const lean = (next() - 0.5) * 5 + sway * height * 0.6;
+    const color = colors[Math.min(4, Math.floor(t * 3 + next() * 2.2))]!;
     const middle: Point = [x + lean * 0.3, -height * 0.55];
-    const color = next() > 0.55 ? '#b3954f' : next() > 0.4 ? '#7c6638' : '#5d5433';
-    canvas.stroke([x, 0], middle, 1, 1, color);
-    canvas.stroke(middle, [x + lean, -height + Math.abs(lean) * 0.25], 1, 1, color);
+    canvas.stroke([x, 1], middle, 1, 1, color);
+    const tip: Point = [x + lean, -height + Math.abs(lean) * 0.25];
+    canvas.stroke(middle, tip, 1, 1, color);
+    if (next() > 0.7) canvas.rect(tip[0] - 1, tip[1], 2, 1, colors[Math.min(4, Math.floor(t * 3) + 2)]!);
   }
   return canvas;
 }
@@ -130,8 +138,8 @@ export type FrontKind = (typeof FRONT_KINDS)[number];
 export function drawFront(kind: FrontKind, frame: number): PixelCanvas {
   const canvas = new PixelCanvas(FRONT_FRAME.width, FRONT_FRAME.height, FRONT_FRAME.originX, FRONT_FRAME.originY);
   const sway = (frame / (FRONT_SWAYS - 1)) * 2 - 1;
-  const dark = '#0a1519';
-  const edge = '#1b3137';
+  const dark = '#050809';
+  const edge = '#2a1b17';
   if (kind === 'cross') {
     canvas.stroke([-6, 0], [2, -58], 9, 8, dark);
     canvas.stroke([-15, -40], [19, -44], 8, 7, dark);
@@ -170,26 +178,16 @@ export function drawFront(kind: FrontKind, frame: number): PixelCanvas {
   return canvas;
 }
 
-/** Nuvens baixas em camada própria, para poderem andar. */
+/** Nuvens baixas em camada própria, com o mesmo serrilhado do céu, para poderem andar. */
 export function paintClouds(): PixelCanvas {
   const width = 1024;
   const canvas = new PixelCanvas(width, 256);
-  const next = random(83);
-  for (let i = 0; i < 15; i++) {
-    const x = next() * width;
-    const y = 40 + next() * 150;
-    const size = 0.6 + next() * 0.9;
-    for (const [dy, color] of [
-      [4, '#5f938f'],
-      [0, '#8ab5ac'],
-      [-3, '#a9cabc'],
-    ] as const) {
-      for (let puff = 0; puff < 7; puff++) {
-        const px = x + (puff - 3) * 24 * size + next() * 12;
-        const rx = (30 - Math.abs(puff - 3) * 5) * size * (dy < 0 ? 0.6 : 1);
-        const ry = (8 - Math.abs(puff - 3) * 1.4) * size * (dy < 0 ? 0.5 : 1);
-        for (const offset of [-width, 0, width]) canvas.ellipse(px + offset, y + dy, rx, Math.max(1, ry), color);
-      }
+  for (let x = 0; x < width; x++) {
+    for (let y = 0; y < 256; y++) {
+      const slip = y + grain(x, 0, 15) * 8 + grain(Math.floor(x / 3), 1, 16) * 7;
+      const n = patches((x / width) * 7, slip / 40, 61, 7) * 0.65 + patches((x / width) * 24, slip / 17, 62, 24) * 0.35;
+      const edge = n - Math.abs(slip - 110) / 300;
+      if (edge > 0.47) canvas.set(x, y, COLORS.sky[edge > 0.58 ? 6 : edge > 0.52 ? 5 : 4]!);
     }
   }
   return canvas;
@@ -197,7 +195,7 @@ export function paintClouds(): PixelCanvas {
 
 export function drawBell(): PixelCanvas {
   const canvas = new PixelCanvas(11, 13, 5, 0);
-  canvas.rect(-1, 0, 2, 3, '#3f6462');
+  canvas.rect(-1, 0, 2, 3, '#56705f');
   canvas.polygon(
     [
       [-2, 2],
@@ -205,9 +203,9 @@ export function drawBell(): PixelCanvas {
       [4, 10],
       [-4, 10],
     ],
-    '#3f6462',
+    '#56705f',
   );
-  canvas.rect(0, 11, 1, 1, '#2c4b4b');
+  canvas.rect(0, 11, 1, 1, '#3b4b47');
   return canvas;
 }
 

@@ -23,6 +23,7 @@ export class Fireball implements Projectile {
   readonly isCounterOpen = false;
   readonly isExecutable = false;
   team: Team = 'enemy';
+  readonly bleeds = false;
   isGone = false;
   previous: { x: number; y: number };
   private swing: Swing;

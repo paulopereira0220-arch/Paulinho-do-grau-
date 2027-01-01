@@ -36,6 +36,7 @@ export interface PlayerParts {
 /** Lógica do jogador. O desenho fica em PlayerView. */
 export class Player implements Combatant {
   readonly team = 'player';
+  readonly bleeds = true;
   readonly isCounterOpen = false;
   readonly isExecutable = false;
   private readonly motor: PlayerMotor;

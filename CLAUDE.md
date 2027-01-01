@@ -32,7 +32,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 Todo envio roda os testes. Só a `main` vai para o GitHub Pages, por `.github/workflows/deploy.yml`.
 Link: https://paulopereira0220-arch.github.io/Paulinho-do-grau-/
 
-Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma sala (sem mexer no save).
+Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma sala (sem mexer no save); `?res=1` usa a resolução simples.
 
 ## Arquitetura
 
@@ -50,9 +50,17 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - Inimigos: uma pasta por tipo em `src/enemies/` (lógica, estados, desenho). `shared/BaseEnemy.ts` tem vida, postura, corpo,
   golpes e os estados comuns (ferido, atordoado, quebrado, morrendo). `shared/Pack.ts` limita o grupo: 2 atacam, 1 atira.
   Projéteis em `projectiles/`. Números em `src/data/enemies/`.
+- **Desenho dos inimigos:** são PNGs do dono em `src/enemies/sprites/`, copiados pixel por pixel de `references/inimigos-fase1.jpg`.
+  **Nunca repintar nem redesenhar.** `rig.ts` anima só movendo partes inteiras (pernas, tronco, inclinação); as poses ficam em `poses.ts`
+  e o tamanho, em `scale` de `enemyArt.ts` (múltiplos de 0,5). `tests/sprites.test.ts` garante que nenhum pixel muda.
 - **Inimigo novo:** copie a pasta `shield-bearer` e o `shieldBearer.json`; depois registre o esquema em `data/index.ts`,
-  o nome em `ENEMY_KINDS`, a textura em `placeholderTextures.ts` e a fábrica em `createEnemy.ts`. Variação só de números: basta outro JSON.
+  o nome em `ENEMY_KINDS`, o desenho em `sprites/enemyArt.ts` e a fábrica em `createEnemy.ts`. Variação só de números: basta outro JSON
+  (o herege voador é um `Imp` com `heretic.json`).
+- Tela: o jogo pensa em 360 px de altura, mas é desenhado com 2 pixels por pixel (`resolution` em `App.ts`, `core/GameCamera.ts`).
+  Se ficar lento, cai sozinho para 1. `?res=1` força a simples. Use `viewOf(scene)`, nunca `camera.width`.
 - Efeitos: `src/effects/CombatEffects.ts` só escuta eventos. Nenhuma regra de jogo entra ali.
+- Sangue: `src/effects/Blood.ts` (gotas, manchas, pedaços e poças, tudo reaproveitado). Quantidades em `effects.json`. `bleeds` diz quem sangra.
+- Luz e sombra: `GroundShadows.ts` (sombra dos personagens), `RoomView.ts` (sombra das plataformas), `gloom` (breu em volta do Paulinho).
 - Cenário vivo: `src/world/scenery/`. `Wind` é o vento único; capim, árvores e folhas obedecem a ele. Números em `scenery.json`.
   Cada desenho tem quadros prontos (`livingArt.ts`) e em jogo só se troca o quadro. É só enfeite, sem regra de jogo.
 - Animações: as poses-chave ficam em `heroPoses.ts`; `action` e `through` calculam os quadros do meio.
@@ -73,20 +81,25 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Recarga do dash** conta a partir do começo do dash. Pular interrompe o dash.
 - **Pulo duplo** fica bloqueado até a Etapa 6, mas as salas de treino o emprestam (campo `lends` da sala).
   O segundo pulo completa a altura que faltou no primeiro e não é cortado ao soltar o botão: dois toques rápidos sempre chegam a 7 tiles.
-- **Cenário da fase 1** é o cemitério diante do mosteiro, pela referência do dono. Ver `docs/ART_GUIDE.md`.
+- **Cenário da fase 1** é o cemitério diante do mosteiro, **igual ao primeiro quadro** de `references/cenarios-por-fase.jpg`, a pedido do dono. Ver `docs/ART_GUIDE.md`.
 - **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
 - **Crítico** é sempre x2 e nunca se acumula: o Corte Dimensional causa 60 mesmo em inimigo atordoado.
 - **Pulo cancela a recuperação da garra**, como o dash. Sem isso, o botão Pular parecia falhar durante os golpes.
 - **Morrer**, por enquanto, só recomeça a sala com a vida cheia. Frascos de cura e altar entram na Etapa 5.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
-- **Laranja** é aviso de golpe em todos os inimigos. O **Sineiro** não é interrompido por golpes comuns; só pelo aparo ou pela postura.
+- **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
 - Salas de teste em linha: `T3` (treino, é a inicial), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
+- **Caminho da esquerda para a direita:** entrar pela esquerda e sair pela direita, em todas as salas. Pedido do dono.
+
 ## Personagens (imagens oficiais)
+
+- `references/inimigos-fase1.jpg`: os seis inimigos, para usar **exatamente** como estão. Mangual e clava: brutamontes (`imp`).
+  Chapéu e cajado: herege voador (`impFlying`). Capuz marrom e preto: lanceiros (`shieldBearer`). Grandão: minichefe (`bellRinger`).
 
 - `references/protagonista.jpg`: **Paulinho do Grau**, o de vermelho. Cores medidas na imagem: casaco `#19110E`, vermelho `#690D05`
   na sombra (usar `#A01414` na luz), pele `#EBC285` / `#B58149`, botas `#352D27`, pelo `#5D5952`.
 - `references/chefe-fase1.jpg`: **Azhariel**, o de azul, chefe da fase 1. Azul-noite `#0F141E` / `#203040`, petróleo `#204960`,
   gelo `#4EBFE3`, prata `#BFD3D7` / `#959D9F`, pele `#F1D4A7` / `#CDA57E`.
-- As imagens mandam sobre o texto do GDD. São guia de desenho, não sprites: não reduzir direto para o jogo.
+- As imagens mandam sobre o texto do GDD. As dos dois personagens são guia de desenho, não sprites: não reduzir direto para o jogo.

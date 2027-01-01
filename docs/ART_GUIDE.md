@@ -46,15 +46,18 @@ Quadros: `still-` (parado) ou `armed-` (com maça) mais `idle`, `stunned`, `brok
 
 ## Inimigos da fase 1
 
-Poses em `impArtist.ts`, `shieldArtist.ts` e `ringerArtist.ts`, sempre olhando para a direita. Todo golpe tem três quadros:
-preparação (com algo **laranja aceso**), acerto e recuperação.
+Desenhos do dono, em `src/enemies/sprites/`, iguais a `references/inimigos-fase1.jpg` (só virados para a direita). **Não repintar.**
 
-| Chave | Quadro | Pés em | Animações |
+| Arquivo | Tamanho | Na tela | Inimigo |
 |---|---|---|---|
-| `imp` | 76 x 64 | 38, 54 | idle, walk, fly, punch, spit, dive, laugh, scared, hurt, stunned, broken |
-| `shield-bearer` | 128 x 80 | 64, 74 | idle, walk, turn, thrust, hurt, stunned, broken |
-| `bell-ringer` | 190 x 128 | 95, 120 | idle, walk, hammer, quake, chargeReady, charge, stunned, broken |
-| `projectile` | 34 x 28 | meio | fireball, shockwave |
+| `flail-brute`, `club-brute` | 27x34, 24x33 | 1,5x | Brutamontes do chão |
+| `heretic` | 37x51 | 1,5x | Herege voador |
+| `brown-pikeman`, `black-pikeman` | 40x36, 40x35 | 1,5x | Lanceiros |
+| `horned-demon` | 40x62 | 2x | Minichefe |
+| `projectile` | 34x28 | 1x | `fireball`, `shockwave` (desenhados por código) |
+
+As animações só deslocam partes inteiras (`poses.ts`). Todo golpe tem três quadros: preparação (com uma **brasa laranja** na arma), acerto e recuperação.
+Para trocar um desenho, substitua o PNG e confira em `enemyArt.ts` o tamanho, o centro e as caixas das pernas.
 
 ## Efeitos de combate
 
@@ -65,25 +68,30 @@ Cores com significado: vermelho é o Paulinho, violeta é o Corte Dimensional, a
 
 | Chave | Tamanho | Conteúdo | Velocidade do parallax |
 |---|---|---|---|
-| `bg-sky` | 800x360 | Céu esverdeado com névoa | fixo |
-| `bg-far` | 1024x512 | Mosteiro, colinas e árvores ao longe | 0,12 |
-| `bg-middle` | 1024x512 | Túmulos, cruzes e monumento | 0,35 |
-| `bg-fog` | 512x128 | Névoa, usada em duas faixas | 0,4 e 0,7 |
-| `tiles` | 32x16 | Quadro 0: chão. Quadro 1: parede | 1 |
-| `wall` | 16x16 | Parede em volta da sala | 1 |
+| `bg-sky` | 1024x360 | Nuvens verde-claras em camadas, com borda serrilhada | 0,03 |
+| `bg-far` | 1024x512 | Mosteiro e túmulos quase sumidos na névoa | 0,12 |
+| `bg-middle` | 2048x512 | Lápides, cruzes, monumento e capim queimado | 0,35 |
+| `bg-fog` | 512x128 | Névoa em pedaços, usada em quatro faixas | 0,2 a 1,15 |
+| `tiles` | 800x16 | Todas as bordas de pedra (`tileArt.ts`), em 3 versões; depois pedra funda e breu | 1 |
 
 Partes que se mexem (quadros chamados `tipo-balanço`, do vento para a esquerda ao vento para a direita):
 
 | Chave | Quadro | Conteúdo |
 |---|---|---|
-| `bg-clouds` | 1024x256 | Nuvens, em duas faixas que andam |
-| `bg-tree` | 410x270 | 2 árvores x 9 balanços |
+| `bg-clouds` | 1024x256 | Nuvens que andam devagar |
+| `bg-tree` | 340x270 | 3 árvores da névoa x 7 balanços |
+| `bg-giant-tree` | 470x290 | 2 troncos escuros da frente, com luz quente na beirada |
 | `bg-wisp` | 26x32 | Fogo-fátuo, 6 quadros |
 | `bg-bell` | 11x13 | Sino do mosteiro |
-| `grass` | 24x18 | 6 tufos x 7 balanços |
+| `grass` | 34x26 | 8 moitas x 7 balanços: 4 no sol, 4 na sombra |
+| `fx-blood` | 26x16 | Gotas, manchas, escorridos e pedaços (`bloodArt.ts`) |
+| `gloom`, `fx-glow`, `ground-shadow`, `overhang-shadow` | vários | Luz e sombra (`shadowArt.ts`) |
 | `crow` | 20x16 | `rest`, `look`, `peck`, `up`, `middle`, `down` |
 | `fg-front` | 120x84 | Silhuetas na frente de tudo, 4 tipos x 7 balanços |
 | `fx-leaf`, `fx-puff` | 5x3, 9x7 | Folha e poeira, em branco: a cor vem na hora |
+
+O modelo é o primeiro quadro de `references/cenarios-por-fase.jpg`, e as cores foram medidas nele: fundo claro e enevoado, pedra
+escura na frente e capim laranja só onde o sol bate. O personagem escuro sempre fica contra o fundo claro.
 
 As camadas se repetem para os lados sem emenda. Só a parte de cima (360 px) aparece na tela.
 

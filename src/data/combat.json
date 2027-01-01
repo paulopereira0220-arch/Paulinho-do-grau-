@@ -12,21 +12,87 @@
     "comboWindow": 0.35,
     "comboBuffer": 0.25,
     "combo": [
-      { "damage": 8, "posture": 10, "windup": 0.07, "active": 0.07, "recovery": 0.15, "range": 34, "top": -42, "height": 38, "lunge": 30, "hitStop": 0.05 },
-      { "damage": 8, "posture": 10, "windup": 0.07, "active": 0.07, "recovery": 0.15, "range": 34, "top": -46, "height": 42, "lunge": 30, "hitStop": 0.05 },
-      { "damage": 16, "posture": 22, "windup": 0.16, "active": 0.08, "recovery": 0.26, "range": 44, "top": -46, "height": 44, "lunge": 190, "hitStop": 0.1 }
+      {
+        "damage": 8,
+        "posture": 10,
+        "windup": 0.07,
+        "active": 0.07,
+        "recovery": 0.15,
+        "range": 34,
+        "top": -42,
+        "height": 38,
+        "lunge": 30,
+        "hitStop": 0.05
+      },
+      {
+        "damage": 8,
+        "posture": 10,
+        "windup": 0.07,
+        "active": 0.07,
+        "recovery": 0.15,
+        "range": 34,
+        "top": -46,
+        "height": 42,
+        "lunge": 30,
+        "hitStop": 0.05
+      },
+      {
+        "damage": 16,
+        "posture": 22,
+        "windup": 0.16,
+        "active": 0.08,
+        "recovery": 0.26,
+        "range": 44,
+        "top": -46,
+        "height": 44,
+        "lunge": 190,
+        "hitStop": 0.1
+      }
     ],
-    "air": { "damage": 10, "posture": 12, "windup": 0.08, "active": 0.09, "recovery": 0.13, "range": 36, "top": -40, "height": 54, "lunge": 0, "hitStop": 0.05 }
+    "air": {
+      "damage": 10,
+      "posture": 12,
+      "windup": 0.08,
+      "active": 0.09,
+      "recovery": 0.13,
+      "range": 36,
+      "top": -40,
+      "height": 54,
+      "lunge": 0,
+      "hitStop": 0.05
+    }
   },
   "dimensional": {
     "cost": 40,
     "interruptRefund": 0.5,
     "dashCancelFrom": 0.5,
-    "attack": { "damage": 30, "posture": 60, "windup": 0.45, "active": 0.1, "recovery": 0.4, "range": 120, "top": -40, "height": 34, "lunge": 0, "hitStop": 0.14 }
+    "attack": {
+      "damage": 30,
+      "posture": 60,
+      "windup": 0.45,
+      "active": 0.1,
+      "recovery": 0.4,
+      "range": 120,
+      "top": -40,
+      "height": 34,
+      "lunge": 0,
+      "hitStop": 0.14
+    }
   },
   "parry": { "window": 0.15, "recovery": 0.35, "safeTime": 0.3, "hitStop": 0.1 },
   "execution": {
     "reach": 48,
-    "attack": { "damage": 100, "posture": 0, "windup": 0.28, "active": 0.08, "recovery": 0.3, "range": 52, "top": -44, "height": 44, "lunge": 0, "hitStop": 0.14 }
+    "attack": {
+      "damage": 100,
+      "posture": 0,
+      "windup": 0.28,
+      "active": 0.08,
+      "recovery": 0.3,
+      "range": 52,
+      "top": -44,
+      "height": 44,
+      "lunge": 0,
+      "hitStop": 0.14
+    }
   }
 }

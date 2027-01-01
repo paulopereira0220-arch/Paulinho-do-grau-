@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { combatConfig, effectsConfig } from '../data';
+import type { Enemy } from '../enemies/Enemy';
 import type { EventBus, GameEvents } from '../services/EventBus';
 import { smooth } from '../world/cameraMath';
 import { TEXTURES } from '../world/placeholderTextures';
+import { viewOf } from '../core/GameCamera';
+import { Blood } from './Blood';
 import { DIGIT_FRAME, SLASH_STEPS, type SlashKind } from './effectArt';
 import { RiftPipeline } from './RiftPipeline';
 
@@ -32,6 +35,8 @@ export class CombatEffects {
   private readonly slashes: { image: Phaser.GameObjects.Image; kind: SlashKind; life: number }[];
   private readonly numbers: FloatingNumber[];
   private readonly sparks: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly blood: Blood;
+  private nextDrip = 0;
   private readonly graphics: Phaser.GameObjects.Graphics;
   private readonly shade: Phaser.GameObjects.Rectangle;
   private nextSlash = 0;
@@ -45,7 +50,9 @@ export class CombatEffects {
   constructor(
     private readonly scene: Phaser.Scene,
     bus: EventBus,
+    solidAt: (x: number, y: number) => boolean,
   ) {
+    this.blood = new Blood(scene, solidAt);
     this.slashes = Array.from({ length: 4 }, () => ({
       image: scene.add.image(0, 0, TEXTURES.slash).setDepth(12).setVisible(false),
       kind: 'attack1',
@@ -89,7 +96,10 @@ export class CombatEffects {
         this.shake('dimensional');
       }),
       bus.on('combat:posture-broken', ({ x, y }) => this.burst(x, y, 0xe8edf2, 14)),
-      bus.on('enemy:died', ({ x, y }) => this.burst(x, y, 0xbfae86, 22)),
+      bus.on('enemy:died', ({ x, y, direction, gore }) => {
+        this.burst(x, y, 0xbfae86, 12);
+        if (gore > 0) this.blood.gore(x, y, direction, gore);
+      }),
       bus.on('dimensional:charge', (charge) => {
         this.charge = { ...charge, y: charge.y + CUT_HEIGHT, time: 0 };
       }),
@@ -107,7 +117,20 @@ export class CombatEffects {
     };
   }
 
+  /** Inimigos muito feridos vão pingando por onde passam. */
+  drip(enemies: readonly Enemy[], dt: number): void {
+    this.nextDrip -= dt;
+    if (this.nextDrip > 0) return;
+    this.nextDrip = effectsConfig.blood.dripEvery;
+    for (const { bleeds, health, hurtbox } of enemies) {
+      if (!bleeds || health.isEmpty || health.current > health.max * effectsConfig.blood.woundedAt) continue;
+      const x = hurtbox.x + Math.random() * hurtbox.width;
+      this.blood.spray(x, hurtbox.y + hurtbox.height * 0.6, 1, 1, 0.15);
+    }
+  }
+
   render(dt: number): void {
+    this.blood.update(dt);
     this.shakeTime = Math.max(0, this.shakeTime - dt);
     for (const slash of this.slashes) this.renderSlash(slash, dt);
     for (const number of this.numbers) this.renderNumber(number, dt);
@@ -137,11 +160,13 @@ export class CombatEffects {
     slash.image.setPosition(Math.round(x + facing * (range * 0.72)), Math.round(y - 25)).setScale(facing, 1);
   }
 
-  private onHit({ x, y, amount, critical, strength, target }: GameEvents['combat:hit']): void {
+  private onHit({ x, y, amount, critical, strength, target, direction, bleeds }: GameEvents['combat:hit']): void {
     const onPlayer = target === 'player';
     const color = onPlayer ? 0xff5a4a : critical ? CRITICAL : 0xffffff;
     this.showNumber(x, y - 14, amount, color, critical ? effectsConfig.criticalNumberScale : effectsConfig.numberScale);
     this.burst(x, y, strength === 'dimensional' ? VIOLET : color, critical ? 20 : 9);
+    if (bleeds)
+      this.blood.spray(x, y, direction, effectsConfig.blood[onPlayer ? 'player' : strength], critical ? 1.3 : 1);
     this.shake(onPlayer ? 'hurt' : strength);
     if (critical && strength !== 'dimensional') this.shake('critical');
   }
@@ -268,12 +293,13 @@ export class CombatEffects {
   private updateWarp(open: number): void {
     if (!this.pipeline || !this.rift) return;
     const camera = this.scene.cameras.main;
-    const from = (this.rift.x - camera.scrollX) / camera.width;
-    const to = from + (this.rift.facing * this.rift.range) / camera.width;
+    const view = viewOf(this.scene);
+    const from = (this.rift.x - camera.scrollX) / view.width;
+    const to = from + (this.rift.facing * this.rift.range) / view.width;
     this.pipeline.start = Math.min(from, to);
     this.pipeline.end = Math.max(from, to);
-    this.pipeline.line = 1 - (this.rift.y - camera.scrollY) / camera.height;
-    this.pipeline.shift = (effectsConfig.riftShift * open * this.rift.facing) / camera.width;
+    this.pipeline.line = 1 - (this.rift.y - camera.scrollY) / view.height;
+    this.pipeline.shift = (effectsConfig.riftShift * open * this.rift.facing) / view.width;
   }
 
   private stopWarp(): void {

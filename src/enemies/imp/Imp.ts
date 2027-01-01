@@ -97,7 +97,7 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
   /** Há caminho livre até o jogador, sem plataforma ou parede no meio? */
   seesPlayer(): boolean {
     const { player, solidAt } = this.parts;
-    const [fromX, fromY] = [this.x, this.y - 17];
+    const [fromX, fromY] = [this.x, this.y + this.config.shotFrom.y];
     const [dx, dy] = [player.x - fromX, player.y - 20 - fromY];
     const steps = Math.ceil(Math.hypot(dx, dy) / 8);
     for (let i = 1; i < steps; i++) if (solidAt(fromX + (dx * i) / steps, fromY + (dy * i) / steps)) return false;

@@ -10,6 +10,20 @@
   "numberScale": 2,
   "criticalNumberScale": 3,
   "maxParticles": 90,
+  "blood": {
+    "light": 14,
+    "heavy": 26,
+    "dimensional": 34,
+    "execution": 44,
+    "player": 8,
+    "death": 46,
+    "gibs": 9,
+    "maxDrops": 180,
+    "maxStains": 220,
+    "maxGibs": 44,
+    "woundedAt": 0.55,
+    "dripEvery": 0.16
+  },
   "shake": {
     "light": { "time": 0.06, "pixels": 1 },
     "heavy": { "time": 0.11, "pixels": 2.5 },

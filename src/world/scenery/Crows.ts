@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { sceneryConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
-import { random } from '../graveyardArt';
+import { random } from '../../art/noise';
 import { TEXTURES } from '../placeholderTextures';
 import { isSolid, tileToWorld, type RoomData } from '../roomData';
 import { CROW_FRAME, type CrowPose } from './livingArt';

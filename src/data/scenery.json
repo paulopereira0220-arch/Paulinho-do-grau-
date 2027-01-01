@@ -4,5 +4,6 @@
   "leaves": { "every": 0.32, "max": 26 },
   "wisps": 4,
   "crows": { "perRoom": 3, "scareDistance": 76, "flock": 5, "flockEvery": 16 },
-  "bellEvery": 9
+  "bellEvery": 9,
+  "gloom": { "scale": 8, "strength": 0.8 }
 }

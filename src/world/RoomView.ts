@@ -1,32 +1,64 @@
 import type Phaser from 'phaser';
 import { cameraConfig } from '../data';
-import { TEXTURES, TILE_FRAMES } from './placeholderTextures';
+import { TEXTURES } from './placeholderTextures';
 import { isSolid, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
+import { edgeFrame, OPEN, TILE_FRAMES } from './tileArt';
 
 /** Monta a sala na cena: tiles com colisão e parede em volta. */
 export function buildRoom(scene: Phaser.Scene, room: RoomData): Phaser.Tilemaps.TilemapLayer {
   const size = roomPixelSize(room);
   paintSurroundings(scene, room, size);
 
-  const data = room.tiles.map((row, y) =>
-    [...row].map((_, x) => {
-      if (!isSolid(room, x, y)) return -1;
-      return y > 0 && !isSolid(room, x, y - 1) ? TILE_FRAMES.ground : TILE_FRAMES.wall;
-    }),
-  );
+  const data = room.tiles.map((row, y) => [...row].map((_, x) => tileFrame(room, x, y)));
   const map = scene.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
   const tileset = map.addTilesetImage(TEXTURES.tiles, TEXTURES.tiles, TILE_SIZE, TILE_SIZE);
   const layer = tileset && map.createLayer(0, tileset, 0, 0);
   if (!layer) throw new Error(`Não foi possível montar a sala ${room.id}`);
   layer.setCollisionByExclusion([-1]);
+  hangShadows(scene, room);
   return layer as Phaser.Tilemaps.TilemapLayer;
+}
+
+/** Quanto mais longe do ar, mais escura a pedra. Fora da sala conta como pedra. */
+function tileFrame(room: RoomData, x: number, y: number): number {
+  if (!isSolid(room, x, y)) return -1;
+  const open = (dx: number, dy: number) => room.tiles[y + dy]?.[x + dx] !== undefined && !isSolid(room, x + dx, y + dy);
+  const near = (distance: number) => {
+    for (let dy = -distance; dy <= distance; dy++)
+      for (let dx = -distance; dx <= distance; dx++) if (open(dx, dy)) return true;
+    return false;
+  };
+  if (!near(1)) return near(2) ? TILE_FRAMES.shade : TILE_FRAMES.deep;
+  const mask =
+    (open(0, -1) ? OPEN.up : 0) |
+    (open(1, 0) ? OPEN.right : 0) |
+    (open(0, 1) ? OPEN.down : 0) |
+    (open(-1, 0) ? OPEN.left : 0);
+  return edgeFrame(mask, x * 7 + y * 13);
+}
+
+/** Uma faixa de sombra debaixo de cada plataforma e do teto. */
+function hangShadows(scene: Phaser.Scene, room: RoomData): void {
+  room.tiles.forEach((row, y) => {
+    const hangs = (x: number) => isSolid(room, x, y) && y + 1 < room.tiles.length && !isSolid(room, x, y + 1);
+    for (let x = 0; x < row.length; x++) {
+      if (!hangs(x)) continue;
+      const start = x;
+      while (hangs(x + 1)) x++;
+      scene.add
+        .image(start * TILE_SIZE, (y + 1) * TILE_SIZE, TEXTURES.overhang)
+        .setOrigin(0)
+        .setScale(x - start + 1, 1)
+        .setDepth(3);
+    }
+  });
 }
 
 /** Em telas mais largas que a sala, a sobra vira parede em vez de vazio. */
 function paintSurroundings(scene: Phaser.Scene, room: RoomData, size: { width: number; height: number }): void {
   const margin = cameraConfig.maxViewWidth;
   const wall = (x: number, y: number, width: number, height: number) =>
-    scene.add.tileSprite(x, y, width, height, TEXTURES.wall).setOrigin(0);
+    scene.add.rectangle(x, y, width, height, 0x04080a).setOrigin(0);
   wall(-margin, -margin, margin, size.height + margin * 2);
   wall(size.width, -margin, margin, size.height + margin * 2);
   wall(0, -margin, size.width, margin);
@@ -36,9 +68,9 @@ function paintSurroundings(scene: Phaser.Scene, room: RoomData, size: { width: n
   for (const { area } of room.doors) {
     const y = area.y * TILE_SIZE;
     const height = area.h * TILE_SIZE;
-    if (area.x === 0) scene.add.rectangle(-margin, y, margin, height, 0x05070c).setOrigin(0);
+    if (area.x === 0) scene.add.rectangle(-margin, y, margin, height, 0x010203).setOrigin(0);
     if ((area.x + area.w) * TILE_SIZE === size.width) {
-      scene.add.rectangle(size.width, y, margin, height, 0x05070c).setOrigin(0);
+      scene.add.rectangle(size.width, y, margin, height, 0x010203).setOrigin(0);
     }
   }
 }

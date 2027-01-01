@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FixedStepper, STEP_SECONDS } from '../core/FixedStepper';
+import { GameCamera } from '../core/GameCamera';
 import { CombatSystem } from '../core/combat/CombatSystem';
 import { combatConfig, playerConfig } from '../data';
 import { CombatEffects } from '../effects/CombatEffects';
@@ -14,6 +15,7 @@ import type { PhysicsBody } from '../player/PlayerMotor';
 import { PlayerView } from '../player/PlayerView';
 import type { Services } from '../services';
 import { CameraRig } from '../world/CameraRig';
+import { GroundShadows } from '../world/GroundShadows';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
 import { isSolidAt, roomPixelSize, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
 import { buildRoom } from '../world/RoomView';
@@ -35,6 +37,9 @@ export class RoomScene extends Phaser.Scene {
   private enemies: SpawnedEnemy[] = [];
   private projectiles!: Projectiles;
   private projectilesView!: ProjectilesView;
+  private bossHealth: number | null | undefined;
+  private camera!: GameCamera;
+  private shadows!: GroundShadows;
   private effects!: CombatEffects;
   private hitStop = 0;
   private movement!: MovementEffects;
@@ -57,6 +62,7 @@ export class RoomScene extends Phaser.Scene {
     this.leaving = false;
     this.stepper = new FixedStepper();
     createPlaceholderTextures(this.textures);
+    this.camera = GameCamera.install(this);
     this.scenery = new LivingScenery(this, this.room, bus);
     const ground = buildRoom(this, this.room);
 
@@ -97,17 +103,24 @@ export class RoomScene extends Phaser.Scene {
     };
     const size = roomPixelSize(this.room);
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    this.enemies = this.room.enemies.map(({ kind, ...tile }) =>
-      createEnemy(kind, this, { ...shared, ...tileToWorld(tile) }),
+    this.enemies = this.room.enemies.map(({ kind, ...tile }, index, all) =>
+      createEnemy(
+        kind,
+        this,
+        { ...shared, ...tileToWorld(tile) },
+        all.slice(0, index).filter((other) => other.kind === kind).length,
+      ),
     );
     this.projectilesView = new ProjectilesView(this, this.projectiles);
-    this.effects = new CombatEffects(this, bus);
+    this.shadows = new GroundShadows(this, this.room);
+    this.effects = new CombatEffects(this, bus, solidAt);
     this.movement = new MovementEffects(this, this.player, bus);
     this.hitStop = 0;
+    this.bossHealth = undefined;
     this.playerView = new PlayerView(this, this.player, bus);
     this.previous = this.feet();
 
-    this.rig = new CameraRig(this.cameras.main, size);
+    this.rig = new CameraRig(this.camera, size);
     this.rig.snapTo(this.previous.x, this.previous.y, this.player.facing);
     this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
 
@@ -133,10 +146,17 @@ export class RoomScene extends Phaser.Scene {
     const actorAlpha = this.hitStop > 0 ? 1 : alpha;
     for (const { view } of this.enemies) view.render(actorDt, actorAlpha);
     this.projectilesView.render(actorDt, actorAlpha);
+    const actors = this.enemies.map(({ enemy }) => enemy);
+    this.shadows.render([
+      { x, y, width: 34 },
+      ...actors.map(({ x, y, hurtbox }) => ({ x, y, width: hurtbox.width * 1.7 + 8 })),
+    ]);
+    this.effects.drip(actors, actorDt);
     this.effects.render(dt);
     this.movement.render(actorDt);
     this.rig.follow(x, y, this.player.facing, dt, this.effects.shakeOffset);
     this.scenery.update({ x, y }, dt);
+    this.announceBoss();
     this.services.bus.emit('debug:stats', {
       fps: this.game.loop.actualFps,
       state: this.player.state,
@@ -146,6 +166,15 @@ export class RoomScene extends Phaser.Scene {
       enemies: this.enemies.length,
       room: this.room.id,
     });
+  }
+
+  /** A barra grande do chefe só existe enquanto ele está na sala. */
+  private announceBoss(): void {
+    const boss = this.enemies.find(({ enemy }) => enemy.bossName)?.enemy;
+    const health = boss ? boss.health.current / boss.health.max : null;
+    if (health === this.bossHealth) return;
+    this.bossHealth = health;
+    this.services.bus.emit('boss:vitals', { name: boss?.bossName ?? '', health });
   }
 
   /** Um passo fixo: comandos, lógica e física, sempre nesta ordem. */
@@ -221,7 +250,7 @@ export class RoomScene extends Phaser.Scene {
     const { bus } = this.services;
     const resize = () => {
       // Refaz só o fundo e a câmera; reiniciar a cena interromperia um pulo no meio.
-      this.cameras.main.setSize(this.scale.width, this.scale.height);
+      this.camera.fit(this);
       this.scenery.resize();
       const { x, y } = this.feet();
       this.rig.snapTo(x, y, this.player.facing);

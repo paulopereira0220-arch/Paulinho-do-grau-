@@ -1,16 +1,13 @@
 import type Phaser from 'phaser';
-import { bellRingerConfig, impConfig, shieldBearerConfig, trainingDummyConfig } from '../data';
-import { TEXTURES } from '../world/placeholderTextures';
+import { bellRingerConfig, hereticConfig, impConfig, shieldBearerConfig, trainingDummyConfig } from '../data';
 import type { EnemyKind } from '../world/roomData';
 import { BellRinger } from './bell-ringer/BellRinger';
-import { RINGER_FRAME, RINGER_POSES } from './bell-ringer/ringerArtist';
 import type { Enemy, EnemyParts, EnemyView } from './Enemy';
 import { Imp } from './imp/Imp';
-import { IMP_FRAME, IMP_POSES } from './imp/impArtist';
 import { ShieldBearer } from './shield-bearer/ShieldBearer';
-import { SHIELD_FRAME, SHIELD_POSES } from './shield-bearer/shieldArtist';
 import { SpriteEnemyView } from './SpriteEnemyView';
 import { loopFrame, phaseFrame } from './spriteFrames';
+import { DEMON_POSES, IMP_POSES, PIKE_POSES } from './sprites/poses';
 import { TrainingDummy } from './training-dummy/TrainingDummy';
 import { TrainingDummyView } from './training-dummy/TrainingDummyView';
 
@@ -19,7 +16,8 @@ export interface SpawnedEnemy {
   view: EnemyView;
 }
 
-type Factory = (scene: Phaser.Scene, parts: EnemyParts) => SpawnedEnemy;
+/** `variant` é a ordem do inimigo na sala: alterna entre os desenhos do mesmo tipo. */
+type Factory = (scene: Phaser.Scene, parts: EnemyParts, variant: number) => SpawnedEnemy;
 
 const dummyFactory =
   (armed: boolean): Factory =>
@@ -32,8 +30,9 @@ const isMoving = (enemy: { motor: { velocityX: number } }): boolean => Math.abs(
 
 const impFactory =
   (flying: boolean): Factory =>
-  (scene, parts) => {
-    const imp = new Imp(impConfig, parts, flying);
+  (scene, parts, variant) => {
+    const config = flying ? hereticConfig : impConfig;
+    const imp = new Imp(config, parts, flying);
     const loop = (name: keyof typeof IMP_POSES, time: number, fps: number) => loopFrame(IMP_POSES, name, time, fps);
     const pick = (time: number): string => {
       const { state, attackPhase } = imp;
@@ -43,14 +42,15 @@ const impFactory =
       if (state === 'laugh' || state === 'scared') return loop(state, time, 12);
       return state === 'dying' ? 'hurt-0' : loop(state, time, 8);
     };
-    const { dyingTime } = impConfig;
-    const sprite = { texture: TEXTURES.imp, frame: IMP_FRAME, barsHeight: 50, barsWidth: 24, dyingTime, pick };
+    const brute = variant % 2 ? 'clubBrute' : 'flailBrute';
+    const look = flying ? ({ art: 'heretic', barsHeight: 84 } as const) : ({ art: brute, barsHeight: 59 } as const);
+    const sprite = { ...look, barsWidth: 24, dyingTime: config.dyingTime, pick };
     return { enemy: imp, view: new SpriteEnemyView(scene, imp, sprite) };
   };
 
-const shieldFactory: Factory = (scene, parts) => {
+const shieldFactory: Factory = (scene, parts, variant) => {
   const bearer = new ShieldBearer(shieldBearerConfig, parts);
-  const loop = (name: keyof typeof SHIELD_POSES, time: number, fps: number) => loopFrame(SHIELD_POSES, name, time, fps);
+  const loop = (name: keyof typeof PIKE_POSES, time: number, fps: number) => loopFrame(PIKE_POSES, name, time, fps);
   const pick = (time: number): string => {
     const { state, attackPhase } = bearer;
     if (state === 'thrust') return phaseFrame('thrust', attackPhase);
@@ -58,13 +58,14 @@ const shieldFactory: Factory = (scene, parts) => {
     return state === 'dying' ? 'broken-0' : loop(state, time, 7);
   };
   const { dyingTime } = shieldBearerConfig;
-  const sprite = { texture: TEXTURES.shieldBearer, frame: SHIELD_FRAME, barsHeight: 78, dyingTime, pick };
+  const art = variant % 2 ? 'blackPikeman' : 'brownPikeman';
+  const sprite = { art, barsHeight: 62, dyingTime, pick } as const;
   return { enemy: bearer, view: new SpriteEnemyView(scene, bearer, sprite) };
 };
 
 const ringerFactory: Factory = (scene, parts) => {
   const ringer = new BellRinger(bellRingerConfig, parts);
-  const loop = (name: keyof typeof RINGER_POSES, time: number, fps: number) => loopFrame(RINGER_POSES, name, time, fps);
+  const loop = (name: keyof typeof DEMON_POSES, time: number, fps: number) => loopFrame(DEMON_POSES, name, time, fps);
   const pick = (time: number): string => {
     const { state, attackPhase } = ringer;
     if (state === 'hammer' || state === 'quake') return phaseFrame(state, attackPhase);
@@ -73,7 +74,7 @@ const ringerFactory: Factory = (scene, parts) => {
     return state === 'stunned' ? loop('stunned', time, 6) : loop('broken', time, 4);
   };
   const { dyingTime } = bellRingerConfig;
-  const sprite = { texture: TEXTURES.bellRinger, frame: RINGER_FRAME, barsHeight: 84, barsWidth: 84, dyingTime, pick };
+  const sprite = { art: 'hornedDemon', barsHeight: 136, barsWidth: 84, dyingTime, pick } as const;
   return { enemy: ringer, view: new SpriteEnemyView(scene, ringer, sprite) };
 };
 
@@ -87,6 +88,6 @@ const FACTORIES: Record<EnemyKind, Factory> = {
   bellRinger: ringerFactory,
 };
 
-export function createEnemy(kind: EnemyKind, scene: Phaser.Scene, parts: EnemyParts): SpawnedEnemy {
-  return FACTORIES[kind](scene, parts);
+export function createEnemy(kind: EnemyKind, scene: Phaser.Scene, parts: EnemyParts, variant = 0): SpawnedEnemy {
+  return FACTORIES[kind](scene, parts, variant);
 }

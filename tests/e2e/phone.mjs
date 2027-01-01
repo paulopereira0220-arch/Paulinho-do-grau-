@@ -43,7 +43,7 @@ function check(name, ok, detail = '') {
   if (!ok) failures++;
 }
 
-async function openPhone(width, height, extra = {}) {
+async function openPhone(width, height, { full = false, ...extra } = {}) {
   const context = await browser.newContext({
     viewport: { width, height },
     deviceScaleFactor: 2,
@@ -52,6 +52,11 @@ async function openPhone(width, height, extra = {}) {
     ...extra,
   });
   const page = await context.newPage();
+  // Sem placa de vídeo, a resolução dobrada deixaria o teste lento. `full` abre o jogo como no celular.
+  if (!full) {
+    const open = page.goto.bind(page);
+    page.goto = (address, options) => open(`${address}${address.includes('?') ? '&' : '?'}res=1`, options);
+  }
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on(
     'console',
@@ -249,8 +254,11 @@ async function keyboard() {
   check('?room=T2 abre direto na sala', (await desk.stats()).room === 'T2');
   check('sem tela de toque os botões ficam escondidos', await desk.page.locator('.touch-stick').isHidden());
   await desk.page.keyboard.down('ArrowRight');
-  await desk.wait(3000);
-  const wall = await desk.stats();
+  let wall = await desk.stats();
+  for (let before = -1; wall.x !== before; wall = await desk.stats()) {
+    before = wall.x;
+    await desk.wait(500);
+  }
   check('a parede segura o personagem', wall.x === 39 * 16 - 7, JSON.stringify(wall));
   await desk.page.keyboard.up('ArrowRight');
   await desk.page.keyboard.press('Escape');
@@ -279,7 +287,7 @@ async function keyboard() {
 }
 
 // ---------- Luta por toque contra os bonecos ----------
-async function fight() {
+async function openTraining() {
   const phone = await openPhone(844, 390);
   await phone.page.goto(`${url}?room=T3&debug=1`);
   await phone.wait(900);
@@ -290,23 +298,34 @@ async function fight() {
     await phone.up(5);
   };
   const walkTo = async (x) => {
+    const side = Math.sign(x - (await phone.stats()).x);
     await phone.down(1, 120, 300);
-    await phone.move(1, 165, 300);
+    await phone.move(1, 120 + side * 45, 300);
     for (let i = 0; i < 120; i++) {
       const text = await phone.page.locator('.debug-stats').textContent();
       // Quem cai não anda mais: não adianta insistir.
-      if (text.includes('· dead') || Number(text.split(' · ').at(-1).split(',')[0]) >= x) break;
+      if (text.includes('· dead') || (x - Number(text.split(' · ').at(-1).split(',')[0])) * side <= 0) break;
       await phone.wait(25);
     }
     await phone.up(1);
   };
+  return { phone, bar, tap, walkTo };
+}
+
+async function fight() {
+  const { phone, bar, tap, walkTo } = await openTraining();
   await tap('dimensional');
   await phone.wait(200);
   check('sem fervor o Corte não sai', (await phone.stats()).state === 'idle' && (await bar('fervor')) === 0);
 
   await walkTo(205);
   const ready = phone.page.locator('.touch-dimensional.is-ready');
-  for (let i = 0; i < 12 && !(await ready.count()); i++) {
+  for (let i = 0; i < 18 && !(await ready.count()); i++) {
+    // Cada garrada avança um pouco: quem passa do boneco (x 248) volta e vira para ele.
+    if ((await phone.stats()).x > 236) {
+      await walkTo(190);
+      await walkTo(205);
+    }
     await tap('attack');
     await phone.wait(260);
   }
@@ -318,20 +337,23 @@ async function fight() {
   await phone.shot('10-corte-preparo');
   await phone.wait(1100);
   check('o Corte Dimensional gasta 40', before - (await bar('fervor')) === 40, `${before}% -> ${await bar('fervor')}%`);
+}
 
+async function fall() {
+  const { phone, bar, walkTo } = await openTraining();
   await walkTo(440);
   await phone.wait(800);
   await phone.shot('11-aviso');
   for (let i = 0; i < 60 && (await bar('health')) === 100; i++) await phone.wait(60);
   check('o boneco armado machuca', (await bar('health')) < 100, `vida ${await bar('health')}%`);
   await phone.shot('12-dano');
-  // Fica perto do boneco, voltando a cada empurrão, até cair.
+  // Fica perto do boneco, voltando a cada empurrão para qualquer lado, até cair.
   let died = false;
   const limit = Date.now() + 45_000;
   while (!died && Date.now() < limit) {
     died = (await bar('health')) === 0;
     const { state, x } = await phone.stats();
-    if (!died && state === 'idle' && x < 436) await walkTo(440);
+    if (!died && state === 'idle' && Math.abs(x - 488) > 44) await walkTo(466);
   }
   check('o boneco derruba o Paulinho', died, `vida ${await bar('health')}%`);
   await phone.shot('13-queda');
@@ -417,7 +439,7 @@ async function arenas() {
   await Promise.all([imps(), shield(), ringer()]);
 }
 
-const scenarios = { controls, journey, keyboard, fight, arenas };
+const scenarios = { controls, journey, keyboard, fight, fall, arenas };
 const chosen = process.argv.slice(2);
 await Promise.all(
   (chosen.length ? chosen : Object.keys(scenarios)).map(async (name) => {

@@ -1,4 +1,5 @@
 import { App } from './App';
+import { loadEnemyArt } from './enemies/sprites/enemyArt';
 import { ErrorLog } from './services/ErrorLog';
 import './ui/styles.css';
 
@@ -21,6 +22,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch((error: unknown) => errors.record(error));
 }
 
+await loadEnemyArt();
 new App(
   document.querySelector<HTMLElement>('#game')!,
   document.querySelector<HTMLElement>('#ui')!,

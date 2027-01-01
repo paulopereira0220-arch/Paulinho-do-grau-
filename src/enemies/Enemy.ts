@@ -21,6 +21,8 @@ export interface Enemy extends Combatant {
   readonly previous: { x: number; y: number };
   /** Já se desfez: a sala pode tirá-lo. */
   readonly isGone: boolean;
+  /** Nome na barra grande de vida. Só os chefes têm. */
+  readonly bossName?: string;
   fixedUpdate(dt: number): void;
 }
 

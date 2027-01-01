@@ -22,6 +22,8 @@ export type HitOutcome = 'damaged' | 'parried' | 'blocked' | 'destroyed' | 'igno
 
 /** Quem pode bater e apanhar. */
 export interface Combatant {
+  /** Tem sangue para perder? */
+  readonly bleeds: boolean;
   readonly team: Team;
   readonly x: number;
   readonly y: number;
@@ -93,6 +95,7 @@ export class CombatSystem {
         strength,
         direction,
         target: target.team,
+        bleeds: target.bleeds,
         hitStop: attack.hitStop,
       });
     }

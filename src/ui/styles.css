@@ -170,7 +170,7 @@ body {
 
 .toast {
   position: absolute;
-  top: calc(14px + var(--safe-top));
+  top: calc(58px + var(--safe-top));
   left: 50%;
   padding: 6px 20px;
   background: #0b0e16cc;
@@ -353,6 +353,33 @@ body {
 }
 .hud.is-low .hud-health {
   outline-color: #ff8a7a;
+}
+
+.boss {
+  position: fixed;
+  top: calc(12px + var(--safe-top));
+  left: 50%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: min(360px, 40vw);
+  transform: translateX(-50%);
+}
+.boss.is-visible {
+  display: flex;
+}
+.boss-name {
+  color: var(--bone);
+  font-size: 15px;
+  text-shadow: 0 1px 3px #000;
+}
+.boss-health {
+  width: 100%;
+  height: 12px;
+}
+.boss-health .hud-fill {
+  background: linear-gradient(#b3262c, #5c0a10 60%);
 }
 
 /* ---------- debug ---------- */

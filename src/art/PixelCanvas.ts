@@ -1,4 +1,6 @@
 export type Point = readonly [x: number, y: number];
+/** Cor única ou uma conta que escolhe a cor de cada pixel: é o que dá textura à pedra e à casca. */
+export type Paint = string | ((x: number, y: number) => string);
 
 /** Cor '#rrggbb' no formato de um pixel da imagem (ABGR). */
 function toPixel(color: string): number {
@@ -28,11 +30,18 @@ export class PixelCanvas {
     this.data[py * this.width + px] = this.pixel(color);
   }
 
+  /** Já há desenho neste ponto? */
+  has(x: number, y: number): boolean {
+    const px = Math.round(x + this.originX);
+    const py = Math.round(y + this.originY);
+    return px >= 0 && py >= 0 && px < this.width && py < this.height && this.data[py * this.width + px] !== 0;
+  }
+
   rect(x: number, y: number, width: number, height: number, color: string): void {
     for (let dy = 0; dy < height; dy++) for (let dx = 0; dx < width; dx++) this.set(x + dx, y + dy, color);
   }
 
-  polygon(points: readonly Point[], color: string): void {
+  polygon(points: readonly Point[], paint: Paint): void {
     const ys = points.map(([, y]) => y);
     for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
       const crossings: number[] = [];
@@ -42,7 +51,9 @@ export class PixelCanvas {
       });
       crossings.sort((a, b) => a - b);
       for (let i = 0; i + 1 < crossings.length; i += 2) {
-        for (let x = Math.round(crossings[i]!); x <= Math.round(crossings[i + 1]!); x++) this.set(x, y, color);
+        for (let x = Math.round(crossings[i]!); x <= Math.round(crossings[i + 1]!); x++) {
+          this.set(x, y, typeof paint === 'string' ? paint : paint(x, y));
+        }
       }
     }
   }
@@ -51,6 +62,19 @@ export class PixelCanvas {
     for (let y = Math.floor(-ry); y <= ry; y++) {
       for (let x = Math.floor(-rx); x <= rx; x++) {
         if ((x / rx) ** 2 + (y / ry) ** 2 <= 1) this.set(cx + x, cy + y, color);
+      }
+    }
+  }
+
+  /** Mancha que só pinta por cima do que já foi desenhado: sangue, ferrugem, gelo. */
+  stain(cx: number, cy: number, rx: number, ry: number, color: string): void {
+    for (let y = Math.floor(-ry); y <= ry; y++) {
+      for (let x = Math.floor(-rx); x <= rx; x++) {
+        if ((x / rx) ** 2 + (y / ry) ** 2 > 1) continue;
+        const px = Math.round(cx + x + this.originX);
+        const py = Math.round(cy + y + this.originY);
+        if (px < 0 || py < 0 || px >= this.width || py >= this.height || !this.data[py * this.width + px]) continue;
+        this.data[py * this.width + px] = this.pixel(color);
       }
     }
   }

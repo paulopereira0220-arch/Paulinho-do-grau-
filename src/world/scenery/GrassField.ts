@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { patches } from '../../art/noise';
 import { sceneryConfig } from '../../data';
 import { TEXTURES } from '../placeholderTextures';
 import { isSolid, tileToWorld, type RoomData } from '../roomData';
@@ -24,14 +25,16 @@ export class GrassField {
       [...row].forEach((_, tx) => {
         if (isSolid(room, tx, ty) || !isSolid(room, tx, ty + 1)) return;
         // Conta fixa por posição: o capim é sempre igual, mas não parece repetido.
-        const pick = (tx * 37 + ty * 17 + ((tx * tx) % 11)) % 9;
-        if (pick >= GRASS_KINDS) return;
+        const size = (tx * 37 + ty * 17 + ((tx * tx) % 11)) % 5;
+        if (size > 3) return;
+        const sunny = patches(tx / 7, ty, 7) > 0.42;
+        const pick = size + (sunny ? 0 : GRASS_KINDS / 2);
         const { x, y } = tileToWorld({ x: tx, y: ty });
         // Os tufos altos ficam atrás do personagem; os baixos, na frente dos pés.
         const image = scene.add
           .image(x, y, TEXTURES.grass)
           .setOrigin(GRASS_FRAME.originX / GRASS_FRAME.width, GRASS_FRAME.originY / GRASS_FRAME.height)
-          .setDepth(pick > 3 ? 6 : 11);
+          .setDepth(6);
         this.tufts.push({ image, kind: pick, x, y, bent: 0, frame: -1 });
       }),
     );

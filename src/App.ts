@@ -21,12 +21,19 @@ import { Vitals } from './services/Vitals';
 import { UiRoot } from './ui/UiRoot';
 import { rooms, START_ROOM_ID } from './world/roomRegistry';
 
+/** Abaixo disto por SLOW_MS, o jogo baixa a resolução sozinho. */
+const SLOW_FPS = 42;
+const SLOW_MS = 3000;
+
 /** Monta todas as peças e controla o caminho título -> jogo -> título. */
 export class App {
   private readonly services: Services;
   private readonly game: Phaser.Game;
   private readonly touch: TouchSource;
   private readonly ui: UiRoot;
+  /** Pixels da tela para cada pixel do jogo. Com 2, os inimigos 1,5 vez maiores continuam com pixels quadrados. */
+  private resolution = 2;
+  private slowTime = 0;
   private playing = false;
   /** Salas abertas pelo link ou pelo debug são só para teste e não mexem no save. */
   private savingEnabled = true;
@@ -75,8 +82,12 @@ export class App {
       if (this.savingEnabled) this.services.save.save(state.progress);
     });
 
+    if (params.get('res') === '1') this.resolution = 1;
     this.game = this.createGame();
-    this.game.events.on(Phaser.Core.Events.STEP, () => gamepad.poll());
+    this.game.events.on(Phaser.Core.Events.STEP, (_time: number, delta: number) => {
+      gamepad.poll();
+      this.watchSpeed(delta);
+    });
     this.watchScreen();
     this.game.events.once(Phaser.Core.Events.READY, () => {
       const requested = params.get('room');
@@ -93,7 +104,7 @@ export class App {
     return new Phaser.Game({
       type: Phaser.AUTO,
       parent: this.gameElement,
-      ...this.viewSize(),
+      ...this.canvasSize(),
       backgroundColor: '#0b0e16',
       pixelArt: true,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -162,18 +173,31 @@ export class App {
     this.ui.show('title');
   }
 
-  private viewSize(): { width: number; height: number } {
-    return viewSize(this.gameElement.clientWidth, this.gameElement.clientHeight);
+  private canvasSize(): { width: number; height: number } {
+    const { width, height } = viewSize(this.gameElement.clientWidth, this.gameElement.clientHeight);
+    return { width: width * this.resolution, height: height * this.resolution };
+  }
+
+  /** Aparelho que não dá conta da resolução dobrada cai para a simples e fica liso. */
+  private watchSpeed(delta: number): void {
+    if (!this.playing || this.services.pause.paused || this.resolution === 1) return;
+    this.slowTime = this.game.loop.actualFps < SLOW_FPS ? this.slowTime + delta : 0;
+    if (this.slowTime < SLOW_MS) return;
+    this.resolution = 1;
+    this.fitCanvas();
+  }
+
+  private fitCanvas(): void {
+    const { width, height } = this.canvasSize();
+    const { scale } = this.game;
+    if (width !== scale.width || height !== scale.height) scale.setGameSize(width, height);
+    scale.refresh();
   }
 
   /** Reage a girar o celular, mudar o tamanho da tela e trocar de aplicativo. */
   private watchScreen(): void {
     const { pause, input, audio } = this.services;
-    new ResizeObserver(() => {
-      const { width, height } = this.viewSize();
-      if (width !== this.game.scale.width) this.game.scale.setGameSize(width, height);
-      this.game.scale.refresh();
-    }).observe(this.gameElement);
+    new ResizeObserver(() => this.fitCanvas()).observe(this.gameElement);
 
     const portrait = window.matchMedia('(orientation: portrait)');
     const checkOrientation = () => pause.set('portrait', portrait.matches);

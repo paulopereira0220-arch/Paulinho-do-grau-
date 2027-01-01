@@ -15,6 +15,7 @@ import type { RingerMove, RingerStateName } from './states/types';
 
 /** Sineiro caído, o minichefe: junta tudo o que os outros inimigos ensinaram. */
 export class BellRinger extends BaseEnemy<BellRingerConfig, RingerStateName> {
+  readonly bossName = 'Demônio de Chifres';
   private lastMove: RingerMove | null = null;
   protected readonly machine: StateMachine<BellRinger, RingerStateName | SharedStateName>;
 

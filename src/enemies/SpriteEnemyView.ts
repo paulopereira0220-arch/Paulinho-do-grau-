@@ -1,27 +1,35 @@
 import Phaser from 'phaser';
 import { HitFlash } from '../core/components/HitFlash';
 import { effectsConfig } from '../data';
+import { SLASH_STEPS } from '../effects/effectArt';
+import { enemyTexture, TEXTURES } from '../world/placeholderTextures';
+import { ENEMY_ART, type EnemyArt, type EnemyArtId } from './sprites/enemyArt';
+import { frameOf, pointIn } from './sprites/rig';
 import type { Enemy, EnemyView } from './Enemy';
 import { EnemyBars } from './EnemyBars';
 
 export interface EnemySprite {
-  texture: string;
-  frame: { width: number; height: number; originX: number; originY: number };
+  art: EnemyArtId;
   /** Altura das barrinhas acima dos pés. */
   barsHeight: number;
   barsWidth?: number;
-  /** Segundos que leva para se desfazer. */
+  /** Segundos que o corpo leva para sumir. */
   dyingTime: number;
   /** Escolhe o quadro pelo estado do inimigo e pelo tempo na animação atual. */
   pick: (time: number) => string;
 }
 
-/** Ritmo do pisca laranja que avisa do golpe. */
+/** Ritmo do tremor da brasa que avisa do golpe. */
 const WARNING_SPEED = 32;
+/** Golpes em arco. A estocada da lança e a investida não deixam rastro. */
+const SWINGS = new Set(['punch', 'hammer']);
 
-/** Desenho comum dos inimigos que andam: quadro, clarão, aviso laranja, barrinhas e fim. */
+/** Desenho comum dos inimigos: quadro, clarão, brasa de aviso, rastro, barrinhas e queda. */
 export class SpriteEnemyView implements EnemyView {
   private readonly image: Phaser.GameObjects.Image;
+  /** Brasa na arma durante a preparação: é o aviso do golpe. */
+  private readonly glow: Phaser.GameObjects.Image;
+  private readonly swing: Phaser.GameObjects.Image;
   private readonly bars: EnemyBars;
   private readonly flash = new HitFlash(effectsConfig.flashTime);
   private seenHits = 0;
@@ -34,11 +42,19 @@ export class SpriteEnemyView implements EnemyView {
     private readonly enemy: Enemy,
     private readonly sprite: EnemySprite,
   ) {
-    const { frame, texture } = sprite;
+    const { rig } = ENEMY_ART[sprite.art];
+    const frame = frameOf(rig);
     this.image = scene.add
-      .image(enemy.x, enemy.y, texture)
+      .image(enemy.x, enemy.y, enemyTexture(sprite.art))
       .setOrigin(frame.originX / frame.width, frame.originY / frame.height)
       .setDepth(8);
+    this.glow = scene.add
+      .image(0, 0, TEXTURES.glow)
+      .setDepth(46)
+      .setTint(0xff7a1e)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setVisible(false);
+    this.swing = scene.add.image(0, 0, TEXTURES.slash).setDepth(12).setVisible(false);
     this.bars = new EnemyBars(scene, sprite.barsWidth);
   }
 
@@ -54,26 +70,65 @@ export class SpriteEnemyView implements EnemyView {
     }
     const x = Phaser.Math.Linear(enemy.previous.x, enemy.x, alpha);
     const y = Phaser.Math.Linear(enemy.previous.y, enemy.y, alpha);
-    this.image.setFrame(sprite.pick(this.time)).setPosition(Math.round(x), Math.round(y)).setScale(enemy.facing, 1);
+    const frame = sprite.pick(this.time);
+    const { scale } = ENEMY_ART[sprite.art];
+    this.image
+      .setFrame(frame)
+      .setPosition(Math.round(x), Math.round(y))
+      .setScale(enemy.facing * scale, scale);
     if (this.flash.isOn) this.image.setTintFill(0xffffff);
-    else if (enemy.attackPhase === 'windup' && Math.sin(this.time * WARNING_SPEED) > 0) this.image.setTint(0xffb070);
     else this.image.clearTint();
-    if (enemy.state === 'dying') this.crumble(dt);
+    this.warn(frame, x, y);
+    this.drawSwing(x, y);
+    if (enemy.state === 'dying') this.topple(dt);
     this.bars.draw(x, y - sprite.barsHeight, enemy, enemy.state !== 'dying', dt);
   }
 
   destroy(): void {
     this.image.destroy();
+    this.glow.destroy();
+    this.swing.destroy();
     this.bars.destroy();
   }
 
-  /** Some de baixo para cima, como cinza levada pelo vento. */
-  private crumble(dt: number): void {
-    const { frame, dyingTime } = this.sprite;
-    this.dying = Math.min(1, this.dying + dt / dyingTime);
+  /** A brasa cresce até a hora do golpe. */
+  private warn(frame: string, x: number, y: number): void {
+    const { enemy, glow } = this;
+    const active = enemy.attackPhase === 'windup';
+    glow.setVisible(active);
+    if (!active) return;
+    const { rig, poses, scale } = ENEMY_ART[this.sprite.art] as EnemyArt;
+    const [name, index] = frame.split('-') as [string, string];
+    const point = pointIn(rig, poses[name]![Number(index)]!, enemy.state === 'spit' ? rig.mouth : rig.weapon);
+    glow
+      .setPosition(Math.round(x + point.x * scale * enemy.facing), Math.round(y + point.y * scale))
+      .setScale(0.8 + Math.min(1, this.time * 2.5) * 0.5 + Math.sin(this.time * WARNING_SPEED) * 0.12);
+  }
+
+  /** Rastro cor de osso de quem bate com a arma. */
+  private drawSwing(x: number, y: number): void {
+    const { enemy, swing } = this;
+    const shown = enemy.attackPhase === 'active' && SWINGS.has(enemy.state);
+    swing.setVisible(shown);
+    if (!shown) return;
+    const { scale } = ENEMY_ART[this.sprite.art];
+    const step = Math.min(SLASH_STEPS - 1, Math.floor(this.time * 40));
+    swing
+      .setFrame(`${enemy.state === 'hammer' ? 'attack3' : 'attack1'}-${step}`)
+      .setPosition(
+        Math.round(x + enemy.facing * enemy.hurtbox.width * 1.3),
+        Math.round(y - enemy.hurtbox.height * 0.55),
+      )
+      .setScale(enemy.facing * scale, scale)
+      .setTintFill(0xe6dcc0);
+  }
+
+  /** Cai de costas e some. Os pedaços e a poça ficam por conta do sangue. */
+  private topple(dt: number): void {
+    this.dying = Math.min(1, this.dying + dt / this.sprite.dyingTime);
+    const fall = Math.min(1, this.dying * 1.8);
     this.image
-      .setCrop(0, 0, frame.width, frame.height * (1 - this.dying * 0.9))
-      .setAlpha(1 - this.dying * 0.7)
-      .setTint(0x6b6f78);
+      .setRotation(-this.enemy.facing * fall * fall * (Math.PI / 2))
+      .setAlpha(Math.min(1, (1 - this.dying) * 2.5));
   }
 }

@@ -4,6 +4,7 @@ import audioJson from './audio.json';
 import cameraJson from './camera.json';
 import combatJson from './combat.json';
 import bellRingerJson from './enemies/bellRinger.json';
+import hereticJson from './enemies/heretic.json';
 import impJson from './enemies/imp.json';
 import projectilesJson from './enemies/projectiles.json';
 import shieldBearerJson from './enemies/shieldBearer.json';
@@ -54,6 +55,22 @@ const effectsSchema = obj({
   numberScale: num(1, 6),
   criticalNumberScale: num(1, 6),
   maxParticles: num(1, 300),
+  /** Gotas por tipo de golpe e limites do que fica na tela. */
+  blood: obj({
+    light: num(0),
+    heavy: num(0),
+    dimensional: num(0),
+    execution: num(0),
+    player: num(0),
+    death: num(0),
+    gibs: num(0),
+    maxDrops: num(1, 300),
+    maxStains: num(1, 400),
+    maxGibs: num(1, 80),
+    /** Abaixo desta parte da vida o inimigo aparece ferido e pinga. */
+    woundedAt: num(0, 1),
+    dripEvery: num(0.02),
+  }),
   shake: obj({ light: shake, heavy: shake, dimensional: shake, execution: shake, critical: shake, hurt: shake }),
 });
 
@@ -65,6 +82,8 @@ const scenerySchema = obj({
   wisps: num(0, 12),
   crows: obj({ perRoom: num(0, 8), scareDistance: num(1), flock: num(0, 12), flockEvery: num(1) }),
   bellEvery: num(1),
+  /** Breu que cerca o Paulinho: tamanho da luz e força da escuridão. */
+  gloom: obj({ scale: num(4, 16), strength: num(0, 1) }),
 });
 
 const animation = obj({ fps: num(0.1), loop: bool() });
@@ -151,6 +170,8 @@ const enemyBase = {
   parriedTime: num(0),
   brokenTime: num(0),
   dyingTime: num(0),
+  /** Tamanho do estrago ao morrer. */
+  gore: num(0, 3),
   /** Recuo ao levar um golpe. */
   push: num(0),
   gravity: num(1),
@@ -164,6 +185,8 @@ const impSchema = obj({
   ...enemyBase,
   flySpeed: num(1),
   /** No máximo 56 px, para um pulo simples alcançar (5 px são do balanço). */
+  /** De onde sai a bola de fogo, a partir dos pés. */
+  shotFrom: obj({ x: num(-60, 60), y: num(-90, 0) }),
   flyHeight: num(1, 51),
   farDistance: num(1),
   farTime: num(0),
@@ -283,6 +306,8 @@ export const sceneryConfig = scenerySchema(sceneryJson, 'scenery');
 export const combatConfig = combatSchema(combatJson, 'combat');
 export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');
 export const impConfig = impSchema(impJson, 'enemies/imp');
+/** O herege voador usa as mesmas regras do brutamontes, com outros números. */
+export const hereticConfig = impSchema(hereticJson, 'enemies/heretic');
 export const shieldBearerConfig = shieldBearerSchema(shieldBearerJson, 'enemies/shieldBearer');
 export const bellRingerConfig = bellRingerSchema(bellRingerJson, 'enemies/bellRinger');
 export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/projectiles');

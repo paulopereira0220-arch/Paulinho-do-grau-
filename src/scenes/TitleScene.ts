@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GameCamera } from '../core/GameCamera';
 import { Backdrop } from '../world/Backdrop';
 import { Wind } from '../world/scenery/Wind';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
@@ -16,6 +17,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     createPlaceholderTextures(this.textures);
+    GameCamera.install(this);
     this.backdrop = new Backdrop(this);
     const restart = () => this.scene.restart();
     this.scale.on(Phaser.Scale.Events.RESIZE, restart);

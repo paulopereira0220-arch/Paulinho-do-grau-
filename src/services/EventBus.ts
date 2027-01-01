@@ -22,6 +22,8 @@ export interface GameEvents {
   /** Tentou usar o Corte Dimensional sem fervor. */
   'player:denied': undefined;
   'player:died': undefined;
+  /** Vida do chefe da sala, de 0 a 1. `null` esconde a barra. */
+  'boss:vitals': { name: string; health: number | null };
   'player:vitals': {
     health: number;
     maxHealth: number;
@@ -37,13 +39,16 @@ export interface GameEvents {
     strength: HitStrength;
     direction: 1 | -1;
     target: Team;
+    /** Espirra sangue? O boneco de palha não. */
+    bleeds: boolean;
     hitStop: number;
   };
   'combat:parried': Place;
   /** O golpe parou em um escudo. */
   'combat:blocked': Place;
   'combat:posture-broken': Place;
-  'enemy:died': Place;
+  /** `gore` é o tamanho do estrago: 0 = não sangra, 1 = pequeno, 2 = enorme. */
+  'enemy:died': Place & { direction: 1 | -1; gore: number };
   'enemy:shot': undefined;
   'enemy:laugh': undefined;
   /** Pancada que treme o chão. */

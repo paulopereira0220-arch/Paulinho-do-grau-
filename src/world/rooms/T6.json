@@ -16,9 +16,7 @@
       "to": { "room": "T1", "door": "west" }
     }
   ],
-  "enemies": [
-    { "kind": "bellRinger", "x": 32, "y": 17 }
-  ],
+  "enemies": [{ "kind": "bellRinger", "x": 32, "y": 17 }],
   "lends": ["doubleJump"],
   "tiles": [
     "##############################################",

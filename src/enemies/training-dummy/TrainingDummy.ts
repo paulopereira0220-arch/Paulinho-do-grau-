@@ -16,6 +16,7 @@ import type { DummyContext, DummyStateName } from './states/types';
 /** Boneco de treino: aguenta pancada, mostra a postura e se remonta. */
 export class TrainingDummy implements Enemy {
   readonly team = 'enemy';
+  readonly bleeds = false;
   readonly x: number;
   readonly y: number;
   readonly isGone = false;
@@ -103,7 +104,7 @@ export class TrainingDummy implements Enemy {
     this.health.damage(amount);
     if (this.health.isEmpty) {
       this.machine.change('fallen');
-      this.parts.bus.emit('enemy:died', { x: this.x, y: this.y - this.config.body.height / 2 });
+      this.parts.bus.emit('enemy:died', { x: this.x, y: this.y - this.config.body.height / 2, direction, gore: 0 });
     } else if (strength === 'execution') {
       this.machine.change('idle');
     } else if (this.posture.damage(posture)) {

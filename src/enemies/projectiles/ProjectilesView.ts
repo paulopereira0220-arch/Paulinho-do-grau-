@@ -8,6 +8,7 @@ import type { Projectiles } from './Projectiles';
 export class ProjectilesView {
   private readonly images: Phaser.GameObjects.Image[];
   private readonly sparks: Phaser.GameObjects.Particles.ParticleEmitter;
+  private readonly glows: Phaser.GameObjects.Image[];
   private time = 0;
   private nextSpark = 0;
 
@@ -16,6 +17,10 @@ export class ProjectilesView {
     private readonly projectiles: Projectiles,
   ) {
     this.images = Array.from({ length: 8 }, () => scene.add.image(0, 0, TEXTURES.projectile).setDepth(11));
+    // O fogo ilumina o escuro em volta.
+    this.glows = this.images.map(() =>
+      scene.add.image(0, 0, TEXTURES.glow).setDepth(46).setBlendMode(Phaser.BlendModes.ADD).setTint(0xff7a2a),
+    );
     this.sparks = scene.add
       .particles(0, 0, TEXTURES.spark, {
         emitting: false,
@@ -38,7 +43,11 @@ export class ProjectilesView {
     this.images.forEach((image, i) => {
       const projectile = active[i];
       image.setVisible(projectile !== undefined);
-      if (projectile) this.place(image, projectile, alpha, sparkNow && dt > 0);
+      this.glows[i]!.setVisible(projectile !== undefined);
+      if (!projectile) return;
+      this.place(image, projectile, alpha, sparkNow && dt > 0);
+      const pulse = 1.5 + Math.sin(this.time * 18 + i) * 0.12;
+      this.glows[i]!.setPosition(image.x, image.y).setScale(pulse);
     });
   }
 

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { viewOf } from '../../core/GameCamera';
 import { sceneryConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
 import { Backdrop } from '../Backdrop';
@@ -18,6 +19,7 @@ export class LivingScenery {
   private readonly crows: Crows;
   private readonly foreground: Foreground;
   private readonly leaves: Phaser.GameObjects.Particles.ParticleEmitter[];
+  private readonly gloom: Phaser.GameObjects.Image;
   private backdrop: Backdrop;
   private nextLeaf = 0;
   private leafIndex = 0;
@@ -31,6 +33,9 @@ export class LivingScenery {
     this.grass = new GrassField(scene, room);
     this.crows = new Crows(scene, room, bus);
     this.foreground = new Foreground(scene, roomPixelSize(room).height);
+    // Só há luz perto do Paulinho; o resto do cenário cai no breu. Os personagens ficam por cima, com as cores cheias.
+    const { strength, scale } = sceneryConfig.gloom;
+    this.gloom = scene.add.image(0, 0, TEXTURES.gloom).setScale(scale).setAlpha(strength).setDepth(7.5);
     // Folhas atrás e na frente do personagem, para dar profundidade.
     this.leaves = [
       { depth: 5, scale: 1 },
@@ -53,12 +58,14 @@ export class LivingScenery {
 
   update(player: { x: number; y: number }, dt: number): void {
     const camera = this.scene.cameras.main;
-    const { scrollX, scrollY, width } = camera;
+    const { scrollX, scrollY } = camera;
+    const { width } = viewOf(this.scene);
     this.wind.update(dt);
     this.backdrop.update(scrollX, this.wind);
     this.grass.update(this.wind, scrollX, scrollX + width, player, dt);
     this.crows.update(player, width, dt);
     this.foreground.update(camera, this.wind);
+    this.gloom.setPosition(Math.round(player.x), Math.round(player.y - 30));
     // Na rajada caem mais folhas.
     this.nextLeaf -= dt * (0.4 + this.wind.strength(scrollX) * 1.6);
     if (this.nextLeaf > 0) return;
