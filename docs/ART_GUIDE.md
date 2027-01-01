@@ -113,4 +113,6 @@ Pintado por nós no estilo das referências do dono, que são de outros autores 
 - **Pedras:** `<ambiente>-tiles.webp`, 32 colunas (pedaços de um desenho de 128x64) por 19 linhas: 16 bordas, sombra, breu e a franja que pende.
 - **Peças vivas:** `props.webp` e `propsAtlas.json`. `livingSpots.json` diz onde cada uma fica no fundo.
 - **Monstros:** `src/enemies/fiend/images/`, uma folha e um JSON por monstro.
+- **Chefe:** `src/enemies/widow/images/widow.png` é o GIF do dono, pixel por pixel. Não repintar. Ácido, garras, cabelo e ossos são folhas separadas, pintadas por nós.
+- **Ninho:** `nest.webp` (casulos, teias e ovos).
 - Regra do lugar: textura em tudo, sangue em tudo e sempre algo se mexendo.

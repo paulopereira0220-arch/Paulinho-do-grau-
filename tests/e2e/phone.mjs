@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, melted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -478,7 +478,7 @@ async function arenas() {
 
 // ---------- Altar, morte, cura, atalho e minichefe ----------
 const SAVE_KEY = 'paulinho-do-grau.save';
-async function openSave({ version = 2, ...changes }) {
+async function openSave({ version = 2, world = 'Banho Sangrento', ...changes }) {
   const phone = await openPhone(844, 390);
   const progress = {
     roomId: 'S3',
@@ -500,7 +500,7 @@ async function openSave({ version = 2, ...changes }) {
     [SAVE_KEY, JSON.stringify({ version, progress })],
   );
   await phone.page.reload();
-  await startFrom(phone, 'Continuar');
+  await startFrom(phone, 'Continuar', world);
   await phone.page.locator('.touch-button').first().waitFor();
   await phone.wait(700);
   const tap = async (action) => {
@@ -743,11 +743,11 @@ async function slay(room, names) {
     const now = await phone.stats();
     left = now.enemies;
     if (now.room !== room) break;
-    // Encostou na parede ou passou por todos: vira.
+    // Encostou na parede, passou por todos ou está quase na porta: vira.
     // O verme some debaixo da terra e vem até ele: melhor esperar no lugar, batendo para os dois lados.
     waiting = room === 'T8' && left === 1 && now.x > 480;
     if (waiting) toward = toward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
-    else if (Math.abs(now.x - last) < 6 || now.x > 670 || now.x < 60) toward = now.x > 360 ? 'ArrowLeft' : 'ArrowRight';
+    else if (Math.abs(now.x - last) < 6 || now.x > 670 || now.x < 130) toward = now.x > 360 ? 'ArrowLeft' : 'ArrowRight';
     last = now.x;
   }
   check(`${room}: dá para matar todos`, left === 0, `sobraram ${left}, ${grabs} agarrões`);
@@ -763,6 +763,89 @@ async function portalAgain() {
   await phone.tap('interact');
   await phone.page.locator('.worlds').waitFor({ timeout: 8000 });
   check('na segunda vez vai direto para os mundos', (await scene.count()) === 0);
+}
+
+const IN_THE_NEST = {
+  version: 6,
+  world: 'Vale do Enxofre',
+  roomId: 'V9',
+  altarRoomId: 'V8',
+  camps: ['S8', 'V8'],
+  abilities: ['doubleJump'],
+  coins: 0,
+  kills: 0,
+  swords: ['shadow', 'elemental'],
+  sword: 'elemental',
+  blessings: [],
+  shrines: [],
+  heard: [],
+  talks: 0,
+  toldDeaths: 0,
+  killer: null,
+};
+const WON = ['demonio-derrotado', 'mundo-vencido:blood'];
+
+/** A Viúva do Enxofre, com vida infinita e a espada mais forte: luta até o portal. */
+async function widow() {
+  const phone = await openSave({ ...IN_THE_NEST, flags: WON });
+  check('a chefe do Vale tem a barra grande', await phone.page.getByText('Viúva do Enxofre').isVisible());
+  for (const label of ['Debug', /Invencível/, 'Debug']) await phone.page.getByRole('button', { name: label }).tap();
+  const won = async () => (await phone.saved()).flags.includes('viuva-derrotada');
+  const limit = Date.now() + 80000;
+  let wall = 'ArrowRight';
+  let last = -1;
+  while (Date.now() < limit && !(await won())) {
+    await phone.page.keyboard.down(wall);
+    await phone.wait(260);
+    for (let hit = 0; hit < 4; hit++) {
+      await phone.page.keyboard.press('KeyJ');
+      await phone.wait(120);
+    }
+    await phone.page.keyboard.up(wall);
+    // Bateu na parede sem achar a chefe: volta.
+    const { x } = await phone.stats();
+    if (Math.abs(x - last) < 3) wall = wall === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+    last = x;
+  }
+  check('dá para vencer a Viúva', await won());
+  await phone.wait(1500);
+  await phone.shot('43-viuva-despedacada');
+  const portalText = phone.page.getByText('Um portal se abriu');
+  check('e o portal se abre', await phone.waitFor(() => portalText.isVisible(), 14000));
+  check('ela vale 2.000 moedas', (await phone.saved()).coins >= 2000);
+}
+
+/** O portal da Viúva solta o terceiro mundo, que ainda está sendo criado. */
+async function widowPortal() {
+  const phone = await openSave({ ...IN_THE_NEST, flags: [...WON, 'viuva-derrotada'] });
+  check('dá para chegar ao portal dela', await phone.reach(552));
+  await phone.tap('interact');
+  await phone.page.locator('.freed.is-broken').waitFor({ timeout: 20000 });
+  await phone.wait(150);
+  await phone.shot('44-correntes-do-vomito');
+  const text = await phone.page.locator('.freed').textContent();
+  check('as correntes do Vômito do Belzebu se quebram', text.includes('Vômito do Belzebu desbloqueado'), text);
+  await phone.page.locator('.freed').waitFor({ state: 'detached', timeout: 20000 });
+  await phone.wait(900);
+  check('só o Inferno continua preso', (await phone.page.locator('.world.is-locked').count()) === 1);
+  await phone.page.getByRole('button', { name: /^Vômito do Belzebu/ }).tap();
+  const soon = phone.page.getByText('ainda está sendo criado');
+  check('e ele avisa que ainda está sendo criado', await phone.waitFor(() => soon.isVisible(), 4000));
+}
+
+/** Morrer para a Viúva: a cena do ácido, até sobrarem os ossos. */
+async function melted() {
+  const phone = await openSave({ ...IN_THE_NEST, flags: WON, health: 5 });
+  await phone.page.keyboard.down('ArrowRight');
+  await phone.wait(2200);
+  await phone.page.keyboard.up('ArrowRight');
+  const cinema = phone.page.locator('.cinema');
+  check('morrer para a Viúva abre a cena do ácido', await phone.waitFor(() => cinema.isVisible(), 20000));
+  await phone.wait(5200);
+  await phone.shot('45-so-os-ossos');
+  const fallen = phone.page.locator('.fallen.is-visible');
+  check('a cena termina no aviso', await phone.waitFor(() => fallen.isVisible(), 9000));
+  check('e volta ao altar do Vale', await phone.waitFor(async () => (await phone.stats()).room === 'V8'));
 }
 
 async function horde() {
@@ -1052,6 +1135,9 @@ const scenarios = {
   vale,
   butchery,
   tombs,
+  widow,
+  widowPortal,
+  melted,
   horde,
   grab,
   devour,

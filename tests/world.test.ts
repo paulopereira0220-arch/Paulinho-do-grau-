@@ -220,6 +220,15 @@ describe('portal do chefe', () => {
     }
   });
 
+  it('a Viúva abre o caminho para o Vômito do Belzebu', () => {
+    const { exploration, stand, state } = visit('V9');
+    expect(exploration.target(stand(34, 17))).toBeNull();
+    exploration.defeat({ once: 'viuva-derrotada' });
+    exploration.openPortal(tileToWorld({ x: 30, y: 17 }).x);
+    expect(exploration.target(stand(30, 17))!.use()).toBeNull();
+    expect(state.hasFlag('mundo-vencido:sulfur')).toBe(true);
+  });
+
   it('em um save em que o demônio já morreu, o portal espera na sala', () => {
     const { state, vitals, bus, stand } = visit('S6');
     state.setFlag('demonio-derrotado');

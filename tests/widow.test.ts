@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PixelCanvas } from '../src/art/PixelCanvas';
 import { projectilesConfig, widowConfig } from '../src/data';
-import { SCREAM_AT } from '../src/effects/Melting';
+import { SCREAM_AT } from '../src/effects/meltTimes';
 import { Widow } from '../src/enemies/widow/Widow';
 import { cutWidow, WIDOW_ART } from '../src/enemies/widow/widowArt';
 import { arena, FLOOR } from './arena';
@@ -17,8 +17,7 @@ function face(distance: number, only?: string[], enraged = false) {
   widow.rest = 0;
   return { ...fight, widow };
 }
-const blow = (amount: number) =>
-  ({ amount, posture: 5, critical: false, strength: 'light', direction: 1 }) as const;
+const blow = (amount: number) => ({ amount, posture: 5, critical: false, strength: 'light', direction: 1 }) as const;
 
 describe('Viúva do Enxofre', () => {
   it('tem mais golpes e mais vida que o primeiro chefe, e vale 2.000 moedas', () => {

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { HitFlash } from '../../core/components/HitFlash';
 import { effectsConfig } from '../../data';
 import { BrokenBody } from '../../effects/BrokenBody';
-import { POUR, SCREAM_AT } from '../../effects/Melting';
+import { POUR, SCREAM_AT } from '../../effects/meltTimes';
 import { smooth } from '../../world/cameraMath';
 import { TEXTURES } from '../../world/placeholderTextures';
 import type { EnemyView } from '../Enemy';

@@ -14,17 +14,16 @@ import { HERO_FRAME } from '../player/sprites/heroArt';
 import type { EventBus } from '../services/EventBus';
 import { TEXTURES } from '../world/placeholderTextures';
 import { BrokenBody } from './BrokenBody';
+import { POUR, SCREAM_AT } from './meltTimes';
 import { holdEquipped, type DeathScene, type Holder } from './deathScene';
 
 /** Passos da cena, em segundos depois que as veias de ouro o prendem. */
 const BIND_TIME = 0.4;
 const DROP_SWORD = 0.55;
-export const POUR = { from: 0.95, to: 3.35 } as const;
 const MELT = { from: 1.1, to: 3.2 } as const;
 /** As veias o soltam: o esqueleto fica em pé sozinho por um instante, e depois desmonta. */
 const RELEASE = 3.6;
 const FALL = 4.5;
-export const SCREAM_AT = 5.1;
 const END = 6.4;
 /** A partir daqui um toque pula a cena. */
 const SKIP_AT = 1.6;

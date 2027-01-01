@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 7 (Vale do Enxofre), versão 0.7.0: cenários, salas V1 a V8 e quatro monstros, aguardando aprovação. Depois da aprovação vem só a chefe do Vale. Etapas 1 a 6 aprovadas.
-**Chefe do Vale (pedido do dono):** fiel à imagem da feiticeira de pele azulada com veios dourados e cabelo no rosto, ainda mais grotesca e sangrenta, corpo coberto por cabelo e teias, muitos golpes, ácido e derretimento; a morte do Paulinho deixa só os ossos.
+**Etapa atual:** 7 (Vale do Enxofre), versão 0.8.0: chefe do Vale e avisos com letras de sangue, aguardando aprovação. Etapas 1 a 6 e o Vale (V1 a V8) aprovados.
+Depois da aprovação: polimento (opções, copiar o save) e, no fim, o APK.
 
 ## Comandos
 
@@ -101,10 +101,16 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
 - Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio, `^` espinho, `~` água rasa. As portas são de mão dupla.
-- **Sala nova:** siga `docs/NEW_ROOM.md`. Banho Sangrento: `S1` a `S8` e `S10`. Vale do Enxofre: `V1` a `V8`.
+- **Sala nova:** siga `docs/NEW_ROOM.md`. Banho Sangrento: `S1` a `S8` e `S10`. Vale do Enxofre: `V1` a `V9` (a V9 é o ninho da chefe).
 - **Mundos no save:** cada sala tem `world`; `camps` guarda o último altar de cada mundo, e `App.continueGame` volta para ele. O mapa só mostra o mundo atual.
 - **Monstros do Vale:** uma classe só, `src/enemies/fiend/Fiend.ts`, com golpes descritos em `data/enemies/{butcher,hound,bones,worm}.json` (`fiendSchema`). Golpe novo costuma ser só um item em `moves`.
   Só podem ser agarrados com metade da vida (`grab.below`); a barra fica dourada para avisar. Testes em `tests/fiends.test.ts`.
+- **Chefe do Vale:** `src/enemies/widow/`. `Widow` é um `Fiend` com golpes extras (puxão de cabelo, poças, chuva de ácido, rastro) em `data/enemies/widow.json`; `fury: true` só depois do rugido, com metade da vida.
+  `widow.png` é o **GIF do dono, pixel por pixel** (`references/chefe-vale.gif`). **Não repintar nem redesenhar**: ele recusou uma versão refeita. O corpo só inclina, afunda ou treme inteiro;
+  ácido, cabelo, veias de ouro e sangue são desenhos à parte (`fx`, `gold`, `acid`, `wound`, `skeleton`), por cima ou por trás. `cutWidow` corta o corpo para a morte dela.
+  Poças e gotas ficam em `projectiles/Puddle.ts` e `AcidDrop.ts`. A cena em que ela derrete o Paulinho é `effects/Melting.ts` (tempos em `meltTimes.ts`); `finisher` no chefe escolhe a cena.
+  Enfeites do ninho (`cocoon`, `web`, `eggs`) são `props` da sala, desenhados por `world/vale/NestView.ts`. Testes em `tests/widow.test.ts`.
+- **Letras de sangue:** avisos, dicas e nomes de sala passam por `ui/bloodText.ts` (fonte Nosifer, licença livre em `public/assets/fonts/`). Textos longos, menus e números continuam na fonte normal, para dar para ler.
 - **Cenário do Vale:** `src/world/vale/`. `ValeBackdrop` desenha as camadas e as peças vivas do fundo (`livingSpots.json`); `scenery/valeOrnaments.ts`, os enfeites presos à sala. `isValeTheme` e `isOutdoors` ficam em `roomData.ts`.
   As pedras são um desenho grande cortado em tiles (`valeTiles.ts`), por isso a textura continua de um tile para o outro.
 - `world/Exploration.ts` tem as regras fora da luta (altar, alavanca, passagens, espinhos, dicas, cinzas), testáveis sem Phaser.
@@ -143,6 +149,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   A escolha é obrigatória depois de tocar o sino, para não dar para sortear de novo. Valem junto com os poderes das espadas.
 - **Raimundinha** (nome dado pelo dono), a sineira cega, fica no Refúgio e também na Gruta das velas, no Vale, e conversa com o Paulinho, que responde debochado. O sininho em cima dela avisa que há novidade.
 - **Relíquia** (S10): +20 de vida máxima para sempre, marca `relicario`. Novo jogo recomeça sem ela.
+- **Viúva do Enxofre** (nome nosso, o dono pode trocar): 820 de vida, dez golpes, 2.000 moedas. Aparece igual ao GIF do dono. Vencê-la abre o portal para o Vômito do Belzebu, ainda com `ready: false`.
 - **Mundos:** Banho Sangrento (a fase 1), Vale do Enxofre, Vômito do Belzebu e, embaixo, Inferno Absoluto. Save novo começa só com o primeiro aberto.
   Quem abre o próximo é o Demônio de Chifres, pelo portal que surge onde ele morreu (pedido do dono). Em saves em que ele já morreu, o portal espera no meio da sala. O Azhariel foi descartado pelo dono. Emblemas pintados por nós no estilo da referência do dono.
 - **Hordas** em S2, S4, S5 e S7. Não trancam as portas, voltam ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
@@ -158,7 +165,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
-- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
+- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T9` (Viúva), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
 - **Caminho da esquerda para a direita:** entrar pela esquerda e sair pela direita, em todas as salas. Pedido do dono.
 
@@ -170,6 +177,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/paulinho-espada.mp4`: **Paulinho do Grau** atual: loiro, armadura negra, capa com asas douradas e roxas e espadona de energia roxa.
   `references/protagonista.jpg` é o visual antigo, de vermelho, que não é mais usado.
 - `references/paulinho-3d.png`: o Paulinho da tela de início. `references/tela-inicial.jpg`: modelo da composição dessa tela.
+- `references/chefe-vale.gif`: a chefe do Vale, para usar **exatamente** como está.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.
 - As imagens mandam sobre o texto do GDD.
