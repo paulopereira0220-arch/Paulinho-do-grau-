@@ -1,0 +1,4 @@
+{
+  "fireball": { "speed": 110, "damage": 8, "size": 10, "life": 6, "returnSpeed": 240, "returnDamage": 24 },
+  "shockwave": { "speed": 150, "damage": 20, "width": 16, "height": 18, "life": 4 }
+}

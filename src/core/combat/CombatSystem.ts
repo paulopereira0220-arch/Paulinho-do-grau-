@@ -14,8 +14,11 @@ export interface Hit {
   direction: 1 | -1;
 }
 
-/** damaged = machucou; parried = foi aparado; ignored = não teve efeito (invencível). */
-export type HitOutcome = 'damaged' | 'parried' | 'ignored';
+/**
+ * damaged = machucou; parried = foi aparado; blocked = parou no escudo;
+ * destroyed = era um projétil e se desfez; ignored = não teve efeito (invencível).
+ */
+export type HitOutcome = 'damaged' | 'parried' | 'blocked' | 'destroyed' | 'ignored';
 
 /** Quem pode bater e apanhar. */
 export interface Combatant {
@@ -59,6 +62,10 @@ export class CombatSystem {
     this.fighters.add(fighter);
   }
 
+  remove(fighter: Combatant): void {
+    this.fighters.delete(fighter);
+  }
+
   /** Aplica o golpe em quem estiver na área. Devolve quantos foram machucados agora. */
   strike(swing: Swing, area: Rect): number {
     const { attacker, attack, strength, direction, struck } = swing;
@@ -76,6 +83,8 @@ export class CombatSystem {
         this.bus.emit('combat:parried', point);
         continue;
       }
+      if (outcome === 'blocked') this.bus.emit('combat:blocked', point);
+      if (outcome !== 'damaged') continue;
       damaged++;
       this.bus.emit('combat:hit', {
         ...point,

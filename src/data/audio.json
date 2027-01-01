@@ -19,6 +19,11 @@
     { "id": "execute", "file": null, "wave": "noise", "from": 1400, "to": 90, "duration": 0.34, "gain": 0.8 },
     { "id": "enemyDeath", "file": null, "wave": "noise", "from": 600, "to": 80, "duration": 0.4, "gain": 0.5 },
     { "id": "crow", "file": null, "wave": "noise", "from": 1500, "to": 500, "duration": 0.22, "gain": 0.16 },
+    { "id": "block", "file": null, "wave": "triangle", "from": 1900, "to": 620, "duration": 0.14, "gain": 0.3 },
+    { "id": "fireball", "file": null, "wave": "noise", "from": 700, "to": 2400, "duration": 0.24, "gain": 0.3 },
+    { "id": "laugh", "file": null, "wave": "square", "from": 620, "to": 330, "duration": 0.3, "gain": 0.1 },
+    { "id": "slam", "file": null, "wave": "noise", "from": 420, "to": 50, "duration": 0.42, "gain": 0.9 },
+    { "id": "burst", "file": null, "wave": "noise", "from": 1800, "to": 260, "duration": 0.16, "gain": 0.35 },
     { "id": "ui", "file": null, "wave": "square", "from": 330, "to": 440, "duration": 0.06, "gain": 0.08 }
   ]
 }

@@ -2,6 +2,9 @@ import { STEP_SECONDS } from '../src/core/FixedStepper';
 import type { AbilityId } from '../src/abilities/abilities';
 import { CombatSystem } from '../src/core/combat/CombatSystem';
 import { combatConfig, playerConfig } from '../src/data';
+import type { EnemyParts } from '../src/enemies/Enemy';
+import { Projectiles } from '../src/enemies/projectiles/Projectiles';
+import { Pack } from '../src/enemies/shared/Pack';
 import { InputManager } from '../src/input/InputManager';
 import { Player } from '../src/player/Player';
 import type { PhysicsBody } from '../src/player/PlayerMotor';
@@ -77,6 +80,7 @@ export class RoomBody implements PhysicsBody {
     private readonly room: RoomData,
     public x: number,
     public y: number,
+    private readonly size = playerConfig.body,
   ) {}
 
   setVelocity(x: number, y: number): void {
@@ -85,7 +89,7 @@ export class RoomBody implements PhysicsBody {
   }
 
   step(): void {
-    const { width, height } = playerConfig.body;
+    const { width, height } = this.size;
     const dx = this.vx * STEP_SECONDS;
     if (!this.hits(this.x + dx, this.y)) this.x += dx;
     else if (dx > 0) this.x = Math.ceil((this.x + width / 2) / TILE_SIZE) * TILE_SIZE - width / 2;
@@ -101,7 +105,7 @@ export class RoomBody implements PhysicsBody {
   }
 
   private hits(x: number, y: number): boolean {
-    const { width, height } = playerConfig.body;
+    const { width, height } = this.size;
     const edge = 0.001;
     for (let ty = Math.floor((y - height + edge) / TILE_SIZE); ty <= Math.floor((y - edge) / TILE_SIZE); ty++) {
       const from = Math.floor((x - width / 2 + edge) / TILE_SIZE);
@@ -111,4 +115,28 @@ export class RoomBody implements PhysicsBody {
     }
     return false;
   }
+}
+
+/** O que um inimigo recebe ao nascer, sobre um chão plano e sem sorte: `random` é sempre 0.5. */
+export function enemyParts(
+  { system, bus, player }: Pick<ReturnType<typeof createPlayer>, 'system' | 'bus' | 'player'>,
+  x: number,
+  y: number,
+  changes: Partial<EnemyParts> = {},
+): EnemyParts {
+  const solidAt = changes.solidAt ?? ((_x: number, py: number) => py >= 0);
+  return {
+    system,
+    bus,
+    player,
+    x,
+    y,
+    solidAt,
+    projectiles: new Projectiles(system, bus, solidAt),
+    pack: new Pack(),
+    sees: () => true,
+    random: () => 0.5,
+    createBody: (bx, by) => Object.assign(new FakeBody(), { x: bx, y: by }),
+    ...changes,
+  };
 }

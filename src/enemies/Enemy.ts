@@ -1,14 +1,32 @@
+import type { AttackPhase } from '../core/combat/AttackTimeline';
 import type { Combatant, CombatSystem } from '../core/combat/CombatSystem';
+import type { Health } from '../core/components/Health';
+import type { Posture } from '../core/components/Posture';
+import type { PhysicsBody } from '../player/PlayerMotor';
 import type { EventBus } from '../services/EventBus';
+import type { Projectiles } from './projectiles/Projectiles';
+import type { Pack } from './shared/Pack';
 
-/** O que a sala precisa saber de qualquer inimigo. */
+/** O que a sala e o desenho precisam saber de qualquer inimigo. */
 export interface Enemy extends Combatant {
+  readonly state: string;
+  readonly facing: 1 | -1;
+  readonly health: Health;
+  readonly posture: Posture;
+  readonly attackPhase: AttackPhase | null;
+  /** Conta os golpes recebidos, para o desenho saber quando piscar. */
+  readonly hitCount: number;
+  readonly lastHitDirection: 1 | -1;
+  /** Posição no passo anterior, para o movimento ser liso em qualquer tela. */
+  readonly previous: { x: number; y: number };
+  /** Já se desfez: a sala pode tirá-lo. */
+  readonly isGone: boolean;
   fixedUpdate(dt: number): void;
 }
 
-/** Só o desenho de um inimigo. */
+/** Só o desenho de um inimigo. `alpha` vai de 0 (passo anterior) a 1 (passo atual). */
 export interface EnemyView {
-  render(dt: number): void;
+  render(dt: number, alpha: number): void;
   destroy(): void;
 }
 
@@ -17,6 +35,15 @@ export interface EnemyParts {
   system: CombatSystem;
   bus: EventBus;
   player: Combatant;
+  projectiles: Projectiles;
+  pack: Pack;
   x: number;
   y: number;
+  createBody(x: number, y: number, width: number, height: number): PhysicsBody;
+  /** Há parede ou chão neste ponto, em pixels? */
+  solidAt(x: number, y: number): boolean;
+  /** Este ponto aparece na tela? */
+  sees(x: number, y: number): boolean;
+  /** Sorteio de 0 a 1. Nos testes, é fixo. */
+  random(): number;
 }

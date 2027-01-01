@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 3 (Combate), aguardando aprovação. Etapas 1 e 2 aprovadas.
+**Etapa atual:** 4 (Inimigos), aguardando aprovação. Etapas 1, 2 e 3 aprovadas.
 
 ## Comandos
 
@@ -47,7 +47,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - Jogador: `PlayerMotor` cuida da velocidade e dos tempos (coyote, recarga); `states/transitions.ts` reúne as saídas comuns.
 - Combate: `core/combat/CombatSystem.ts` resolve quem acerta quem; `AttackTimeline` conta preparação, acerto e recuperação;
   `PlayerCombat` guarda o golpe atual. Números em `combat.json`. Vida e fervor ficam em `services/Vitals.ts`, fora da sala.
-- Inimigos: uma pasta por tipo em `src/enemies/` (lógica, estados, desenho). Registrar em `createEnemy.ts` e em `ENEMY_KINDS`.
+- Inimigos: uma pasta por tipo em `src/enemies/` (lógica, estados, desenho). `shared/BaseEnemy.ts` tem vida, postura, corpo,
+  golpes e os estados comuns (ferido, atordoado, quebrado, morrendo). `shared/Pack.ts` limita o grupo: 2 atacam, 1 atira.
+  Projéteis em `projectiles/`. Números em `src/data/enemies/`.
+- **Inimigo novo:** copie a pasta `shield-bearer` e o `shieldBearer.json`; depois registre o esquema em `data/index.ts`,
+  o nome em `ENEMY_KINDS`, a textura em `placeholderTextures.ts` e a fábrica em `createEnemy.ts`. Variação só de números: basta outro JSON.
 - Efeitos: `src/effects/CombatEffects.ts` só escuta eventos. Nenhuma regra de jogo entra ali.
 - Cenário vivo: `src/world/scenery/`. `Wind` é o vento único; capim, árvores e folhas obedecem a ele. Números em `scenery.json`.
   Cada desenho tem quadros prontos (`livingArt.ts`) e em jogo só se troca o quadro. É só enfeite, sem regra de jogo.
@@ -73,9 +77,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
 - **Crítico** é sempre x2 e nunca se acumula: o Corte Dimensional causa 60 mesmo em inimigo atordoado.
 - **Pulo cancela a recuperação da garra**, como o dash. Sem isso, o botão Pular parecia falhar durante os golpes.
-- **Morrer** na Etapa 3 só recomeça a sala com a vida cheia. Frascos de cura e altar entram na Etapa 5.
+- **Morrer**, por enquanto, só recomeça a sala com a vida cheia. Frascos de cura e altar entram na Etapa 5.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
-- As salas `T1`, `T2` e `T3` são de teste; `T3` é a sala de treino. A sala inicial é definida em `START_ROOM_ID`.
+- **Laranja** é aviso de golpe em todos os inimigos. O **Sineiro** não é interrompido por golpes comuns; só pelo aparo ou pela postura.
+- **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
+- Salas de teste em linha: `T3` (treino, é a inicial), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
 ## Personagens (imagens oficiais)
 

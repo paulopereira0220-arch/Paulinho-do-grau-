@@ -37,11 +37,11 @@ export class DebugPanel {
       ),
       body,
     );
-    bus.on('debug:stats', ({ fps, state, invulnerable, x, y, room }) => {
+    bus.on('debug:stats', ({ fps, state, invulnerable, x, y, room, enemies }) => {
       // Atualizar o texto a cada quadro custaria desempenho e seria ilegível.
       if (performance.now() < this.nextRefresh) return;
       this.nextRefresh = performance.now() + 150;
-      this.stats.textContent = `${Math.round(fps)} qps · ${room} · ${state}${invulnerable ? '*' : ''} · ${Math.round(x)},${Math.round(y)}`;
+      this.stats.textContent = `${Math.round(fps)} qps · ${room} · ${state}${invulnerable ? '*' : ''} · ${enemies} inimigos · ${Math.round(x)},${Math.round(y)}`;
     });
   }
 

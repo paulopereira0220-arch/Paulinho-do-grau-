@@ -33,8 +33,10 @@ export class StateMachine<Context, Name extends string> {
 
   update(dt: number): void {
     this.time += dt;
-    const next = this.active.update(this.context, dt);
-    if (next !== null) this.change(next);
+    const before = this.active;
+    const next = before.update(this.context, dt);
+    // Se algo de fora trocou o estado no meio do passo (um aparo, por exemplo), essa troca é que vale.
+    if (next !== null && this.active === before) this.change(next);
   }
 
   /** Troca forçada, para coisas que vêm de fora (levar dano, morrer). */

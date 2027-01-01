@@ -1,0 +1,21 @@
+{
+  "maxHealth": 180,
+  "maxPosture": 130,
+  "postureRecovery": 8,
+  "postureDelay": 3,
+  "hurtTime": 0.2,
+  "parriedTime": 1.8,
+  "brokenTime": 3.2,
+  "dyingTime": 1.2,
+  "push": 18,
+  "gravity": 1300,
+  "body": { "width": 32, "height": 58 },
+  "walkSpeed": 46,
+  "nearDistance": 62,
+  "rest": { "min": 0.6, "max": 1.1 },
+  "hammer": { "damage": 20, "posture": 0, "windup": 0.7, "active": 0.12, "recovery": 0.75, "range": 54, "top": -62, "height": 62, "lunge": 40, "hitStop": 0.1 },
+  "quake": { "windup": 0.85, "recovery": 0.8 },
+  "charge": { "damage": 20, "posture": 0, "windup": 0.65, "active": 1.5, "recovery": 0.4, "range": 8, "top": -52, "height": 52, "lunge": 0, "hitStop": 0.1 },
+  "chargeSpeed": 235,
+  "crashStun": 1.3
+}

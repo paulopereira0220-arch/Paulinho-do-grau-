@@ -18,6 +18,8 @@ export class TrainingDummy implements Enemy {
   readonly team = 'enemy';
   readonly x: number;
   readonly y: number;
+  readonly isGone = false;
+  readonly previous: { x: number; y: number };
   readonly health: Health;
   readonly posture: Posture;
   facing: 1 | -1 = -1;
@@ -37,6 +39,7 @@ export class TrainingDummy implements Enemy {
   ) {
     this.x = parts.x;
     this.y = parts.y;
+    this.previous = { x: parts.x, y: parts.y };
     this.health = new Health(config.maxHealth);
     this.posture = new Posture(config.maxPosture, config.postureRecovery, config.postureDelay);
     this.context = {

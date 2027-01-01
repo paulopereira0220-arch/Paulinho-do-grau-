@@ -7,7 +7,7 @@
       "id": "east",
       "area": { "x": 45, "y": 14, "w": 1, "h": 4 },
       "arrive": { "x": 42, "y": 17 },
-      "to": { "room": "T1", "door": "west" }
+      "to": { "room": "T4", "door": "west" }
     }
   ],
   "enemies": [

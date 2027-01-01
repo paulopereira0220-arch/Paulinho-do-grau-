@@ -7,7 +7,7 @@
       "id": "west",
       "area": { "x": 0, "y": 14, "w": 1, "h": 4 },
       "arrive": { "x": 3, "y": 17 },
-      "to": { "room": "T3", "door": "east" }
+      "to": { "room": "T6", "door": "east" }
     },
     {
       "id": "east",

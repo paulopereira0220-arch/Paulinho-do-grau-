@@ -79,6 +79,15 @@ export class CombatEffects {
         this.burst(x, y, 0xffffff, 16);
         this.shake('heavy');
       }),
+      bus.on('combat:blocked', ({ x, y }) => {
+        this.burst(x, y, 0xc8d4dc, 8);
+        this.shake('light');
+      }),
+      bus.on('projectile:burst', ({ x, y }) => this.burst(x, y, 0xff8a2a, 14)),
+      bus.on('enemy:slam', ({ x, y }) => {
+        this.burst(x, y - 4, 0xb8a888, 20);
+        this.shake('dimensional');
+      }),
       bus.on('combat:posture-broken', ({ x, y }) => this.burst(x, y, 0xe8edf2, 14)),
       bus.on('enemy:died', ({ x, y }) => this.burst(x, y, 0xbfae86, 22)),
       bus.on('dimensional:charge', (charge) => {

@@ -8,15 +8,15 @@ import { combatConfig, trainingDummyConfig } from '../src/data';
 import { TrainingDummy } from '../src/enemies/training-dummy/TrainingDummy';
 import type { Action } from '../src/input/actions';
 import type { GameEvents } from '../src/services/EventBus';
-import { createPlayer, FakeBody } from './helpers';
+import { createPlayer, enemyParts, FakeBody } from './helpers';
 
 const { claws, dimensional, parry, player: playerRules } = combatConfig;
 
 function arena({ distance = 26, armed = false } = {}) {
   const body = new FakeBody();
   const kit = createPlayer(body);
-  const { bus, input, player, system } = kit;
-  const dummy = new TrainingDummy(trainingDummyConfig, { system, bus, player, x: distance, y: 0 }, armed);
+  const { bus, input, player } = kit;
+  const dummy = new TrainingDummy(trainingDummyConfig, enemyParts(kit, distance, 0), armed);
   const hits: GameEvents['combat:hit'][] = [];
   const log: string[] = [];
   bus.on('combat:hit', (hit) => hits.push(hit));

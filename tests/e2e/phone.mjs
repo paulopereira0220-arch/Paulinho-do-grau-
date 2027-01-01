@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -88,9 +88,9 @@ async function openPhone(width, height, extra = {}) {
     stats: async () => {
       await page.waitForTimeout(200);
       const text = await page.locator('.debug-stats').textContent();
-      const [fps, room, state, position] = text.split(' · ');
+      const [fps, room, state, enemies, position] = text.split(' · ');
       const [x, y] = position.split(',').map(Number);
-      return { fps: parseInt(fps), room, state, x, y };
+      return { fps: parseInt(fps), room, state, enemies: parseInt(enemies), x, y };
     },
   };
 }
@@ -344,7 +344,80 @@ async function fight() {
   );
 }
 
-const scenarios = { controls, journey, keyboard, fight };
+// ---------- Arenas: um inimigo de cada tipo ----------
+async function arenas() {
+  const enter = async (room) => {
+    const phone = await openPhone(844, 390);
+    await phone.page.goto(`${url}?room=${room}&debug=1`);
+    await phone.page.waitForFunction(() => document.querySelector('.debug-stats')?.textContent.includes('inimigos'));
+    const debug = (label) => phone.page.getByText(label, { exact: false }).first().tap();
+    const tap = async (action) => {
+      await phone.down(5, ...(await phone.center(action)));
+      await phone.wait(50);
+      await phone.up(5);
+    };
+    const health = () => phone.page.locator('.hud-health .hud-fill').evaluate((fill) => parseFloat(fill.style.width));
+    const walk = async (side, ms) => {
+      await phone.down(1, 120, 300);
+      await phone.move(1, 120 + side * 45, 300);
+      await phone.wait(ms);
+      await phone.up(1);
+    };
+    /** Liga opções do menu de debug e fecha o menu. */
+    const cheat = async (...labels) => {
+      await phone.page.locator('.debug-button').first().tap();
+      for (const label of labels) await debug(label);
+      await phone.page.locator('.debug-button').first().tap();
+    };
+    return { ...phone, tap, health, walk, cheat };
+  };
+
+  const imps = async () => {
+    const phone = await enter('T4');
+    await phone.cheat('Invencível');
+    await phone.walk(1, 1100);
+    const before = (await phone.stats()).enemies;
+    let left = before;
+    for (let i = 0; i < 40 && left === before; i++) {
+      await phone.walk(i % 2 ? -1 : 1, 60);
+      for (let hit = 0; hit < 3; hit++) {
+        await phone.tap('attack');
+        await phone.wait(170);
+      }
+      if (i === 0) await phone.shot('14-diabretes');
+      left = (await phone.stats()).enemies;
+    }
+    check('as garras derrubam um diabrete', before === 3 && left < before, `${before} -> ${left}`);
+  };
+  const shield = async () => {
+    const phone = await enter('T5');
+    await phone.cheat('Invencível', 'Encher fervor');
+    await phone.walk(1, 1000);
+    const before = (await phone.stats()).enemies;
+    for (let i = 0; i < 3; i++) {
+      await phone.tap('attack');
+      await phone.wait(170);
+    }
+    await phone.shot('15-escudo');
+    check('o escudo segura as garras', (await phone.stats()).enemies === before);
+    await phone.tap('dimensional');
+    await phone.wait(2200);
+    const left = (await phone.stats()).enemies;
+    // Pode levar junto um diabrete que vinha atrás. A regra do escudo é conferida em enemies.test.ts.
+    check('o Corte Dimensional atravessa a guarda', left < before, `${before} -> ${left}`);
+  };
+  const ringer = async () => {
+    const phone = await enter('T6');
+    await phone.walk(1, 700);
+    const limit = Date.now() + 20_000;
+    while ((await phone.health()) === 100 && Date.now() < limit) await phone.wait(60);
+    await phone.shot('16-sineiro');
+    check('o Sineiro tira 20 de vida', (await phone.health()) === 80, `vida ${await phone.health()}%`);
+  };
+  await Promise.all([imps(), shield(), ringer()]);
+}
+
+const scenarios = { controls, journey, keyboard, fight, arenas };
 const chosen = process.argv.slice(2);
 await Promise.all(
   (chosen.length ? chosen : Object.keys(scenarios)).map(async (name) => {

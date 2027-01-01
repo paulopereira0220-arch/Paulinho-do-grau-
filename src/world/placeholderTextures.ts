@@ -9,6 +9,11 @@ import {
   SLASH_STEPS,
   type SlashKind,
 } from '../effects/effectArt';
+import { drawBellRinger, RINGER_FRAME, RINGER_POSES } from '../enemies/bell-ringer/ringerArtist';
+import { drawImp, IMP_FRAME, IMP_POSES } from '../enemies/imp/impArtist';
+import { drawFireball, drawShockwave, PROJECTILE_FRAME, PROJECTILE_FRAMES } from '../enemies/projectiles/projectileArt';
+import { drawShieldBearer, SHIELD_FRAME, SHIELD_POSES } from '../enemies/shield-bearer/shieldArtist';
+import { poseFrames } from '../enemies/spriteFrames';
 import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies/training-dummy/dummyArtist';
 import { drawHero, HERO_FRAME } from '../player/heroArtist';
 import { HERO_POSES, type HeroAnimation } from '../player/heroPoses';
@@ -44,6 +49,10 @@ import {
 export const TEXTURES = {
   player: 'player',
   dummy: 'training-dummy',
+  imp: 'imp',
+  shieldBearer: 'shield-bearer',
+  bellRinger: 'bell-ringer',
+  projectile: 'projectile',
   slash: 'fx-slash',
   digits: 'fx-digits',
   spark: 'fx-spark',
@@ -165,6 +174,12 @@ const playerFrames = () =>
 const dummyFrames = () =>
   ([...Object.keys(DUMMY_POSES), 'fallen'] as DummyFrame[]).map((name) => ({ name, draw: () => drawDummy(name) }));
 
+const projectileFrames = () =>
+  Array.from({ length: PROJECTILE_FRAMES }, (_, i) => [
+    { name: `fireball-${i}`, draw: () => drawFireball(i) },
+    { name: `shockwave-${i}`, draw: () => drawShockwave(i) },
+  ]).flat();
+
 const slashFrames = () =>
   (['attack1', 'attack2', 'attack3', 'airAttack', 'execute'] satisfies SlashKind[]).flatMap((kind) =>
     Array.from({ length: SLASH_STEPS }, (_, step) => ({ name: `${kind}-${step}`, draw: () => drawSlash(kind, step) })),
@@ -195,6 +210,10 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addPixels(textures, TEXTURES.fog, paintFog);
   addSheet(textures, TEXTURES.player, HERO_FRAME, playerFrames());
   addSheet(textures, TEXTURES.dummy, DUMMY_FRAME, dummyFrames());
+  addSheet(textures, TEXTURES.imp, IMP_FRAME, poseFrames(IMP_POSES, drawImp));
+  addSheet(textures, TEXTURES.shieldBearer, SHIELD_FRAME, poseFrames(SHIELD_POSES, drawShieldBearer), 8);
+  addSheet(textures, TEXTURES.bellRinger, RINGER_FRAME, poseFrames(RINGER_POSES, drawBellRinger), 8);
+  addSheet(textures, TEXTURES.projectile, PROJECTILE_FRAME, projectileFrames());
   addSheet(textures, TEXTURES.slash, SLASH_FRAME, slashFrames());
   addSheet(textures, TEXTURES.digits, DIGIT_FRAME, digitFrames());
   addPixels(textures, TEXTURES.spark, drawSpark);

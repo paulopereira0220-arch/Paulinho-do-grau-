@@ -44,6 +44,18 @@ As velocidades ficam em `src/data/playerView.json`. As poses ficam em `src/playe
 Quadro de **88x72 px**, chão na linha 68 e centro na coluna 44. Desenho em `src/enemies/training-dummy/dummyArtist.ts`.
 Quadros: `still-` (parado) ou `armed-` (com maça) mais `idle`, `stunned`, `broken`; `armed-windup`, `armed-active`, `armed-recovery`; e `fallen`.
 
+## Inimigos da fase 1
+
+Poses em `impArtist.ts`, `shieldArtist.ts` e `ringerArtist.ts`, sempre olhando para a direita. Todo golpe tem três quadros:
+preparação (com algo **laranja aceso**), acerto e recuperação.
+
+| Chave | Quadro | Pés em | Animações |
+|---|---|---|---|
+| `imp` | 76 x 64 | 38, 54 | idle, walk, fly, punch, spit, dive, laugh, scared, hurt, stunned, broken |
+| `shield-bearer` | 128 x 80 | 64, 74 | idle, walk, turn, thrust, hurt, stunned, broken |
+| `bell-ringer` | 190 x 128 | 95, 120 | idle, walk, hammer, quake, chargeReady, charge, stunned, broken |
+| `projectile` | 34 x 28 | meio | fireball, shockwave |
+
 ## Efeitos de combate
 
 Desenhados em `src/effects/effectArt.ts`: `fx-slash` (96x80, 4 quadros por golpe), `fx-digits` (7x9, de 0 a 9) e `fx-spark` (3x3).

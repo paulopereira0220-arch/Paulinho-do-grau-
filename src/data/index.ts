@@ -3,6 +3,10 @@ import { ACTIONS } from '../input/actions';
 import audioJson from './audio.json';
 import cameraJson from './camera.json';
 import combatJson from './combat.json';
+import bellRingerJson from './enemies/bellRinger.json';
+import impJson from './enemies/imp.json';
+import projectilesJson from './enemies/projectiles.json';
+import shieldBearerJson from './enemies/shieldBearer.json';
 import trainingDummyJson from './enemies/trainingDummy.json';
 import effectsJson from './effects.json';
 import playerJson from './player.json';
@@ -136,6 +140,87 @@ const trainingDummySchema = obj({
   attack,
 });
 
+/** Números que todo inimigo que anda e luta precisa ter. */
+const enemyBase = {
+  maxHealth: num(1),
+  maxPosture: num(1),
+  postureRecovery: num(0),
+  postureDelay: num(0),
+  hurtTime: num(0),
+  /** Tempo atordoado depois de ter um golpe aparado. */
+  parriedTime: num(0),
+  brokenTime: num(0),
+  dyingTime: num(0),
+  /** Recuo ao levar um golpe. */
+  push: num(0),
+  gravity: num(1),
+  body: obj({ width: num(1), height: num(1) }),
+  walkSpeed: num(0),
+  /** Pausa sorteada entre um ataque e outro. */
+  rest: obj({ min: num(0), max: num(0) }),
+};
+
+const impSchema = obj({
+  ...enemyBase,
+  flySpeed: num(1),
+  /** No máximo 56 px, para um pulo simples alcançar (5 px são do balanço). */
+  flyHeight: num(1, 51),
+  farDistance: num(1),
+  farTime: num(0),
+  /** Distância que mantém enquanto espera a vez. */
+  ring: obj({ near: num(0), far: num(1) }),
+  planTime: num(0.1),
+  punch: attack,
+  secondPunchChance: num(0, 1),
+  secondPunchWindup: num(0),
+  laughTime: num(0),
+  scareTime: num(0),
+  spit: obj({
+    windup: num(0),
+    recovery: num(0),
+    cooldown: num(0),
+    minDistance: num(0),
+    maxDistance: num(1),
+    chance: num(0, 1),
+  }),
+  dive: attack,
+  diveSpeed: num(1),
+  diveDistance: num(1),
+  missStun: num(0),
+});
+
+const shieldBearerSchema = obj({
+  ...enemyBase,
+  sightDistance: num(1),
+  turnTime: num(0),
+  attackDistance: num(1),
+  thrust: attack,
+});
+
+const bellRingerSchema = obj({
+  ...enemyBase,
+  nearDistance: num(1),
+  hammer: attack,
+  quake: obj({ windup: num(0), recovery: num(0) }),
+  charge: attack,
+  chargeSpeed: num(1),
+  /** Tempo tonto depois de bater na parede. */
+  crashStun: num(0),
+});
+
+const projectilesSchema = obj({
+  fireball: obj({
+    speed: num(1),
+    damage: num(0),
+    size: num(1),
+    life: num(0.1),
+    /** Depois de aparada, volta assim. */
+    returnSpeed: num(1),
+    returnDamage: num(0),
+  }),
+  shockwave: obj({ speed: num(1), damage: num(0), width: num(1), height: num(1), life: num(0.1) }),
+});
+
 const touchSchema = obj({
   opacity: num(0, 1),
   hitAreaScale: num(1, 2),
@@ -182,6 +267,12 @@ export type PlayerConfig = Parsed<typeof playerSchema>;
 export type AttackConfig = Parsed<typeof attack>;
 export type CombatConfig = Parsed<typeof combatSchema>;
 export type TrainingDummyConfig = Parsed<typeof trainingDummySchema>;
+export type ImpConfig = Parsed<typeof impSchema>;
+export type ShieldBearerConfig = Parsed<typeof shieldBearerSchema>;
+export type BellRingerConfig = Parsed<typeof bellRingerSchema>;
+export type ProjectilesConfig = Parsed<typeof projectilesSchema>;
+const enemyBaseSchema = obj(enemyBase);
+export type EnemyConfig = Parsed<typeof enemyBaseSchema>;
 export type TouchConfig = Parsed<typeof touchSchema>;
 export type AudioConfig = Parsed<typeof audioSchema>;
 
@@ -191,6 +282,10 @@ export const effectsConfig = effectsSchema(effectsJson, 'effects');
 export const sceneryConfig = scenerySchema(sceneryJson, 'scenery');
 export const combatConfig = combatSchema(combatJson, 'combat');
 export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');
+export const impConfig = impSchema(impJson, 'enemies/imp');
+export const shieldBearerConfig = shieldBearerSchema(shieldBearerJson, 'enemies/shieldBearer');
+export const bellRingerConfig = bellRingerSchema(bellRingerJson, 'enemies/bellRinger');
+export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/projectiles');
 export const touchConfig = touchSchema(touchJson, 'touch');
 export const cameraConfig = cameraSchema(cameraJson, 'camera');
 export const audioConfig = audioSchema(audioJson, 'audio');

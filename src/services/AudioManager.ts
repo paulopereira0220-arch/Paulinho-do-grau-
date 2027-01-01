@@ -43,6 +43,11 @@ export class AudioManager {
     });
     bus.on('combat:parried', () => this.play('parry'));
     bus.on('combat:posture-broken', () => this.play('postureBreak'));
+    bus.on('combat:blocked', () => this.play('block'));
+    bus.on('enemy:shot', () => this.play('fireball'));
+    bus.on('enemy:laugh', () => this.play('laugh'));
+    bus.on('enemy:slam', () => this.play('slam'));
+    bus.on('projectile:burst', () => this.play('burst'));
     bus.on('enemy:died', () => this.play('enemyDeath'));
     bus.on('scenery:crow', () => this.play('crow'));
     bus.on('player:denied', () => this.play('denied'));

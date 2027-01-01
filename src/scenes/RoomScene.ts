@@ -5,6 +5,9 @@ import { combatConfig, playerConfig } from '../data';
 import { CombatEffects } from '../effects/CombatEffects';
 import { MovementEffects } from '../effects/MovementEffects';
 import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
+import { Projectiles } from '../enemies/projectiles/Projectiles';
+import { ProjectilesView } from '../enemies/projectiles/ProjectilesView';
+import { Pack } from '../enemies/shared/Pack';
 import { ACTIONS, type Action } from '../input/actions';
 import { Player } from '../player/Player';
 import type { PhysicsBody } from '../player/PlayerMotor';
@@ -12,7 +15,7 @@ import { PlayerView } from '../player/PlayerView';
 import type { Services } from '../services';
 import { CameraRig } from '../world/CameraRig';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
-import { roomPixelSize, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
+import { isSolidAt, roomPixelSize, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
 import { buildRoom } from '../world/RoomView';
 import { LivingScenery } from '../world/scenery/LivingScenery';
 
@@ -30,6 +33,8 @@ export class RoomScene extends Phaser.Scene {
   private playerView!: PlayerView;
   private body!: Phaser.Physics.Arcade.Body;
   private enemies: SpawnedEnemy[] = [];
+  private projectiles!: Projectiles;
+  private projectilesView!: ProjectilesView;
   private effects!: CombatEffects;
   private hitStop = 0;
   private movement!: MovementEffects;
@@ -55,12 +60,14 @@ export class RoomScene extends Phaser.Scene {
     this.scenery = new LivingScenery(this, this.room, bus);
     const ground = buildRoom(this, this.room);
 
-    const { width, height } = playerConfig.body;
-    const zone = this.add.zone(entry.x, entry.y - height / 2, width, height);
-    this.physics.add.existing(zone);
-    this.body = zone.body as Phaser.Physics.Arcade.Body;
-    this.body.setAllowGravity(false);
-    this.physics.add.collider(zone, ground);
+    const createBody = (x: number, y: number, width: number, height: number) => {
+      const zone = this.add.zone(x, y - height / 2, width, height);
+      this.physics.add.existing(zone);
+      this.physics.add.collider(zone, ground);
+      const body = zone.body as Phaser.Physics.Arcade.Body;
+      return body.setAllowGravity(false);
+    };
+    this.body = createBody(entry.x, entry.y, playerConfig.body.width, playerConfig.body.height);
 
     const system = new CombatSystem(bus, combatConfig.criticalMultiplier);
     this.player = new Player({
@@ -73,16 +80,33 @@ export class RoomScene extends Phaser.Scene {
       vitals,
       system,
     });
+    const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
+    this.projectiles = new Projectiles(system, bus, solidAt);
+    const shared = {
+      system,
+      bus,
+      player: this.player,
+      projectiles: this.projectiles,
+      pack: new Pack(),
+      solidAt,
+      random: Math.random,
+      sees: (x: number, y: number) => this.cameras.main.worldView.contains(x, y),
+      // Inimigos não saem pelas portas.
+      createBody: (x: number, y: number, width: number, height: number) =>
+        this.adaptBody(createBody(x, y, width, height).setCollideWorldBounds(true)),
+    };
+    const size = roomPixelSize(this.room);
+    this.physics.world.setBounds(0, 0, size.width, size.height);
     this.enemies = this.room.enemies.map(({ kind, ...tile }) =>
-      createEnemy(kind, this, { system, bus, player: this.player, ...tileToWorld(tile) }),
+      createEnemy(kind, this, { ...shared, ...tileToWorld(tile) }),
     );
+    this.projectilesView = new ProjectilesView(this, this.projectiles);
     this.effects = new CombatEffects(this, bus);
     this.movement = new MovementEffects(this, this.player, bus);
     this.hitStop = 0;
     this.playerView = new PlayerView(this, this.player, bus);
     this.previous = this.feet();
 
-    const size = roomPixelSize(this.room);
     this.rig = new CameraRig(this.cameras.main, size);
     this.rig.snapTo(this.previous.x, this.previous.y, this.player.facing);
     this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
@@ -106,7 +130,9 @@ export class RoomScene extends Phaser.Scene {
     // Na parada do golpe (hit stop) os personagens congelam, mas os efeitos continuam.
     const actorDt = this.hitStop > 0 ? 0 : dt;
     this.playerView.render(x, y, actorDt);
-    for (const { view } of this.enemies) view.render(actorDt);
+    const actorAlpha = this.hitStop > 0 ? 1 : alpha;
+    for (const { view } of this.enemies) view.render(actorDt, actorAlpha);
+    this.projectilesView.render(actorDt, actorAlpha);
     this.effects.render(dt);
     this.movement.render(actorDt);
     this.rig.follow(x, y, this.player.facing, dt, this.effects.shakeOffset);
@@ -117,6 +143,7 @@ export class RoomScene extends Phaser.Scene {
       invulnerable: this.player.isInvulnerable,
       x: now.x,
       y: now.y,
+      enemies: this.enemies.length,
       room: this.room.id,
     });
   }
@@ -132,10 +159,19 @@ export class RoomScene extends Phaser.Scene {
     this.services.input.tick(STEP_SECONDS);
     this.player.fixedUpdate(STEP_SECONDS);
     for (const { enemy } of this.enemies) enemy.fixedUpdate(STEP_SECONDS);
+    this.projectiles.fixedUpdate(STEP_SECONDS);
+    this.clearFallen();
     this.physics.world.update(0, STEP_SECONDS * 1000);
     this.physics.world.postUpdate();
     const door = this.services.router.doorAt(this.room, this.body.center.x, this.body.center.y);
     if (door) this.leave(door);
+  }
+
+  /** Tira da sala quem já se desfez. */
+  private clearFallen(): void {
+    if (!this.enemies.some(({ enemy }) => enemy.isGone)) return;
+    for (const { enemy, view } of this.enemies) if (enemy.isGone) view.destroy();
+    this.enemies = this.enemies.filter(({ enemy }) => !enemy.isGone);
   }
 
   private leave(door: DoorData): void {

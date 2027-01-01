@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Health } from '../core/components/Health';
 import type { Posture } from '../core/components/Posture';
 
-const WIDTH = 32;
+const DEFAULT_WIDTH = 32;
 
 interface Measured {
   readonly health: Health;
@@ -16,7 +16,10 @@ export class EnemyBars {
   private readonly graphics: Phaser.GameObjects.Graphics;
   private time = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(
+    scene: Phaser.Scene,
+    private readonly width = DEFAULT_WIDTH,
+  ) {
     this.graphics = scene.add.graphics().setDepth(20);
   }
 
@@ -30,14 +33,14 @@ export class EnemyBars {
     this.time += dt;
     const g = this.graphics.clear();
     if (!visible) return;
-    const left = Math.round(x - WIDTH / 2);
+    const left = Math.round(x - this.width / 2);
     const top = Math.round(y);
-    g.fillStyle(0x0b0e16, 0.85).fillRect(left - 1, top - 1, WIDTH + 2, 8);
-    g.fillStyle(0xb9bcc0).fillRect(left, top, Math.ceil((WIDTH * health.current) / health.max), 3);
+    g.fillStyle(0x0b0e16, 0.85).fillRect(left - 1, top - 1, this.width + 2, 8);
+    g.fillStyle(0xb9bcc0).fillRect(left, top, Math.ceil((this.width * health.current) / health.max), 3);
     // A postura esvazia do meio para fora, para não ser confundida com a vida.
-    const broken = Math.round((WIDTH * (posture.max - posture.current)) / posture.max);
-    g.fillStyle(0xe8edf2, 0.25).fillRect(left, top + 4, WIDTH, 2);
-    g.fillStyle(0xe8edf2).fillRect(left + Math.round((WIDTH - broken) / 2), top + 4, broken, 2);
+    const broken = Math.round((this.width * (posture.max - posture.current)) / posture.max);
+    g.fillStyle(0xe8edf2, 0.25).fillRect(left, top + 4, this.width, 2);
+    g.fillStyle(0xe8edf2).fillRect(left + Math.round((this.width - broken) / 2), top + 4, broken, 2);
     if (!isExecutable && !isCounterOpen) return;
     const beat = Math.sin(this.time * 12) > 0 ? 1 : 0;
     const middle = Math.round(x);

@@ -5,7 +5,14 @@ export const TILE_SIZE = 16;
 /** Desenho de cada sala: um caractere por tile. */
 export const TILE_CHARS = { empty: '.', solid: '#' } as const;
 
-export const ENEMY_KINDS = ['trainingDummy', 'trainingDummyArmed'] as const;
+export const ENEMY_KINDS = [
+  'trainingDummy',
+  'trainingDummyArmed',
+  'imp',
+  'impFlying',
+  'shieldBearer',
+  'bellRinger',
+] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
 const point = obj({ x: num(0), y: num(0) });
@@ -43,6 +50,12 @@ export function parseRoom(raw: unknown, source: string): RoomData {
 
 export function isSolid(room: RoomData, x: number, y: number): boolean {
   return room.tiles[y]?.[x] === TILE_CHARS.solid;
+}
+
+/** O mesmo, a partir de um ponto em pixels. Fora da sala conta como parede, para ninguém sair pela porta. */
+export function isSolidAt(room: RoomData, x: number, y: number): boolean {
+  const tx = Math.floor(x / TILE_SIZE);
+  return tx < 0 || tx >= (room.tiles[0]?.length ?? 0) || isSolid(room, tx, Math.floor(y / TILE_SIZE));
 }
 
 /** Converte um tile na posição dos pés de quem está parado nele. */
