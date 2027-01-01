@@ -225,6 +225,11 @@ export class Player implements Combatant {
     return 'damaged';
   }
 
+  /** Arrastado para este lado, rente ao chão. */
+  yank(speed: number): void {
+    this.motor.push(speed, this.parts.combatConfig.player.hurtPush.y * 0.6);
+  }
+
   /** Espinhos machucam sempre, mesmo no dash. Quem o leva de volta ao chão seguro é a sala. */
   touchSpikes(): void {
     const { combatConfig, vitals, bus } = this.parts;

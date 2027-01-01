@@ -7,6 +7,7 @@ import {
   impConfig,
   shieldBearerConfig,
   trainingDummyConfig,
+  widowConfig,
 } from '../data';
 import type { EnemyKind } from '../world/roomData';
 import { ROAR_AT, TEARS } from '../effects/Devouring';
@@ -22,6 +23,8 @@ import { loopFrame, phaseFrame } from './spriteFrames';
 import { DEMON_POSES, IMP_POSES, PIKE_POSES } from './sprites/poses';
 import { TrainingDummy } from './training-dummy/TrainingDummy';
 import { TrainingDummyView } from './training-dummy/TrainingDummyView';
+import { Widow } from './widow/Widow';
+import { WidowView } from './widow/WidowView';
 
 export interface SpawnedEnemy {
   enemy: Enemy;
@@ -129,6 +132,10 @@ const FACTORIES: Record<EnemyKind, Factory> = {
   hound: fiendFactory('hound'),
   bones: fiendFactory('bones'),
   worm: fiendFactory('worm'),
+  widow: (scene, parts) => {
+    const enemy = new Widow(widowConfig, parts);
+    return { enemy, view: new WidowView(scene, enemy) };
+  },
 };
 
 export function createEnemy(kind: EnemyKind, scene: Phaser.Scene, parts: EnemyParts, variant = 0): SpawnedEnemy {

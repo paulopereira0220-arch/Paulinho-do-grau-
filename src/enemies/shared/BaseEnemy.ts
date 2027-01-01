@@ -3,6 +3,7 @@ import { AttackTimeline, type AttackPhase } from '../../core/combat/AttackTimeli
 import {
   attackArea,
   type Captive,
+  type Combatant,
   type Hit,
   type HitOutcome,
   type HitStrength,
@@ -268,7 +269,15 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   /** Começa um golpe. `windup` troca a preparação, para o segundo golpe de uma sequência. */
   beginAttack(attack: AttackConfig, strength: HitStrength = 'light', windup = attack.windup): void {
     this.timeline = new AttackTimeline({ ...attack, windup });
-    this.swing = { attacker: this, attack, strength, critical: false, direction: this.facing, struck: new Set() };
+    this.swing = {
+      attacker: this,
+      attack,
+      strength,
+      critical: false,
+      direction: this.facing,
+      struck: new Set(),
+      onDamaged: (target) => this.afterHit(target),
+    };
   }
 
   /** Avança o golpe. Devolve true no passo em que ele sai. */
@@ -330,6 +339,9 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   protected get isMinor(): boolean {
     return this.flinches;
   }
+
+  /** Um golpe de corpo acabou de machucar alguém. */
+  protected afterHit(_target: Combatant): void {}
 
   protected onDeath(): void {}
 

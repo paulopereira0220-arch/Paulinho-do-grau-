@@ -8,6 +8,7 @@ import { brokenState } from '../shared/brokenState';
 import { dyingState } from '../shared/dyingState';
 import { grabbedState } from '../shared/grabbedState';
 import { hurtState } from '../shared/hurtState';
+import type { GeyserLook } from '../projectiles/Projectile';
 import type { PackMember } from '../shared/Pack';
 import { stunnedState } from '../shared/stunnedState';
 import type { SharedStateName } from '../shared/types';
@@ -18,7 +19,7 @@ import { PounceState } from './states/PounceState';
 import { RushState } from './states/RushState';
 import { StalkState } from './states/StalkState';
 import { StrikeState } from './states/StrikeState';
-import type { FiendStateName } from './states/types';
+import type { FiendState, FiendStateName } from './states/types';
 import { WakingState } from './states/WakingState';
 
 /** Diferença de altura em que ainda vale a pena dar um golpe de corpo. */
@@ -42,7 +43,11 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
   shell: { x: number; y: number } | null = null;
   protected readonly machine: StateMachine<Fiend, FiendStateName | SharedStateName>;
 
-  constructor(config: FiendConfig, parts: EnemyParts) {
+  /** Do que são as colunas que ele faz sair do chão. */
+  protected readonly spoutLook: GeyserLook = 'acid';
+
+  /** `extra` são os estados só de quem herda dele, como o rugido da chefe. */
+  constructor(config: FiendConfig, parts: EnemyParts, extra: readonly FiendState[] = []) {
     super(config, parts);
     this.move = config.moves[0]!;
     parts.pack.join(this);
@@ -57,6 +62,7 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
         BurrowState,
         DormantState,
         WakingState,
+        ...extra,
         hurtState<Fiend, FiendStateName>('stalk'),
         stunnedState<Fiend, FiendStateName>('stalk'),
         brokenState<Fiend, FiendStateName>('stalk'),
@@ -132,7 +138,7 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
     if (spout) {
       for (let i = 0; i < spout.count; i++) {
         const x = this.x + this.facing * (spout.from + i * spout.spacing);
-        projectiles.erupt(this, x, this.y, i * spout.every, { damage: spout.damage, look: 'acid' });
+        projectiles.erupt(this, x, this.y, i * spout.every, { damage: spout.damage, look: this.spoutLook });
       }
     }
   }
@@ -154,7 +160,7 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
     this.parts.pack.leave(this);
   }
 
-  private fits({ kind, near, far }: FiendMove): boolean {
+  protected fits({ kind, near, far }: FiendMove): boolean {
     const distance = this.playerDistance;
     if (distance < near || distance > far) return false;
     const height = Math.abs(this.parts.player.y - this.y);

@@ -36,5 +36,19 @@
     "life": 4,
     "returnSpeed": 280,
     "returnDamage": 30
+  },
+  "puddle": {
+    "damage": 8,
+    "width": 62,
+    "height": 10,
+    "spread": 0.35,
+    "life": 4.5,
+    "every": 0.9
+  },
+  "drop": {
+    "size": 12,
+    "height": 270,
+    "warning": 0.75,
+    "gravity": 700
   }
 }

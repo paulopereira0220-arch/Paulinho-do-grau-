@@ -1,13 +1,29 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../../world/placeholderTextures';
+import { WIDOW } from '../widow/widowArt';
+import { AcidDrop } from './AcidDrop';
 import { Geyser } from './Geyser';
+import { Puddle } from './Puddle';
 import type { Projectile } from './Projectile';
 import { GEYSER_FRAMES, PROJECTILE_FRAME, PROJECTILE_FRAMES } from './projectileArt';
 import type { Projectiles } from './Projectiles';
 
-const MAX_SHOWN = 24;
+const MAX_SHOWN = 34;
 /** Cor da luz e das faíscas de cada tiro. */
-const GLOWS = { fireball: 0xff7a2a, shockwave: 0xff7a2a, skull: 0xc8e838, acid: 0xa8e020 } as const;
+const GLOWS = {
+  fireball: 0xff7a2a,
+  shockwave: 0xff7a2a,
+  skull: 0xc8e838,
+  acid: 0xa8e020,
+  puddle: 0xa8e020,
+  drop: 0xa8e020,
+} as const;
+/** Cor do chão quando a coluna sai. */
+const COLUMNS = {
+  blood: { texture: TEXTURES.geyser, prefix: '', glow: 0xff2a1a },
+  acid: { texture: TEXTURES.fiendShots, prefix: 'geyser-', glow: 0xa8e020 },
+  gold: { texture: WIDOW.gold, prefix: 'geyser-', glow: 0xffc848 },
+} as const;
 
 /** Desenha os projéteis reaproveitando as mesmas imagens. */
 export class ProjectilesView {
@@ -51,6 +67,8 @@ export class ProjectilesView {
       this.glows[i]!.setVisible(projectile !== undefined);
       if (!projectile) return;
       if (projectile instanceof Geyser) return this.placeGeyser(image, this.glows[i]!, projectile, sparkNow && dt > 0);
+      if (projectile instanceof Puddle) return this.placePuddle(image, this.glows[i]!, projectile);
+      if (projectile instanceof AcidDrop) return this.placeDrop(image, this.glows[i]!, projectile, alpha);
       this.place(image, projectile, alpha, sparkNow && dt > 0);
       const pulse = 1.5 + Math.sin(this.time * 18 + i) * 0.12;
       this.glows[i]!.setPosition(image.x, image.y)
@@ -68,10 +86,10 @@ export class ProjectilesView {
   ): void {
     const px = Math.round(x);
     const step = Math.min(GEYSER_FRAMES - 1, Math.max(0, Math.floor(progress * GEYSER_FRAMES)));
-    const acid = look === 'acid';
+    const column = COLUMNS[look];
     image
       .setVisible(age >= 0)
-      .setTexture(acid ? TEXTURES.fiendShots : TEXTURES.geyser, acid ? `geyser-${step}` : `${step}`)
+      .setTexture(column.texture, `${column.prefix}${step}`)
       .setPosition(px, y + 1)
       .setScale(1)
       .setOrigin(0.5, 1)
@@ -81,8 +99,46 @@ export class ProjectilesView {
       .setVisible(warning > 0 && heat > 0)
       .setPosition(px, y - 2)
       .setScale(0.5 + heat * 0.9, 0.3 + heat * 0.35)
-      .setTint(age < 0 ? 0xff7a1e : acid ? 0xa8e020 : 0xff2a1a);
+      .setTint(age < 0 ? 0xff7a1e : column.glow);
     if (spark && warning > 0 && age < 0) this.sparks.emitParticleAt(px + (Math.random() - 0.5) * 22, y - 3, 2);
+  }
+
+  private placePuddle(image: Phaser.GameObjects.Image, glow: Phaser.GameObjects.Image, puddle: Puddle): void {
+    const { x, y, size, age } = puddle;
+    image
+      .setVisible(size > 0)
+      .setTexture(WIDOW.acid, `puddle-${Math.floor(age * 7 + x) % 4}`)
+      .setOrigin(0.5, 0.86)
+      .setPosition(Math.round(x), y + 1)
+      .setScale(size, 0.5 + size / 2)
+      .clearTint();
+    glow
+      .setVisible(size > 0)
+      .setPosition(x, y - 4)
+      .setScale(1.3 * size, 0.55 * size)
+      .setTint(GLOWS.puddle);
+  }
+
+  /** Antes de cair, o chão brilha no lugar: é o aviso. */
+  private placeDrop(
+    image: Phaser.GameObjects.Image,
+    glow: Phaser.GameObjects.Image,
+    { x, y, floor, age, warning, previous }: AcidDrop,
+    alpha: number,
+  ): void {
+    image
+      .setVisible(age >= 0)
+      .setTexture(WIDOW.acid, `drop-${Math.floor(this.time * 12 + x) % 4}`)
+      .setOrigin(0.5, 1)
+      .setPosition(Math.round(x), Math.round(Phaser.Math.Linear(previous.y, y, alpha)))
+      .setScale(1)
+      .clearTint();
+    const heat = Math.min(1, Math.max(0, warning));
+    glow
+      .setVisible(heat > 0)
+      .setPosition(x, floor - 2)
+      .setScale(0.4 + heat * 0.5, 0.2 + heat * 0.2)
+      .setTint(0xff7a1e);
   }
 
   private place(image: Phaser.GameObjects.Image, projectile: Projectile, alpha: number, spark: boolean): void {

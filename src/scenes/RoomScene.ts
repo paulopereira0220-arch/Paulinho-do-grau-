@@ -8,6 +8,8 @@ import { BlessingsView } from '../effects/BlessingsView';
 import { CoinShower } from '../effects/CoinShower';
 import { CombatEffects } from '../effects/CombatEffects';
 import { Devouring } from '../effects/Devouring';
+import type { DeathScene } from '../effects/deathScene';
+import { Melting } from '../effects/Melting';
 import { MovementEffects } from '../effects/MovementEffects';
 import { SpecialsView } from '../effects/SpecialsView';
 import { Summoning } from '../effects/Summoning';
@@ -82,8 +84,8 @@ export class RoomScene extends Phaser.Scene {
   private shadows!: GroundShadows;
   private effects!: CombatEffects;
   private hitStop = 0;
-  /** Cena em que o chefe despedaça o Paulinho. */
-  private devouring: Devouring | null = null;
+  /** Cena em que o chefe acaba com o Paulinho. */
+  private devouring: DeathScene | null = null;
   private skipCinema = false;
   /** Chefe morrendo: a câmera fica nele por um tempo. */
   private spotlight: { enemy: Enemy; left: number } | null = null;
@@ -261,12 +263,23 @@ export class RoomScene extends Phaser.Scene {
     const holder = devouring?.holder;
     const star = holder ?? spotlight?.enemy;
     const captive = this.player.grab?.captive;
-    const zoom = holder ? closeUp.devour : star ? closeUp.bossDeath : captive ? closeUp.grab : 1;
+    const tall = star && 'finisher' in star;
+    const height = tall ? closeUp.meltHeight : closeUp.height;
+    const zoom = holder
+      ? tall && !devouring?.showsRemains
+        ? closeUp.melt
+        : closeUp.devour
+      : star
+        ? closeUp.bossDeath
+        : captive
+          ? closeUp.grab
+          : 1;
     const next = smooth(camera.closeness, zoom, closeUp.time, dt);
     camera.setCloseUp(this, Math.abs(next - zoom) < 0.004 ? zoom : next);
     const { shakeOffset } = this.effects;
-    if (holder) this.rig.follow((holder.x + x) / 2, holder.y - closeUp.height, 0, dt, shakeOffset);
-    else if (star) this.rig.follow(star.x, star.y - closeUp.height, 0, dt, shakeOffset);
+    if (holder && devouring?.showsRemains) this.rig.follow(x, y - closeUp.height / 2, 0, dt, shakeOffset);
+    else if (holder) this.rig.follow((holder.x + x) / 2, holder.y - height, 0, dt, shakeOffset);
+    else if (star) this.rig.follow(star.x, star.y - height, 0, dt, shakeOffset);
     else if (captive) this.rig.follow((captive.x + x) / 2, y - closeUp.height / 2, 0, dt, shakeOffset);
     else this.rig.follow(x, y, this.player.facing, dt, shakeOffset);
     if (!spotlight) return;
@@ -372,7 +385,8 @@ export class RoomScene extends Phaser.Scene {
     boss.devour?.();
     this.services.bus.emit('cinema:start');
     const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
-    this.devouring = new Devouring(this, this.services.bus, boss, solidAt, this.services.armory.equipped);
+    const Scene = boss.finisher === 'melt' ? Melting : Devouring;
+    this.devouring = new Scene(this, this.services.bus, boss, solidAt, this.services.armory.equipped);
   }
 
   private renderDevouring(dt: number, hero: { x: number; y: number }): void {

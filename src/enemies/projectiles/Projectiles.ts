@@ -1,9 +1,12 @@
 import type { Combatant, CombatSystem } from '../../core/combat/CombatSystem';
 import { projectilesConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
+import { AcidDrop } from './AcidDrop';
 import { Fireball } from './Fireball';
+
 import { Geyser } from './Geyser';
 import type { GeyserLook, Projectile, ShotLook } from './Projectile';
+import { Puddle } from './Puddle';
 import { Shockwave } from './Shockwave';
 
 /** Tudo o que foi atirado na sala. */
@@ -52,6 +55,18 @@ export class Projectiles {
     this.active.add(
       new Geyser({ ...projectilesConfig.geyser, damage }, this.system, this.bus, x, y, delay, breed, look),
     );
+  }
+
+  /** Poça de ácido. Só fica onde há chão. */
+  spill({ breed }: Combatant, x: number, y: number, delay: number, direction: 1 | -1): void {
+    if (this.solidAt(x, y - 4) || !this.solidAt(x, y + 4)) return;
+    this.active.add(new Puddle(projectilesConfig.puddle, this.system, x, y, delay, direction, breed));
+  }
+
+  /** Gota de ácido que cai do teto em cima deste ponto do chão. */
+  drip({ breed }: Combatant, x: number, y: number, delay: number, damage: number): void {
+    if (this.solidAt(x, y - 4) || !this.solidAt(x, y + 4)) return;
+    this.active.add(new AcidDrop(projectilesConfig.drop, this.system, this.bus, x, y, delay, damage, breed));
   }
 
   fixedUpdate(dt: number): void {

@@ -26,6 +26,8 @@ export interface Enemy extends Combatant {
   readonly bossName?: string;
   /** Chefe que tem uma cena própria ao matar o jogador. */
   devour?(): void;
+  /** Qual é a cena: despedaçar (o comum) ou derreter. */
+  readonly finisher?: 'melt';
   readonly holdTime?: number | null;
   /** Segundos desde que o Paulinho o agarrou; null = está solto. */
   readonly grabTime?: number | null;

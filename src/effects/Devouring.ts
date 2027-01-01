@@ -4,8 +4,8 @@ import { heroParts, type HeroPart } from '../player/heroParts';
 import { HERO_FRAME } from '../player/sprites/heroArt';
 import type { EventBus } from '../services/EventBus';
 import { TEXTURES } from '../world/placeholderTextures';
-import { GRIPS, SHOP_TEXTURES, SWORD_FRAME } from '../weapons/swordArt';
 import { BrokenBody } from './BrokenBody';
+import { holdEquipped, type DeathScene, type Holder } from './deathScene';
 
 /** Puxões do demônio, em segundos depois de agarrar. O lado é para longe dele. */
 export const TEARS: readonly { at: number; part: HeroPart; vx: number; vy: number; size: number }[] = [
@@ -27,15 +27,8 @@ const GRAB_TIME = 0.28;
 const LIFT = 30;
 const REACH = 47;
 
-interface Holder {
-  readonly x: number;
-  readonly y: number;
-  readonly facing: 1 | -1;
-  readonly holdTime?: number | null;
-}
-
 /** O chefe agarra o Paulinho, levanta e o desmembra. Só desenho: a vida já tinha acabado. */
-export class Devouring {
+export class Devouring implements DeathScene {
   isOver = false;
   private readonly body: BrokenBody<HeroPart>;
   private from: { x: number; y: number } | null = null;
@@ -52,15 +45,7 @@ export class Devouring {
     // Um pouco atrás do demônio, para a garra dele aparecer na frente.
     const feet = { x: HERO_FRAME.originX, y: HERO_FRAME.originY };
     this.body = new BrokenBody<HeroPart>(scene, TEXTURES.heroParts, heroParts(), feet, 1, 7.9, bus, solidAt);
-    if (sword.price > 0) {
-      const { guard: at, angle, scale } = GRIPS[0]!;
-      const { width, guard } = SWORD_FRAME;
-      this.body.replace(
-        'sword',
-        { texture: SHOP_TEXTURES.swords, frame: `${sword.id}-0`, origin: { x: guard / width, y: 0.5 } },
-        { at, angle, scale, half: { x: 40, y: 7 } },
-      );
-    }
+    holdEquipped(this.body, sword);
     this.body.setAlpha(0);
   }
 

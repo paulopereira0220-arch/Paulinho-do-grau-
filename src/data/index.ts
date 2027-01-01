@@ -7,6 +7,7 @@ import combatJson from './combat.json';
 import bonesJson from './enemies/bones.json';
 import butcherJson from './enemies/butcher.json';
 import houndJson from './enemies/hound.json';
+import widowJson from './enemies/widow.json';
 import wormJson from './enemies/worm.json';
 import bellRingerJson from './enemies/bellRinger.json';
 import hereticJson from './enemies/heretic.json';
@@ -360,7 +361,7 @@ const bellRingerSchema = obj({
 });
 
 /** Um golpe de um monstro do Vale. `name` é também o nome da animação. */
-const fiendMove = obj({
+const fiendMoveShape = {
   name: str(),
   kind: oneOf(['strike', 'cast', 'pounce', 'rush', 'burrow']),
   /** Distâncias do Paulinho em que ele serve. */
@@ -384,9 +385,10 @@ const fiendMove = obj({
   speed: num(0),
   /** Salto: tempo no ar. Investida: tempo tonto na parede. Debaixo da terra: tempo de perseguição. */
   time: num(0),
-});
+};
+const fiendMove = obj(fiendMoveShape);
 
-const fiendSchema = obj({
+const fiendShape = {
   ...enemyBase,
   /** Distância que procura manter. */
   keep: num(0),
@@ -403,7 +405,29 @@ const fiendSchema = obj({
     thick: num(0),
     belly: num(0),
   }),
-  moves: list(fiendMove),
+};
+const fiendSchema = obj({ ...fiendShape, moves: list(fiendMove) });
+
+/** Golpe da chefe do Vale: tudo o que os monstros fazem, e mais o ácido. */
+const widowMove = obj({
+  ...fiendMoveShape,
+  /** Só depois de perder metade da vida. */
+  fury: bool(),
+  /** Puxa o Paulinho para perto, com esta velocidade. 0 = empurra, como os outros. */
+  pull: num(0),
+  /** Poças que ficam no chão. */
+  pools: nullable(obj({ count: num(1), from: num(), spacing: num(0), every: num(0) })),
+  /** Gotas que caem do teto em volta do Paulinho. */
+  rain: nullable(obj({ count: num(1), gap: num(10), every: num(0), damage: num(0) })),
+  /** Arrastando-se, deixa uma poça a cada tantos pixels. 0 = não deixa. */
+  trail: num(0),
+});
+const widowSchema = obj({
+  ...fiendShape,
+  moves: list(widowMove),
+  rage: obj({ below: num(0, 1), restScale: num(0, 1), roarTime: num(0.1) }),
+  /** Corrida até o Paulinho caído, para a cena da morte. */
+  devour: obj({ speed: num(1), reach: num(1), maxTime: num(0.1) }),
 });
 
 const shot = obj({
@@ -422,6 +446,17 @@ const projectilesSchema = obj({
   /** Coluna de sangue que sai do chão. `warning` é o tempo de aviso. */
   geyser: obj({ damage: num(0), width: num(1), height: num(1), warning: num(0), life: num(0.05) }),
   shockwave: obj({ speed: num(1), damage: num(0), width: num(1), height: num(1), life: num(0.1) }),
+  /** Poça de ácido: espalha, fica e queima de novo a cada `every` segundos. */
+  puddle: obj({
+    damage: num(0),
+    width: num(1),
+    height: num(1),
+    spread: num(0.01),
+    life: num(0.1),
+    every: num(0.1),
+  }),
+  /** Gota que cai do teto: avisa no chão e cai desta altura. */
+  drop: obj({ size: num(1), height: num(1), warning: num(0), gravity: num(1) }),
 });
 
 const touchSchema = obj({
@@ -449,6 +484,9 @@ const cameraSchema = obj({
   /** Aproximação das cenas do chefe e o quanto o olhar sobe a partir do chão. */
   closeUp: obj({
     devour: num(1),
+    /** A Viúva é alta: a câmera chega menos perto e olha mais para cima. */
+    melt: num(1),
+    meltHeight: num(0),
     bossDeath: num(1),
     grab: num(1, 3),
     bossDeathTime: num(0),
@@ -622,6 +660,7 @@ export type ImpConfig = Parsed<typeof impSchema>;
 export type ShieldBearerConfig = Parsed<typeof shieldBearerSchema>;
 export type BellRingerConfig = Parsed<typeof bellRingerSchema>;
 export type FiendConfig = Parsed<typeof fiendSchema>;
+export type WidowConfig = Parsed<typeof widowSchema>;
 export type FiendMove = FiendConfig['moves'][number];
 export type ProjectilesConfig = Parsed<typeof projectilesSchema>;
 const enemyBaseSchema = obj(enemyBase);
@@ -692,6 +731,7 @@ export const fiendConfigs = {
   bones: fiendSchema(bonesJson, 'enemies/bones'),
   worm: fiendSchema(wormJson, 'enemies/worm'),
 } as const;
+export const widowConfig = widowSchema(widowJson, 'enemies/widow');
 export type FiendKind = keyof typeof fiendConfigs;
 export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/projectiles');
 export const touchConfig = touchSchema(touchJson, 'touch');

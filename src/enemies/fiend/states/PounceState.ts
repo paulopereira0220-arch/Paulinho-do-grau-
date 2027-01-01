@@ -31,6 +31,7 @@ export const PounceState: FiendState = {
       fiend.step = LANDED;
       motor.velocityX *= 0.3;
       fiend.slam(0, true);
+      fiend.release();
       fiend.beginAttack(attack, 'heavy', 0);
     }
     motor.walk(0, dt);

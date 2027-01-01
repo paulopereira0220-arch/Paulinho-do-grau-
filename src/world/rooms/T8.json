@@ -7,7 +7,7 @@
   "spawn": {"x": 4, "y": 17},
   "doors": [
     {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T7", "door": "east"}, "gate": null, "seal": null, "needs": null},
-    {"id": "east", "area": {"x": 45, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 42, "y": 17}, "to": {"room": "T1", "door": "west"}, "gate": null, "seal": null, "needs": null}
+    {"id": "east", "area": {"x": 45, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 42, "y": 17}, "to": {"room": "T9", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
     {"kind": "bones", "x": 20, "y": 17, "once": null},

@@ -30,6 +30,14 @@ import { victimParts, VICTIMS } from '../enemies/sprites/victimParts';
 import { demonParts } from '../enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
 import { createFiendTextures, FIEND_ART, fiendParts } from '../enemies/fiend/fiendArt';
+import {
+  createWidowTextures,
+  MELT_FRAMES,
+  meltedHero,
+  skeletonParts,
+  WIDOW,
+  widowParts,
+} from '../enemies/widow/widowArt';
 import { createShotTextures } from '../enemies/projectiles/shotArt';
 import type { FiendKind } from '../data';
 import { createSwordTextures } from '../weapons/swordArt';
@@ -222,6 +230,7 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   createFiendTextures(textures);
   createShotTextures(textures);
   createValeTextures(textures);
+  createWidowTextures(textures);
   for (const kind of Object.keys(FIEND_ART) as FiendKind[]) addParts(textures, victimTexture(kind), fiendParts(kind));
   addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
   addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
@@ -291,6 +300,9 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   }
   addParts(textures, TEXTURES.demonParts, demonParts());
   addParts(textures, TEXTURES.heroParts, heroParts());
+  addParts(textures, WIDOW.parts, widowParts());
+  addParts(textures, WIDOW.skeleton, skeletonParts());
+  addSheet(textures, WIDOW.melt, HERO_FRAME, strip(MELT_FRAMES, meltedHero), 7);
   addPixels(textures, TEXTURES.heroArm, heroArm);
   for (const id of VICTIMS) addParts(textures, victimTexture(id), victimParts(id));
   addSheet(textures, TEXTURES.geyser, GEYSER_FRAME, strip(GEYSER_FRAMES, drawGeyser));

@@ -8,6 +8,11 @@ import { isSolidAt, isSpikeAt, TILE_SIZE, tileToWorld, type DoorData, type RoomD
 /** Folga larga: no celular é difícil parar no ponto exato. */
 const REACH = { x: 34, y: 24 };
 const PICKUP = { x: 20, y: 44 };
+/** O que se anuncia quando cada chefe morre. */
+const FALLEN: Record<string, string> = {
+  'demonio-derrotado': 'O selo da torre, no Refúgio, se quebrou!',
+  'viuva-derrotada': 'A Viúva do Enxofre derreteu!',
+};
 /** Espaço livre entre o portal e o que mais se usa na sala. */
 const PORTAL_GAP = 60;
 /** Meia largura de chão firme que um lugar precisa ter para ser seguro. */
@@ -106,11 +111,11 @@ export class Exploration {
     this.bus.emit('ashes:changed', { amount: this.state.progress.ashes, gained: amount });
   }
 
-  /** O minichefe caiu: não volta mais. */
+  /** O chefe caiu: não volta mais. */
   defeat({ once }: Pick<RoomData['enemies'][number], 'once'>): void {
     if (!once || this.state.hasFlag(once)) return;
     this.state.setFlag(once);
-    this.bus.emit('notice', { text: 'O selo da torre, no Refúgio, se quebrou!' });
+    this.bus.emit('notice', { text: FALLEN[once] ?? 'O dono deste lugar caiu!' });
     this.bus.emit('save:request');
   }
 

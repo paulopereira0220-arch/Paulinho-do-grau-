@@ -129,6 +129,7 @@ export class CombatEffects {
       bus.on('enemy:geyser', ({ x, y, look }) => {
         if (look === 'acid') this.burst(x, y - 30, BURSTS.acid, 12);
         else this.blood.spray(x, y - 40, 1, 10, 1);
+        if (look === 'gold') this.burst(x, y - 30, 0xffd060, 12);
         this.shake('heavy');
       }),
       bus.on('dimensional:charge', (charge) => {

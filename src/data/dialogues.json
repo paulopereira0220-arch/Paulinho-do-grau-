@@ -58,6 +58,37 @@
     ]
   },
   {
+    "id": "widowDead",
+    "group": "event",
+    "once": true,
+    "flag": "viuva-derrotada",
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "O Vale ficou quieto. A Viúva derreteu, não foi?"
+      },
+      {
+        "who": "hero",
+        "text": "Derreteu. E olha que eu nem reguei."
+      },
+      {
+        "who": "ringer",
+        "text": "Ela bordava com ouro a pele dos maridos. Foram noventa."
+      },
+      {
+        "who": "hero",
+        "text": "Ainda bem que eu não fui ao casamento."
+      },
+      {
+        "who": "ringer",
+        "text": "O portal dela leva ao Vômito do Belzebu. Segure a respiração, menino."
+      }
+    ]
+  },
+  {
     "id": "portal",
     "group": "event",
     "once": true,
@@ -495,6 +526,52 @@
       {
         "who": "ringer",
         "text": "Quando o chão tremer debaixo de você, corra. Ele só morde onde você estava."
+      }
+    ]
+  },
+  {
+    "id": "widow1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "widow",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ouvi os seus ossos caírem no chão. Só os ossos. Foi a Viúva."
+      },
+      {
+        "who": "hero",
+        "text": "Ela derreteu o meu cabelo. O MEU CABELO."
+      },
+      {
+        "who": "ringer",
+        "text": "Quando o chão brilhar, saia de cima: é o ácido caindo. E não pise nas poças."
+      }
+    ]
+  },
+  {
+    "id": "widow2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "widow",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "A Viúva do Enxofre de novo. Ela abraça forte."
+      },
+      {
+        "who": "hero",
+        "text": "Aquilo não foi abraço. Foi sopa."
+      },
+      {
+        "who": "ringer",
+        "text": "Se ela se arrastar e bater na parede, fica tonta. E as garras dela se aparam como as de qualquer um."
       }
     ]
   },

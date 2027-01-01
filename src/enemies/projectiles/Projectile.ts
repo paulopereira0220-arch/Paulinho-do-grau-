@@ -2,11 +2,11 @@ import type { Combatant } from '../../core/combat/CombatSystem';
 
 /** Tiros em linha reta: a regra é a mesma, mudam os números e o desenho. */
 export type ShotLook = 'fireball' | 'skull' | 'acid';
-export type GeyserLook = 'blood' | 'acid';
+export type GeyserLook = 'blood' | 'acid' | 'gold';
 
 /** Algo que voa ou corre pela sala e machuca. */
 export interface Projectile extends Combatant {
-  readonly kind: ShotLook | 'shockwave' | 'geyser';
+  readonly kind: ShotLook | 'shockwave' | 'geyser' | 'puddle' | 'drop';
   readonly velocityX: number;
   readonly previous: { x: number; y: number };
   isGone: boolean;

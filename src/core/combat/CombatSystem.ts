@@ -50,6 +50,8 @@ export interface Combatant {
   afflict?(affliction: Affliction): void;
   root?(seconds: number): void;
   shove?(force: number): void;
+  /** Puxão do cabelo da chefe do Vale. */
+  yank?(speed: number): void;
 }
 
 /** Inimigo que o Paulinho consegue agarrar. Chefes, bonecos e projéteis não têm isto. */

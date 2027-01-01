@@ -4,7 +4,7 @@
   "lookAheadTime": 0.35,
   "focusOffsetY": -8,
   "bottomMargin": 40,
-  "closeUp": { "devour": 2, "bossDeath": 1.5, "grab": 1.6, "bossDeathTime": 4.3, "time": 0.22, "height": 46 },
+  "closeUp": { "devour": 2, "melt": 1.5, "meltHeight": 84, "bossDeath": 1.5, "grab": 1.6, "bossDeathTime": 5.2, "time": 0.22, "height": 46 },
   "minViewWidth": 640,
   "maxViewWidth": 800,
   "viewHeight": 360

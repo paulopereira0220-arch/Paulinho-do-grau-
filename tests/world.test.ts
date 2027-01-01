@@ -25,7 +25,7 @@ describe('mundos', () => {
   it('cada mundo tem as suas salas e começa na primeira', () => {
     const ids = (world: string) => inWorld(world).map(({ id }) => id);
     expect(ids('blood').sort()).toEqual(['S1', 'S10', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']);
-    expect(ids('sulfur').sort()).toEqual(['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8']);
+    expect(ids('sulfur').sort()).toEqual(['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9']);
     expect(START_ROOM_ID).toBe('S1');
     for (const { id, start } of worldsConfig) if (start) expect(room(start).world).toBe(id);
   });

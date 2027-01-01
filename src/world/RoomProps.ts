@@ -6,6 +6,7 @@ import { PortalView } from './PortalView';
 import { RelicView, RingerView, ShrineView, type SacredView } from './SacredViews';
 import { TEXTURES } from './placeholderTextures';
 import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
+import { NestView } from './vale/NestView';
 import { isValeTheme, TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
 
 const CANDLE = 0xffd088;
@@ -20,6 +21,7 @@ export class RoomProps {
   private readonly water: Phaser.GameObjects.TileSprite[] = [];
   private readonly ashes: Phaser.GameObjects.Image[] = [];
   private readonly sacred: SacredView[] = [];
+  private readonly nest: NestView[] = [];
   private portal: PortalView | null = null;
   private readonly stop: () => void;
   private time = 0;
@@ -49,7 +51,10 @@ export class RoomProps {
       else if (prop.kind === 'relic')
         this.sacred.push(new RelicView(scene, place, () => !prop.flag || state.hasFlag(prop.flag)));
       else if (prop.kind === 'lever') this.addSwitch(place, prop.flag, 'lever-off', 'lever-on', 4);
-      else {
+      else if (prop.kind === 'cocoon' || prop.kind === 'web' || prop.kind === 'eggs') {
+        const width = room.tiles[0]!.length * TILE_SIZE;
+        this.nest.push(new NestView(scene, prop.kind, place, this.nest.length, width));
+      } else {
         this.addImage(place, prop.kind, 4);
         this.light(place, prop.kind);
       }
@@ -70,6 +75,7 @@ export class RoomProps {
   render(dt: number, hero: { x: number; y: number }): void {
     this.time += dt;
     for (const view of this.sacred) view.render(dt, hero);
+    for (const view of this.nest) view.render(this.time, hero);
     for (const { image, phase } of this.flames) image.setFrame(`${Math.floor(this.time * 9 + phase) % FLAME_FRAMES}`);
     for (const glow of this.glows) {
       const flicker = Math.sin(this.time * 7 + glow.phase) * 0.05 + Math.sin(this.time * 19 + glow.phase * 3) * 0.03;
@@ -87,6 +93,7 @@ export class RoomProps {
 
   destroy(): void {
     this.stop();
+    for (const view of this.nest) view.destroy();
   }
 
   private addImage({ x, y }: { x: number; y: number }, frame: PropFrame, depth: number): Phaser.GameObjects.Image {

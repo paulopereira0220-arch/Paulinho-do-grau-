@@ -16,6 +16,7 @@ export const ENEMY_KINDS = [
   'hound',
   'bones',
   'worm',
+  'widow',
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
@@ -40,6 +41,9 @@ export const PROP_KINDS = [
   'statue',
   'candles',
   'skulls',
+  'cocoon',
+  'web',
+  'eggs',
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
