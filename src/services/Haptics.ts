@@ -4,6 +4,7 @@ import type { EventBus } from './EventBus';
 export class Haptics {
   constructor(bus: EventBus) {
     bus.on('combat:hit', ({ target, critical }) => this.vibrate(target === 'player' ? 45 : critical ? 30 : 12));
+    bus.on('player:spiked', () => this.vibrate(45));
     bus.on('combat:parried', () => this.vibrate(25));
   }
 

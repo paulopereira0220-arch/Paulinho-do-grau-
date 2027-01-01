@@ -19,7 +19,19 @@ import { drawGiantTree, GIANT_FRAME, GIANTS, paintFar, paintFog, paintMiddle, pa
 import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyArt';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
 import { paintGloom, paintGlow, paintGroundShadow, paintOverhang } from './shadowArt';
-import { GRAVEYARD_STONE, paintTiles } from './tileArt';
+import { CRYPT, FROST, paintCryptColumns, paintCryptWall } from './cryptArt';
+import {
+  drawFlame,
+  drawProp,
+  drawSpikes,
+  drawWater,
+  FLAME_FRAME,
+  FLAME_FRAMES,
+  PROP_FRAME,
+  PROP_FRAMES,
+} from './propArt';
+import type { RoomTheme } from './roomData';
+import { CRYPT_STONE, FROST_STONE, GRAVEYARD_STONE, paintTiles } from './tileArt';
 import {
   CROW_FRAME,
   CROW_POSES,
@@ -54,7 +66,14 @@ export const TEXTURES = {
   slash: 'fx-slash',
   digits: 'fx-digits',
   spark: 'fx-spark',
-  tiles: 'tiles',
+  cryptWall: 'bg-crypt-wall',
+  cryptColumns: 'bg-crypt-columns',
+  frostWall: 'bg-frost-wall',
+  frostColumns: 'bg-frost-columns',
+  props: 'props',
+  flame: 'fx-flame',
+  spikes: 'spikes',
+  water: 'water',
   grass: 'grass',
   sky: 'bg-sky',
   far: 'bg-far',
@@ -76,6 +95,8 @@ export const TEXTURES = {
   gloom: 'gloom',
 } as const;
 
+/** Cada ambiente tem a sua pedra. */
+export const tilesTexture = (theme: RoomTheme): string => `tiles-${theme}`;
 export const enemyTexture = (id: string): string => `enemy-${id}`;
 
 /** Nome do quadro na folha do jogador. Exemplo: "run-3". */
@@ -161,7 +182,22 @@ const digitFrames = () =>
   Array.from({ length: 10 }, (_, digit) => ({ name: `${digit}`, draw: () => drawDigit(digit) }));
 
 export function createPlaceholderTextures(textures: Phaser.Textures.TextureManager): void {
-  addPixels(textures, TEXTURES.tiles, () => paintTiles(GRAVEYARD_STONE));
+  addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
+  addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
+  addPixels(textures, tilesTexture('frost'), () => paintTiles(FROST_STONE));
+  addPixels(textures, TEXTURES.cryptWall, () => paintCryptWall(CRYPT));
+  addPixels(textures, TEXTURES.cryptColumns, () => paintCryptColumns(CRYPT));
+  addPixels(textures, TEXTURES.frostWall, () => paintCryptWall(FROST));
+  addPixels(textures, TEXTURES.frostColumns, () => paintCryptColumns(FROST));
+  addSheet(
+    textures,
+    TEXTURES.props,
+    PROP_FRAME,
+    PROP_FRAMES.map((name) => ({ name, draw: () => drawProp(name) })),
+  );
+  addSheet(textures, TEXTURES.flame, FLAME_FRAME, strip(FLAME_FRAMES, drawFlame));
+  addPixels(textures, TEXTURES.spikes, drawSpikes);
+  addPixels(textures, TEXTURES.water, drawWater);
   addPixels(textures, TEXTURES.sky, paintSky);
   addPixels(textures, TEXTURES.far, paintFar);
   addPixels(textures, TEXTURES.middle, paintMiddle);

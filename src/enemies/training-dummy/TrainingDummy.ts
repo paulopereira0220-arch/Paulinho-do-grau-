@@ -104,7 +104,13 @@ export class TrainingDummy implements Enemy {
     this.health.damage(amount);
     if (this.health.isEmpty) {
       this.machine.change('fallen');
-      this.parts.bus.emit('enemy:died', { x: this.x, y: this.y - this.config.body.height / 2, direction, gore: 0 });
+      this.parts.bus.emit('enemy:died', {
+        x: this.x,
+        y: this.y - this.config.body.height / 2,
+        direction,
+        gore: 0,
+        ashes: 0,
+      });
     } else if (strength === 'execution') {
       this.machine.change('idle');
     } else if (this.posture.damage(posture)) {

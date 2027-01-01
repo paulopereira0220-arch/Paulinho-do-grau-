@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 4 (Inimigos), aguardando aprovação. Etapas 1, 2 e 3 aprovadas.
+**Etapa atual:** 5 (Mundo), aguardando aprovação. Etapas 1 a 4 aprovadas.
 
 ## Comandos
 
@@ -67,7 +67,12 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `heroArtist.ts` faz o Paulinho; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
-- Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio. As portas são de mão dupla.
+- Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio, `^` espinho, `~` água rasa. As portas são de mão dupla.
+- **Sala nova:** siga `docs/NEW_ROOM.md`. Fase 1: `S1` a `S10`.
+- `world/Exploration.ts` tem as regras fora da luta (altar, alavanca, passagens, espinhos, dicas, cinzas), testáveis sem Phaser.
+  `world/RoomProps.ts` só desenha. `world/mapModel.ts` monta o mapa e `ui/MapScreen.ts` mostra.
+- `tests/world.test.ts` percorre todas as salas com a física real (`tests/reach.ts`): caminho possível, sem ficar preso, da esquerda para a direita.
+- Ambientes: `theme` da sala escolhe pedra (`tileArt.ts`) e fundo (`Backdrop.ts` ao ar livre, `CryptBackdrop.ts` para cripta e gelo).
 - Save: ao mudar o formato, aumente `SAVE_VERSION` e escreva a conversão em `MIGRATIONS`.
 
 ## Decisões
@@ -79,17 +84,21 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Pontos de bênção** voltam a funcionar depois de cada morte (Etapa 6), senão o chefe seria enfrentado sem bênçãos.
 - **Só aparecem botões de ações prontas.** A lista fica em `ENABLED_ACTIONS`, em `RoomScene.ts`.
 - **Recarga do dash** conta a partir do começo do dash. Pular interrompe o dash.
-- **Pulo duplo** fica bloqueado até a Etapa 6, mas as salas de treino o emprestam (campo `lends` da sala).
+- **Pulo duplo** começa bloqueado, mas as salas de treino o emprestam (campo `lends` da sala).
   O segundo pulo completa a altura que faltou no primeiro e não é cortado ao soltar o botão: dois toques rápidos sempre chegam a 7 tiles.
 - **Cenário da fase 1** é o cemitério diante do mosteiro, **igual ao primeiro quadro** de `references/cenarios-por-fase.jpg`, a pedido do dono. Ver `docs/ART_GUIDE.md`.
 - **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
 - **Crítico** é sempre x2 e nunca se acumula: o Corte Dimensional causa 60 mesmo em inimigo atordoado.
 - **Pulo cancela a recuperação da garra**, como o dash. Sem isso, o botão Pular parecia falhar durante os golpes.
-- **Morrer**, por enquanto, só recomeça a sala com a vida cheia. Frascos de cura e altar entram na Etapa 5.
+- **Morrer** volta ao último altar (ou à S1) com tudo cheio. As cinzas ficam no último chão seguro; morrer de novo antes de buscar perde as antigas.
+- **Espinhos** ferem até durante o dash e devolvem ao último chão seguro. Inimigo que cai neles morre.
+- **Frasco** só é gasto no fim do gole; dash ou dano interrompem.
+- **Pulo duplo** já é entregue pelo minichefe (sem ele o mapa não fecha); a apresentação completa é da Etapa 6. Cinzas ainda não compram nada.
+- **S6**: entra pela esquerda e o atalho fica à direita. **S9** está vazia até a Etapa 7; NPC, bênçãos e o segredo da S10 são da Etapa 6.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
-- Salas de teste em linha: `T3` (treino, é a inicial), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
+- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
 - **Caminho da esquerda para a direita:** entrar pela esquerda e sair pela direita, em todas as salas. Pedido do dono.
 

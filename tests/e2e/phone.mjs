@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -112,7 +112,7 @@ async function controls() {
   await phone.wait(700);
 
   // ---------- Andar e pular ----------
-  check('Jogar começa na sala de treino', (await phone.stats()).room === 'T3');
+  check('Jogar começa na primeira sala', (await phone.stats()).room === 'S1');
   await phone.page.goto(`${url}?room=T1&debug=1`);
   await phone.wait(900);
   const start = await phone.stats();
@@ -207,22 +207,19 @@ async function journey() {
     await phone.wait(120);
     await phone.up(2);
     await phone.wait(130);
-    crossed = (await phone.page.locator('.debug-stats').textContent()).includes('T2');
+    crossed = (await phone.page.locator('.debug-stats').textContent()).includes('S2');
   }
   await phone.up(1);
   await phone.wait(600);
   const second = await phone.stats();
-  check('dá para chegar à porta e entrar na segunda sala só com toque', second.room === 'T2', JSON.stringify(second));
+  check('dá para chegar à porta e entrar na segunda sala só com toque', second.room === 'S2', JSON.stringify(second));
   await phone.shot('6-sala-de-uma-tela');
 
   // ---------- Save ----------
   await phone.page.goto(url);
   await phone.page.getByRole('button', { name: 'Continuar', exact: true }).tap();
   await phone.wait(600);
-  check(
-    'fechar e abrir: continua na segunda sala',
-    (await phone.page.locator('.toast').textContent()) === 'Sala de uma tela',
-  );
+  check('fechar e abrir: continua na segunda sala', (await phone.page.locator('.toast').textContent()) === 'Ossuário');
 
   // ---------- Girar ----------
   await phone.page.setViewportSize({ width: 390, height: 844 });
@@ -439,7 +436,180 @@ async function arenas() {
   await Promise.all([imps(), shield(), ringer()]);
 }
 
-const scenarios = { controls, journey, keyboard, fight, fall, arenas };
+// ---------- Altar, morte, cura, atalho e minichefe ----------
+const SAVE_KEY = 'paulinho-do-grau.save';
+async function openSave(changes) {
+  const phone = await openPhone(844, 390);
+  const progress = {
+    roomId: 'S3',
+    doorId: null,
+    visitedRooms: ['S1', 'S2', 'S3'],
+    abilities: [],
+    flags: [],
+    altarRoomId: 'S3',
+    ashes: 0,
+    dropped: null,
+    deaths: 0,
+    health: null,
+    flasks: null,
+    ...changes,
+  };
+  await phone.page.goto(`${url}?debug=1`);
+  await phone.page.evaluate(
+    ([key, text]) => localStorage.setItem(key, text),
+    [SAVE_KEY, JSON.stringify({ version: 2, progress })],
+  );
+  await phone.page.reload();
+  await phone.page.getByRole('button', { name: 'Continuar', exact: true }).tap();
+  await phone.page.locator('.touch-button').first().waitFor();
+  await phone.wait(700);
+  const tap = async (action) => {
+    await phone.down(5, ...(await phone.center(action)));
+    await phone.wait(70);
+    await phone.up(5);
+  };
+  const health = () => phone.page.locator('.hud-health .hud-fill').evaluate((fill) => parseFloat(fill.style.width));
+  /** Anda com o direcional até passar de um ponto ou perder vida. */
+  const walk = async (until) => {
+    const before = await health();
+    const right = (await phone.stats()).x < until;
+    await phone.down(1, 120, 300);
+    await phone.move(1, right ? 165 : 75, 300);
+    const limit = Date.now() + 15000;
+    let x = until + (right ? -1 : 1);
+    while (Date.now() < limit && (right ? x < until : x > until) && (await health()) >= before) {
+      x = Number((await phone.page.locator('.debug-stats').textContent()).split(' · ').at(-1).split(',')[0]);
+      await phone.wait(25);
+    }
+    await phone.up(1);
+  };
+  const waitFor = async (test, ms = 6000) => {
+    const limit = Date.now() + ms;
+    while (Date.now() < limit) {
+      if (await test()) return true;
+      await phone.wait(60);
+    }
+    return false;
+  };
+  const canUse = () => phone.page.locator('.touch-interact').isVisible();
+  /** Chega perto de algo que se usa. Se a máquina estiver lenta e ele passar do ponto, volta. */
+  const reach = async (x) => {
+    for (let i = 0; i < 8; i++) {
+      await phone.wait(150);
+      const gap = x - (await phone.stats()).x;
+      if (Math.abs(gap) < 30 && (await canUse())) return true;
+      if (Math.abs(gap) > 110) await walk(x - Math.sign(gap) * 50);
+      else {
+        const key = gap > 0 ? 'ArrowRight' : 'ArrowLeft';
+        await phone.page.keyboard.press(key, { delay: Math.abs(gap) * 5 });
+        // Encostar na tela traz os botões de volta.
+        await phone.down(1, 120, 300);
+        await phone.up(1);
+      }
+    }
+    return false;
+  };
+  return {
+    ...phone,
+    tap,
+    walk,
+    reach,
+    waitFor,
+    saved: () => phone.page.evaluate((key) => JSON.parse(localStorage.getItem(key)).progress, SAVE_KEY),
+    health,
+    flasks: () => phone.page.locator('.flask.is-full').count(),
+    canUse,
+  };
+}
+
+async function world() {
+  const altar = async () => {
+    const phone = await openSave({ health: 40, flasks: 0 });
+    check('continuar mantém a vida e os frascos', (await phone.health()) === 40 && (await phone.flasks()) === 0);
+    check('longe do altar não há botão Usar', !(await phone.canUse()));
+    check('perto do altar aparece o botão Usar', await phone.reach(232));
+    await phone.shot('20-altar');
+    await phone.tap('interact');
+    check('o altar enche vida e frascos', await phone.waitFor(async () => (await phone.health()) === 100));
+    check('e salva o jogo', (await phone.flasks()) === 2 && (await phone.saved()).flasks === 2);
+    await phone.page.getByRole('button', { name: 'Abrir o mapa' }).tap();
+    await phone.wait(200);
+    check('o mapa mostra as três salas visitadas', (await phone.page.locator('.map-room').count()) === 3);
+    await phone.shot('21-mapa');
+    await phone.page.getByRole('button', { name: 'Fechar' }).tap();
+    check('fechar o mapa volta ao jogo', await phone.page.locator('.map').isHidden());
+  };
+  const shortcut = async () => {
+    const phone = await openSave({ roomId: 'S6', flags: ['demonio-derrotado'] });
+    check('o minichefe vencido não volta', (await phone.stats()).enemies === 0);
+    await phone.reach(568);
+    await phone.shot('23-alavanca');
+    await phone.tap('interact');
+    check(
+      'a alavanca abre o atalho',
+      await phone.waitFor(async () => (await phone.saved()).flags.includes('atalho-S6')),
+    );
+    await phone.reach(648);
+    await phone.shot('24-atalho');
+    await phone.tap('interact');
+    check('o atalho leva ao Refúgio', await phone.waitFor(async () => (await phone.stats()).room === 'S3'));
+  };
+  await altar();
+  await shortcut();
+}
+
+async function danger() {
+  const death = async () => {
+    const phone = await openSave({ roomId: 'S1', doorId: 'east', health: 10, ashes: 20 });
+    await phone.walk(600);
+    check('morrer mostra o aviso', await phone.waitFor(() => phone.page.locator('.fallen.is-visible').isVisible()));
+    await phone.shot('22-morte');
+    check('e volta ao último altar', await phone.waitFor(async () => (await phone.stats()).room === 'S3'));
+    const { dropped, ashes, deaths } = await phone.saved();
+    check('as cinzas ficam na sala da queda', dropped?.roomId === 'S1' && dropped.amount === 20 && ashes === 0);
+    check('a vida volta cheia', (await phone.health()) === 100 && deaths === 1);
+  };
+  const spikes = async () => {
+    const phone = await openSave({ roomId: 'S1', doorId: 'east', health: 40, flasks: 1 });
+    await phone.tap('heal');
+    check('Curar devolve 35 de vida', await phone.waitFor(async () => (await phone.health()) === 75));
+    check('e gasta um frasco', (await phone.flasks()) === 0);
+    await phone.walk(600);
+    check(
+      'espinhos tiram 15',
+      await phone.waitFor(async () => (await phone.health()) === 60),
+      `${await phone.health()}`,
+    );
+    await phone.wait(300);
+    const back = await phone.stats();
+    check('e devolvem ao chão seguro', back.y === 288 && back.x > 624, JSON.stringify(back));
+  };
+  await death();
+  await spikes();
+}
+
+async function boss() {
+  const phone = await openSave({ roomId: 'S6' });
+  for (const label of ['Debug', /Invencível/, 'Debug']) await phone.page.getByRole('button', { name: label }).tap();
+  const limit = Date.now() + 60000;
+  for (let i = 0; Date.now() < limit && !(await phone.saved()).abilities.length; i++) {
+    await phone.page.keyboard.press(i % 2 ? 'ArrowLeft' : 'ArrowRight', { delay: 40 });
+    for (let hit = 0; hit < 3; hit++) {
+      await phone.page.keyboard.press('KeyJ');
+      await phone.wait(130);
+    }
+  }
+  const { abilities, flags, ashes } = await phone.saved();
+  check('vencer o minichefe dá o pulo duplo', abilities.join() === 'doubleJump' && flags.includes('demonio-derrotado'));
+  check(
+    'e deixa 60 cinzas',
+    ashes === 60 || (await phone.page.locator('.hud-ashes').textContent()) === '60',
+    `${ashes}`,
+  );
+  await phone.shot('25-pulo-duplo');
+}
+
+const scenarios = { controls, journey, keyboard, fight, fall, arenas, world, danger, boss };
 const chosen = process.argv.slice(2);
 await Promise.all(
   (chosen.length ? chosen : Object.keys(scenarios)).map(async (name) => {

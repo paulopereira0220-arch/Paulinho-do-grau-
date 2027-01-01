@@ -1,19 +1,18 @@
 {
   "id": "T3",
   "name": "Sala de treino",
-  "spawn": { "x": 6, "y": 17 },
+  "theme": "graveyard",
+  "map": null,
+  "spawn": {"x": 6, "y": 17},
   "doors": [
-    {
-      "id": "east",
-      "area": { "x": 45, "y": 14, "w": 1, "h": 4 },
-      "arrive": { "x": 42, "y": 17 },
-      "to": { "room": "T4", "door": "west" }
-    }
+    {"id": "east", "area": {"x": 45, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 42, "y": 17}, "to": {"room": "T4", "door": "west"}, "gate": null, "needs": null}
   ],
   "enemies": [
-    { "kind": "trainingDummy", "x": 15, "y": 17 },
-    { "kind": "trainingDummyArmed", "x": 30, "y": 17 }
+    {"kind": "trainingDummy", "x": 15, "y": 17, "once": null, "reward": null},
+    {"kind": "trainingDummyArmed", "x": 30, "y": 17, "once": null, "reward": null}
   ],
+  "props": [],
+  "hints": [],
   "lends": ["doubleJump"],
   "tiles": [
     "##############################################",

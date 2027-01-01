@@ -15,6 +15,7 @@ import { DimensionalState } from './states/DimensionalState';
 import { DoubleJumpState } from './states/DoubleJumpState';
 import { ExecuteState } from './states/ExecuteState';
 import { FallState } from './states/FallState';
+import { HealState } from './states/HealState';
 import { HurtState } from './states/HurtState';
 import { IdleState } from './states/IdleState';
 import { JumpState } from './states/JumpState';
@@ -71,6 +72,7 @@ export class Player implements Combatant {
         DimensionalState,
         ParryState,
         ExecuteState,
+        HealState,
         HurtState,
         DeadState,
       ],
@@ -103,6 +105,10 @@ export class Player implements Combatant {
     return this.motor.facing;
   }
 
+  get onFloor(): boolean {
+    return this.motor.onFloor;
+  }
+
   /** Negativo = subindo. */
   get velocityY(): number {
     return this.motor.velocityY;
@@ -133,6 +139,16 @@ export class Player implements Combatant {
     this.motor.push(direction * player.hurtPush.x, player.hurtPush.y);
     this.machine.change(this.parts.vitals.health.isEmpty ? 'dead' : 'hurt');
     return 'damaged';
+  }
+
+  /** Espinhos machucam sempre, mesmo no dash. Quem o leva de volta ao chão seguro é a sala. */
+  touchSpikes(): void {
+    const { combatConfig, vitals, bus } = this.parts;
+    if (!vitals.debugInvincible) vitals.damage(combatConfig.spikes.damage);
+    this.combat.protect(combatConfig.player.hurtInvulnerability);
+    this.motor.push(0, 0);
+    bus.emit('player:spiked', { x: this.x, y: this.y });
+    this.machine.change(vitals.health.isEmpty ? 'dead' : 'hurt');
   }
 
   /** O jogador não fica atordoado quando um inimigo defende. */

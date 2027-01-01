@@ -1,0 +1,170 @@
+import Phaser from 'phaser';
+import type { EventBus } from '../services/EventBus';
+import type { GameState } from '../services/GameState';
+import { TEXTURES } from './placeholderTextures';
+import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
+import { TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
+
+const CANDLE = 0xffd088;
+const MOTES = 3;
+
+/** Desenho de altares, alavancas, passagens, espinhos, água e cinzas caídas. As regras ficam em Exploration. */
+export class RoomProps {
+  private readonly switches: { image: Phaser.GameObjects.Image; flag: string | null; off: PropFrame; on: PropFrame }[] =
+    [];
+  private readonly flames: { image: Phaser.GameObjects.Image; phase: number }[] = [];
+  private readonly glows: { image: Phaser.GameObjects.Image; phase: number; alpha: number }[] = [];
+  private readonly water: Phaser.GameObjects.TileSprite[] = [];
+  private readonly ashes: Phaser.GameObjects.Image[] = [];
+  private readonly stop: () => void;
+  private time = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly room: RoomData,
+    private readonly state: GameState,
+    bus: EventBus,
+  ) {
+    for (const door of room.doors) {
+      if (!door.gate) continue;
+      const place = tileToWorld({ x: door.area.x + (door.area.w - 1) / 2, y: door.area.y + door.area.h - 1 });
+      this.addSwitch(place, door.gate, 'gate-closed', 'gate-open', 2);
+    }
+    for (const prop of room.props) {
+      const place = tileToWorld(prop);
+      if (prop.kind === 'lever') this.addSwitch(place, prop.flag, 'lever-off', 'lever-on', 4);
+      else {
+        this.addImage(place, prop.kind, 4);
+        this.light(place, prop.kind);
+      }
+    }
+    this.fillTiles();
+    this.refresh();
+    const cancel = [
+      bus.on('lever:pulled', () => this.refresh()),
+      bus.on('altar:used', () => this.flare()),
+      bus.on('ashes:changed', () => this.refresh()),
+    ];
+    this.stop = () => cancel.forEach((off) => off());
+  }
+
+  render(dt: number): void {
+    this.time += dt;
+    for (const { image, phase } of this.flames) image.setFrame(`${Math.floor(this.time * 9 + phase) % FLAME_FRAMES}`);
+    for (const glow of this.glows) {
+      const flicker = Math.sin(this.time * 7 + glow.phase) * 0.05 + Math.sin(this.time * 19 + glow.phase * 3) * 0.03;
+      glow.image.setAlpha(glow.alpha + flicker);
+    }
+    for (const sprite of this.water) sprite.tilePositionX = Math.round(this.time * 7);
+    const { dropped } = this.state.progress;
+    this.ashes.forEach((mote, i) => {
+      if (!dropped) return;
+      const t = this.time * 1.6 + (i * Math.PI * 2) / MOTES;
+      mote.setPosition(Math.round(dropped.x + Math.sin(t) * 9), Math.round(dropped.y - 20 + Math.cos(t * 1.3) * 7));
+    });
+  }
+
+  destroy(): void {
+    this.stop();
+  }
+
+  private addImage({ x, y }: { x: number; y: number }, frame: PropFrame, depth: number): Phaser.GameObjects.Image {
+    return this.scene.add
+      .image(x, y, TEXTURES.props, frame)
+      .setOrigin(PROP_FRAME.originX / PROP_FRAME.width, PROP_FRAME.originY / PROP_FRAME.height)
+      .setDepth(depth);
+  }
+
+  private addSwitch(
+    place: { x: number; y: number },
+    flag: string | null,
+    off: PropFrame,
+    on: PropFrame,
+    depth: number,
+  ): void {
+    this.switches.push({ image: this.addImage(place, off, depth), flag, off, on });
+  }
+
+  private light({ x, y }: { x: number; y: number }, frame: PropFrame): void {
+    const spots = FLAMES[frame];
+    if (!spots) return;
+    spots.forEach(([dx, dy], i) => {
+      const image = this.scene.add
+        .image(x + dx, y + dy, TEXTURES.flame, '0')
+        .setOrigin(0.5, 1)
+        .setDepth(7.7);
+      this.flames.push({ image, phase: i * 1.7 });
+    });
+    // O clarão fica por cima do breu: é o que faz o altar chamar de longe.
+    const size = frame === 'altar' ? 3.6 : 2.2;
+    const image = this.scene.add
+      .image(x, y - 26, TEXTURES.glow)
+      .setScale(size)
+      .setTint(CANDLE)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(7.6);
+    this.glows.push({ image, phase: x, alpha: 0.34 });
+  }
+
+  /** O altar responde com um clarão ao ser usado. */
+  private flare(): void {
+    for (const { image } of this.glows) {
+      const { scale } = image;
+      this.scene.tweens.add({ targets: image, scale: scale * 1.7, duration: 260, yoyo: true, ease: 'Sine.out' });
+    }
+  }
+
+  /** Fundo escuro do buraco, do espinho até a borda. */
+  private darken(x: number, y: number): void {
+    let top = y;
+    while (this.room.tiles[top - 1]?.[x - 1] === TILE_CHARS.solid) top--;
+    let end = x;
+    while (this.room.tiles[y]![end + 1] === TILE_CHARS.spikes) end++;
+    this.scene.add
+      .rectangle(x * TILE_SIZE, top * TILE_SIZE, (end - x + 1) * TILE_SIZE, (y - top + 1) * TILE_SIZE, 0x05090b, 0.88)
+      .setOrigin(0)
+      .setDepth(-1);
+  }
+
+  private fillTiles(): void {
+    this.room.tiles.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === TILE_CHARS.spikes) {
+          if (row[x - 1] !== TILE_CHARS.spikes) this.darken(x, y);
+          this.scene.add
+            .image(x * TILE_SIZE, y * TILE_SIZE, TEXTURES.spikes)
+            .setOrigin(0)
+            .setDepth(7.8);
+        }
+        if (row[x] !== TILE_CHARS.water) continue;
+        const start = x;
+        while (row[x + 1] === TILE_CHARS.water) x++;
+        this.water.push(
+          this.scene.add
+            .tileSprite(start * TILE_SIZE, (y + 1) * TILE_SIZE - 9, (x - start + 1) * TILE_SIZE, 12, TEXTURES.water)
+            .setOrigin(0)
+            .setAlpha(0.72)
+            .setDepth(11),
+        );
+      }
+    });
+  }
+
+  private refresh(): void {
+    for (const { image, flag, off, on } of this.switches) image.setFrame(flag && this.state.hasFlag(flag) ? on : off);
+    const here = this.state.progress.dropped?.roomId === this.room.id;
+    if (here && this.ashes.length === 0) {
+      for (let i = 0; i < MOTES; i++) {
+        this.ashes.push(
+          this.scene.add
+            .image(0, 0, TEXTURES.glow)
+            .setScale(0.34)
+            .setTint(0xdfeaf0)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setDepth(9),
+        );
+      }
+    }
+    for (const mote of this.ashes) mote.setVisible(here);
+  }
+}

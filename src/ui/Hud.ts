@@ -10,10 +10,22 @@ export class Hud {
   private readonly bossName = el('span', 'boss-name');
   private readonly bossHealth = el('i', 'hud-fill');
   private readonly boss = el('div', 'boss', this.bossName, el('div', 'hud-bar boss-health', this.bossHealth));
-  readonly element = el('div', 'hud', el('div', 'hud-bar hud-health', this.health), this.fervorBar, this.boss);
+  private readonly flasks = el('div', 'hud-flasks');
+  private readonly ashes = el('span', 'hud-ashes', '0');
+  readonly element = el(
+    'div',
+    'hud',
+    el('div', 'hud-bar hud-health', this.health),
+    this.fervorBar,
+    el('div', 'hud-row', this.flasks, this.ashes),
+    this.boss,
+  );
 
   constructor(bus: EventBus) {
-    bus.on('player:vitals', ({ health, maxHealth, fervor, maxFervor, dimensionalCost }) => {
+    bus.on('player:vitals', ({ health, maxHealth, fervor, maxFervor, dimensionalCost, flasks, maxFlasks }) => {
+      this.flasks.replaceChildren(
+        ...Array.from({ length: maxFlasks }, (_, i) => el('i', i < flasks ? 'flask is-full' : 'flask')),
+      );
       this.health.style.width = `${(health / maxHealth) * 100}%`;
       this.fervor.style.width = `${(fervor / maxFervor) * 100}%`;
       // O risco mostra quanto falta para o Corte Dimensional.
@@ -26,6 +38,11 @@ export class Hud {
       this.bossName.textContent = name;
       if (health !== null) this.bossHealth.style.width = `${health * 100}%`;
     });
+    bus.on('ashes:changed', ({ amount, gained }) => {
+      this.ashes.textContent = `${amount}`;
+      if (gained > 0) this.restart(this.ashes, 'is-gaining');
+    });
+    bus.on('player:spiked', () => this.restart(this.element, 'is-hurt'));
     bus.on('player:denied', () => this.restart(this.fervorBar, 'is-denied'));
     bus.on('combat:hit', ({ target }) => {
       if (target === 'player') this.restart(this.element, 'is-hurt');

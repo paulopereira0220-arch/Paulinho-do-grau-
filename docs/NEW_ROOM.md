@@ -1,0 +1,17 @@
+# Como criar uma sala nova
+
+1. Copie um arquivo de `src/world/rooms/` (por exemplo `S4.json`) e troque o `id` e o nome do arquivo. A sala entra no jogo sozinha.
+2. Desenhe os `tiles`, um caractere por tile de 16 px. Uma tela tem 40 x 22.
+   `#` parede, `.` vazio, `^` espinhos, `~` água rasa (enfeite).
+3. Preencha os campos:
+   - `theme`: `graveyard` (ao ar livre), `crypt` (pedra e janelas) ou `frost` (gelo).
+   - `map`: canto da sala no mapa, em telas. `null` deixa fora do mapa (salas de teste).
+   - `doors`: portas na borda, de mão dupla. **Entrada na esquerda, saída na direita.**
+     `needs` diz a habilidade necessária para alcançar. `gate` é a marca que destranca uma passagem no meio da sala.
+   - `enemies`: `once` é a marca gravada quando ele morre para sempre; `reward` é a habilidade que entrega.
+   - `props`: `altar` e `lever` se usam; `statue`, `candles` e `skulls` são enfeite. A alavanca liga `flag` e pode exigir `needs`.
+   - `hints`: texto curto que aparece na faixa de tiles de `x` até `x + w`.
+4. Medidas: pulo simples sobe 4 tiles, pulo duplo sobe 7. Saliência que exige pulo duplo tem **6**. Buraco do caminho principal: até 5.
+   Deixe **3 tiles livres** embaixo de plataformas, senão o Paulinho não passa.
+5. Rode `npm test`. `tests/world.test.ts` joga a sala com a física real e avisa se algo é inalcançável ou se dá para ficar preso.
+6. Veja no celular com `?room=ID` no fim do link.

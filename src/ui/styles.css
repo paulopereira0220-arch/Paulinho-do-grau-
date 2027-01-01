@@ -382,10 +382,231 @@ body {
   background: linear-gradient(#b3262c, #5c0a10 60%);
 }
 
+/* ---------- frascos e cinzas ---------- */
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.hud-flasks {
+  display: flex;
+  gap: 6px;
+}
+.flask {
+  position: relative;
+  width: 13px;
+  height: 15px;
+  margin-top: 4px;
+  border: 2px solid #c4d2da;
+  border-radius: 3px 3px 7px 7px;
+  background: #0b0e16cc;
+}
+.flask::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 1px;
+  width: 7px;
+  height: 4px;
+  background: #c4d2da;
+}
+.flask.is-full {
+  background: linear-gradient(#0b0e16cc 20%, #d8402f 20%);
+}
+.hud-ashes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-shadow: 0 1px 3px #000;
+}
+.hud-ashes::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: #cfd6d8;
+  transform: rotate(45deg);
+}
+.hud-ashes.is-gaining {
+  animation: gaining 0.35s;
+}
+@keyframes gaining {
+  40% {
+    scale: 1.3;
+  }
+}
+.touch-heal.is-empty {
+  opacity: 0.22;
+}
+.touch-interact {
+  border-color: #ffd88a;
+  background: #5a4418cc;
+  opacity: 0.95;
+}
+
+/* ---------- dicas e queda ---------- */
+.hint {
+  position: absolute;
+  top: calc(100px + var(--safe-top));
+  left: 50%;
+  max-width: 46vw;
+  color: var(--bone);
+  font-size: 21px;
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow:
+    0 0 6px #000,
+    0 2px 4px #000;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.3s;
+}
+.hint.is-visible {
+  opacity: 1;
+}
+.fallen {
+  position: absolute;
+  top: 34%;
+  width: 100%;
+  padding: 6px 0;
+  background: linear-gradient(90deg, transparent, #0b0e16d9 30% 70%, transparent);
+  color: #e4564a;
+  font:
+    400 60px/1.1 'Pirata One',
+    serif;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.fallen.is-visible {
+  opacity: 1;
+}
+
+/* ---------- mapa ---------- */
+.map-button {
+  right: calc(66px + var(--safe-right));
+  gap: 0;
+}
+/* Três dobras de um papel. */
+.pause-button.map-button i {
+  width: 8px;
+  height: 17px;
+  border: 2px solid var(--bone);
+  border-right-width: 0;
+  background: none;
+  transform: skewY(18deg);
+}
+.pause-button.map-button i:nth-child(2) {
+  transform: skewY(-18deg);
+}
+.pause-button.map-button i:nth-child(3) {
+  border-right-width: 2px;
+}
+.map {
+  justify-content: flex-start;
+  gap: 6px;
+  background: #0b0e16ee;
+}
+.map-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.map-header .screen-heading {
+  font-size: 34px;
+}
+.map-close {
+  min-height: 46px;
+  margin-left: auto;
+}
+.map-drawing {
+  flex: 1;
+  min-height: 0;
+}
+.map-drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.map-room {
+  fill: #2a3a44;
+  stroke: #8fb0b4;
+  stroke-width: 1.2;
+}
+.map-room.is-current {
+  fill: #4a6570;
+  stroke: var(--bone);
+  stroke-width: 1.8;
+}
+.map-exit {
+  fill: #8fb0b4;
+}
+.map-shortcut {
+  stroke: #ffd88a;
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+.map-altar {
+  fill: none;
+  stroke: #ffd88a;
+  stroke-width: 2;
+}
+.map-blocked {
+  fill: #0b0e16;
+  stroke: #ffd88a;
+  stroke-width: 1.5;
+}
+.map-ashes {
+  fill: #cfd6d8;
+}
+.map-player {
+  fill: #e0382c;
+  stroke: var(--bone);
+  stroke-width: 1.2;
+}
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  font-size: 16px;
+}
+.map-key {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.map-sign {
+  width: 11px;
+  height: 11px;
+}
+.map-sign.is-player {
+  border: 1px solid var(--bone);
+  border-radius: 50%;
+  background: #e0382c;
+}
+.map-sign.is-ashes {
+  border-radius: 50%;
+  background: #cfd6d8;
+}
+.map-sign.is-blocked {
+  border: 2px solid #ffd88a;
+  transform: rotate(45deg) scale(0.85);
+}
+.map-sign.is-altar {
+  height: 14px;
+  background:
+    linear-gradient(#ffd88a, #ffd88a) center / 3px 100% no-repeat,
+    linear-gradient(#ffd88a, #ffd88a) 0 4px / 100% 3px no-repeat;
+}
+
 /* ---------- debug ---------- */
 .debug {
   position: absolute;
-  top: calc(58px + var(--safe-top));
+  top: calc(84px + var(--safe-top));
   left: calc(10px + var(--safe-left));
   z-index: 4;
   font-size: 15px;

@@ -1,6 +1,6 @@
 import { parseRoom, type RoomData } from './roomData';
 
-export const START_ROOM_ID = 'T3';
+export const START_ROOM_ID = 'S1';
 
 // Todo arquivo .json dentro de rooms/ vira uma sala automaticamente.
 const files = import.meta.glob<unknown>('./rooms/*.json', { eager: true, import: 'default' });

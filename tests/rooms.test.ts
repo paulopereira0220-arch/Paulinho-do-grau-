@@ -65,7 +65,18 @@ describe('salas', () => {
   });
 
   it('recusa sala com linha torta ou tile desconhecido', () => {
-    const base = { id: 'X', name: 'X', spawn: { x: 0, y: 0 }, doors: [], enemies: [], lends: [] };
+    const base = {
+      id: 'X',
+      name: 'X',
+      theme: 'crypt',
+      map: null,
+      props: [],
+      hints: [],
+      spawn: { x: 0, y: 0 },
+      doors: [],
+      enemies: [],
+      lends: [],
+    };
     expect(() => parseRoom({ ...base, tiles: ['##', '#'] }, 'X')).toThrow('linha 1');
     expect(() => parseRoom({ ...base, tiles: ['#?'] }, 'X')).toThrow('"?"');
   });

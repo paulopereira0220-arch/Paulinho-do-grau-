@@ -1,7 +1,7 @@
 import { list, nullable, num, obj, str } from '../data/schema';
 import type { Progress } from './GameState';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const STORAGE_KEY = 'paulinho-do-grau.save';
 const TEXT_PREFIX = 'PAULINHO:';
 
@@ -10,7 +10,28 @@ export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Uma função por versão antiga: a de número 1 transforma um save da versão 1 em versão 2, e assim por diante. */
 type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
-const MIGRATIONS: Record<number, Migration> = {};
+const MIGRATIONS: Record<number, Migration> = {
+  // Na versão 1 só existiam salas de teste. O jogo de verdade começa na primeira sala da fase.
+  1: (data) => {
+    if (typeof data.progress !== 'object') throw new Error('Save sem progresso');
+    return {
+      version: 2,
+      progress: {
+        roomId: 'S1',
+        doorId: null,
+        visitedRooms: ['S1'],
+        abilities: [],
+        flags: [],
+        altarRoomId: 'S1',
+        ashes: 0,
+        dropped: null,
+        deaths: 0,
+        health: null,
+        flasks: null,
+      },
+    };
+  },
+};
 
 const progressSchema = obj({
   roomId: str(),
@@ -18,6 +39,12 @@ const progressSchema = obj({
   visitedRooms: list(str()),
   abilities: list(str()),
   flags: list(str()),
+  altarRoomId: str(),
+  ashes: num(0),
+  dropped: nullable(obj({ roomId: str(), x: num(), y: num(), amount: num(0) })),
+  deaths: num(0),
+  health: nullable(num(0)),
+  flasks: nullable(num(0)),
 });
 const saveSchema = obj({ version: num(SAVE_VERSION, SAVE_VERSION), progress: progressSchema });
 

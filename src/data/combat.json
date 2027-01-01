@@ -79,6 +79,8 @@
       "hitStop": 0.14
     }
   },
+  "healing": { "flasks": 2, "amount": 35, "time": 0.8 },
+  "spikes": { "damage": 15 },
   "parry": { "window": 0.15, "recovery": 0.35, "safeTime": 0.3, "hitStop": 0.1 },
   "execution": {
     "reach": 48,

@@ -9,6 +9,7 @@ export class Vitals {
   debugInvincible = false;
   readonly health: Health;
   readonly fervor: Fervor;
+  private flaskCount: number;
 
   constructor(
     private readonly config: CombatConfig,
@@ -16,6 +17,7 @@ export class Vitals {
   ) {
     this.health = new Health(config.player.maxHealth);
     this.fervor = new Fervor(config.player.maxFervor);
+    this.flaskCount = config.healing.flasks;
   }
 
   damage(amount: number): void {
@@ -34,10 +36,39 @@ export class Vitals {
     return spent;
   }
 
-  reset(): void {
-    this.health.refill();
-    this.fervor.empty();
+  get flasks(): number {
+    return this.flaskCount;
+  }
+
+  get canDrink(): boolean {
+    return this.flaskCount > 0 && this.health.current < this.health.max;
+  }
+
+  drink(): void {
+    if (!this.canDrink) return;
+    this.flaskCount--;
+    this.health.heal(this.config.healing.amount);
     this.announce();
+  }
+
+  /** Descanso no altar: vida e frascos cheios. */
+  rest(): void {
+    this.health.refill();
+    this.flaskCount = this.config.healing.flasks;
+    this.announce();
+  }
+
+  /** Volta como estava no save. null = cheio. */
+  restore(health: number | null, flasks: number | null): void {
+    this.reset();
+    if (health !== null && health > 0) this.health.damage(this.health.max - health);
+    if (flasks !== null) this.flaskCount = Math.min(flasks, this.config.healing.flasks);
+    this.announce();
+  }
+
+  reset(): void {
+    this.fervor.empty();
+    this.rest();
   }
 
   /** Conta a situação atual para a interface. */
@@ -48,6 +79,8 @@ export class Vitals {
       fervor: this.fervor.current,
       maxFervor: this.fervor.max,
       dimensionalCost: this.config.dimensional.cost,
+      flasks: this.flaskCount,
+      maxFlasks: this.config.healing.flasks,
     });
   }
 }

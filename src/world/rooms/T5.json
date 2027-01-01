@@ -1,26 +1,20 @@
 {
   "id": "T5",
   "name": "Guarda da cripta",
-  "spawn": { "x": 4, "y": 17 },
+  "theme": "graveyard",
+  "map": null,
+  "spawn": {"x": 4, "y": 17},
   "doors": [
-    {
-      "id": "west",
-      "area": { "x": 0, "y": 14, "w": 1, "h": 4 },
-      "arrive": { "x": 3, "y": 17 },
-      "to": { "room": "T4", "door": "east" }
-    },
-    {
-      "id": "east",
-      "area": { "x": 59, "y": 14, "w": 1, "h": 4 },
-      "arrive": { "x": 56, "y": 17 },
-      "to": { "room": "T6", "door": "west" }
-    }
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T4", "door": "east"}, "gate": null, "needs": null},
+    {"id": "east", "area": {"x": 59, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 56, "y": 17}, "to": {"room": "T6", "door": "west"}, "gate": null, "needs": null}
   ],
   "enemies": [
-    { "kind": "shieldBearer", "x": 22, "y": 17 },
-    { "kind": "shieldBearer", "x": 43, "y": 17 },
-    { "kind": "impFlying", "x": 48, "y": 17 }
+    {"kind": "shieldBearer", "x": 22, "y": 17, "once": null, "reward": null},
+    {"kind": "shieldBearer", "x": 43, "y": 17, "once": null, "reward": null},
+    {"kind": "impFlying", "x": 48, "y": 17, "once": null, "reward": null}
   ],
+  "props": [],
+  "hints": [],
   "lends": ["doubleJump"],
   "tiles": [
     "############################################################",

@@ -8,6 +8,7 @@
   "brokenTime": 2.5,
   "dyingTime": 0.55,
   "gore": 1,
+  "ashes": 8,
   "push": 95,
   "gravity": 1300,
   "body": { "width": 26, "height": 64 },

@@ -1,16 +1,15 @@
 {
   "id": "T2",
   "name": "Sala de uma tela",
-  "spawn": { "x": 20, "y": 17 },
+  "theme": "graveyard",
+  "map": null,
+  "spawn": {"x": 20, "y": 17},
   "doors": [
-    {
-      "id": "west",
-      "area": { "x": 0, "y": 14, "w": 1, "h": 4 },
-      "arrive": { "x": 3, "y": 17 },
-      "to": { "room": "T1", "door": "east" }
-    }
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T1", "door": "east"}, "gate": null, "needs": null}
   ],
   "enemies": [],
+  "props": [],
+  "hints": [],
   "lends": ["doubleJump"],
   "tiles": [
     "########################################",

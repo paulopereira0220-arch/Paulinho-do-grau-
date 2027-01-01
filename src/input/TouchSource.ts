@@ -24,6 +24,7 @@ export class TouchSource {
   private active = false;
   private paused = false;
   private dimensionalReady = false;
+  private canHeal = false;
 
   constructor(
     parent: HTMLElement,
@@ -65,7 +66,8 @@ export class TouchSource {
       this.enabled = new Set(actions);
       this.layout();
     });
-    bus.on('player:vitals', ({ fervor, dimensionalCost }) => {
+    bus.on('player:vitals', ({ fervor, dimensionalCost, flasks, health, maxHealth }) => {
+      this.canHeal = flasks > 0 && health < maxHealth;
       this.dimensionalReady = fervor >= dimensionalCost;
       this.refreshReady();
     });
@@ -122,9 +124,10 @@ export class TouchSource {
     if (!this.stick) this.restStick(safe.left, safe.bottom, height);
   }
 
-  /** O botão do Corte brilha quando há fervor suficiente. */
+  /** O botão do Corte brilha quando há fervor; o de cura apaga quando não adianta usar. */
   private refreshReady(): void {
     this.buttonElements.get('dimensional')?.classList.toggle('is-ready', this.dimensionalReady);
+    this.buttonElements.get('heal')?.classList.toggle('is-empty', !this.canHeal);
   }
 
   private restStick(safeLeft: number, safeBottom: number, height: number): void {

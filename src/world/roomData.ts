@@ -1,9 +1,9 @@
 import { ABILITIES } from '../abilities/abilities';
-import { DataError, list, num, obj, oneOf, str, type Parsed } from '../data/schema';
+import { DataError, list, nullable, num, obj, oneOf, str, type Parsed } from '../data/schema';
 
 export const TILE_SIZE = 16;
-/** Desenho de cada sala: um caractere por tile. */
-export const TILE_CHARS = { empty: '.', solid: '#' } as const;
+/** Desenho de cada sala: um caractere por tile. Espinhos ferem; água é só enfeite. */
+export const TILE_CHARS = { empty: '.', solid: '#', spikes: '^', water: '~' } as const;
 
 export const ENEMY_KINDS = [
   'trainingDummy',
@@ -15,26 +15,59 @@ export const ENEMY_KINDS = [
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
+export const ROOM_THEMES = ['graveyard', 'crypt', 'frost'] as const;
+export type RoomTheme = (typeof ROOM_THEMES)[number];
+/** Altar e alavanca se usam; o resto é enfeite. */
+export const PROP_KINDS = ['altar', 'lever', 'statue', 'candles', 'skulls'] as const;
+export type PropKind = (typeof PROP_KINDS)[number];
+
 const point = obj({ x: num(0), y: num(0) });
 const doorSchema = obj({
   id: str(),
   area: obj({ x: num(0), y: num(0), w: num(1), h: num(1) }),
   arrive: point,
   to: obj({ room: str(), door: str() }),
+  /** Marca que destranca a passagem. Ela fica no meio da sala e se abre com "Usar". null = porta comum, na borda. */
+  gate: nullable(str()),
+  /** Habilidade necessária para alcançar, mostrada no mapa. */
+  needs: nullable(oneOf(ABILITIES)),
 });
-const enemySchema = obj({ kind: oneOf(ENEMY_KINDS), x: num(0), y: num(0) });
+/** `once`: marca gravada na morte; com ela, o inimigo não volta. `reward`: habilidade que ele entrega. */
+const enemySchema = obj({
+  kind: oneOf(ENEMY_KINDS),
+  x: num(0),
+  y: num(0),
+  once: nullable(str()),
+  reward: nullable(oneOf(ABILITIES)),
+});
+const propSchema = obj({
+  kind: oneOf(PROP_KINDS),
+  x: num(0),
+  y: num(0),
+  /** Marca que a alavanca liga. */
+  flag: nullable(str()),
+  /** Marca que precisa existir antes de usar. */
+  needs: nullable(str()),
+});
 const roomSchema = obj({
   id: str(),
   name: str(),
+  theme: oneOf(ROOM_THEMES),
+  /** Canto no mapa, em telas. null = sala de teste, fora do mapa. */
+  map: nullable(obj({ x: num(-50, 50), y: num(-50, 50) })),
   spawn: point,
   doors: list(doorSchema),
   enemies: list(enemySchema),
+  props: list(propSchema),
+  /** Dicas que aparecem ao passar pela faixa de tiles. */
+  hints: list(obj({ x: num(0), w: num(1), text: str() })),
   /** Habilidades emprestadas só dentro desta sala, para treinar antes de desbloquear. */
   lends: list(oneOf(ABILITIES)),
   tiles: list(str()),
 });
 
 export type RoomData = Parsed<typeof roomSchema>;
+export type PropData = Parsed<typeof propSchema>;
 export type DoorData = Parsed<typeof doorSchema>;
 
 export function parseRoom(raw: unknown, source: string): RoomData {
@@ -50,6 +83,10 @@ export function parseRoom(raw: unknown, source: string): RoomData {
 
 export function isSolid(room: RoomData, x: number, y: number): boolean {
   return room.tiles[y]?.[x] === TILE_CHARS.solid;
+}
+
+export function isSpikeAt(room: RoomData, x: number, y: number): boolean {
+  return room.tiles[Math.floor(y / TILE_SIZE)]?.[Math.floor(x / TILE_SIZE)] === TILE_CHARS.spikes;
 }
 
 /** O mesmo, a partir de um ponto em pixels. Fora da sala conta como parede, para ninguém sair pela porta. */

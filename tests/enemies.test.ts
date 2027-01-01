@@ -14,7 +14,8 @@ const WIDTH = 60;
 const tiles = Array.from({ length: 22 }, (_, y) =>
   y === 0 || y >= 18 ? '#'.repeat(WIDTH) : `#${'.'.repeat(WIDTH - 2)}#`,
 );
-const room = parseRoom({ id: 'X', name: 'x', spawn: { x: 4, y: 17 }, doors: [], enemies: [], lends: [], tiles }, 'x');
+const blank = { theme: 'crypt', map: null, doors: [], enemies: [], props: [], hints: [], lends: [] };
+const room = parseRoom({ ...blank, id: 'X', name: 'x', spawn: { x: 4, y: 17 }, tiles }, 'x');
 
 /** A mesma arena com uma plataforma a 64 px do chão. */
 const ledgeRoom = {

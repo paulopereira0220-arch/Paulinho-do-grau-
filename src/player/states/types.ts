@@ -18,6 +18,7 @@ export type PlayerStateName =
   | 'dimensional'
   | 'parry'
   | 'execute'
+  | 'heal'
   | 'hurt'
   | 'dead';
 

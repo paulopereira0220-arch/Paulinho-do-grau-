@@ -78,9 +78,7 @@ export class App {
       params.get('debug') === '1',
     );
 
-    bus.on('room:entered', () => {
-      if (this.savingEnabled) this.services.save.save(state.progress);
-    });
+    for (const event of ['room:entered', 'save:request'] as const) bus.on(event, () => this.saveGame());
 
     if (params.get('res') === '1') this.resolution = 1;
     this.game = this.createGame();
@@ -123,10 +121,18 @@ export class App {
     });
   }
 
+  private saveGame(): void {
+    if (!this.savingEnabled) return;
+    const { state, vitals, save } = this.services;
+    state.rememberVitals(vitals.health.current, vitals.flasks);
+    save.save(state.progress);
+  }
+
   private loadSave() {
     const progress = this.services.save.load();
     // Um save de uma sala que saiu do jogo não pode travar o "Continuar".
-    return progress && this.services.router.has(progress.roomId) ? progress : null;
+    const { router } = this.services;
+    return progress && router.has(progress.roomId) && router.has(progress.altarRoomId) ? progress : null;
   }
 
   private continueGame(): void {
@@ -152,9 +158,10 @@ export class App {
 
   private startRoom(): void {
     const { state, pause, input, vitals } = this.services;
-    vitals.reset();
+    vitals.restore(state.progress.health, state.progress.flasks);
     state.enterRoom(state.progress.roomId, state.progress.doorId);
     pause.set('menu', false);
+    pause.set('map', false);
     input.releaseAll();
     this.playing = true;
     this.game.scene.stop(TitleScene.KEY);

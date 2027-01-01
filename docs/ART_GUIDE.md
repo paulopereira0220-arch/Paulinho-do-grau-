@@ -32,6 +32,7 @@ Nome de cada quadro: `animação-número`, começando em 0. Exemplo: `run-3`.
 | `dimensional` | 9 | não | Corte Dimensional |
 | `parry` | 9 | não | Aparo |
 | `execute` | 9 | não | Execução |
+| `heal` | 6 | sim | Bebendo um frasco |
 | `hurt` | 4 | não | Levando dano |
 | `dead` | 9 | não | Caindo |
 
@@ -106,3 +107,9 @@ De cima para baixo:
 5. **Árvore antiga:** lua enorme, ruínas e folhas em brasa.
 
 Só o clima e as cores servem de inspiração; o desenho final precisa ser original.
+
+## Cripta, gelo e objetos
+
+- `cryptArt.ts`: parede com janelas em arco (`bg-crypt-wall`, `bg-frost-wall`) e colunas (`bg-crypt-columns`, `bg-frost-columns`), 512x320, que se repetem nos dois sentidos. As cores ficam em `CRYPT` e `FROST`.
+- `propArt.ts`: folha `props`, quadros de 80x88, chão na linha 84 e centro na coluna 40: `altar`, `lever-off`, `lever-on`, `statue`, `candles`, `skulls`, `gate-closed`, `gate-open`. Também `fx-flame` (4 quadros), `spikes` e `water`.
+- Chama de vela é dourada e apagada; laranja vivo continua só para perigo.

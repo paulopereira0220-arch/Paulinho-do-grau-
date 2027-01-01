@@ -577,6 +577,22 @@ export const HERO_POSES = {
     9,
     1.5,
   ),
+  /** Ajoelha um pouco e leva o frasco à boca; o líquido desce em goles. */
+  heal: cycle(6, (angle) =>
+    pose({
+      hip: [-1, -21 + Math.sin(angle)],
+      lean: -1,
+      nearFoot: [-9, 0],
+      farFoot: [7, 0],
+      nearHand: [7, -41 + Math.sin(angle)],
+      farHand: [9, -24],
+      coat: [-1, 3],
+      wave: angle,
+      flutter: 1.5,
+      blink: true,
+      nod: -1,
+    }),
+  ),
 } satisfies Record<string, HeroPose[]>;
 
 export type HeroAnimation = keyof typeof HERO_POSES;

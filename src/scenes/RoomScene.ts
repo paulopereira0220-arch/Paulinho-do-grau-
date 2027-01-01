@@ -3,6 +3,7 @@ import { FixedStepper, STEP_SECONDS } from '../core/FixedStepper';
 import { GameCamera } from '../core/GameCamera';
 import { CombatSystem } from '../core/combat/CombatSystem';
 import { combatConfig, playerConfig } from '../data';
+import { AshMotes } from '../effects/AshMotes';
 import { CombatEffects } from '../effects/CombatEffects';
 import { MovementEffects } from '../effects/MovementEffects';
 import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
@@ -15,9 +16,11 @@ import type { PhysicsBody } from '../player/PlayerMotor';
 import { PlayerView } from '../player/PlayerView';
 import type { Services } from '../services';
 import { CameraRig } from '../world/CameraRig';
+import { Exploration } from '../world/Exploration';
 import { GroundShadows } from '../world/GroundShadows';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
 import { isSolidAt, roomPixelSize, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
+import { RoomProps } from '../world/RoomProps';
 import { buildRoom } from '../world/RoomView';
 import { LivingScenery } from '../world/scenery/LivingScenery';
 
@@ -25,7 +28,20 @@ const FADE_MS = 160;
 /** Tempo para ver a queda antes de recomeçar. */
 const DEATH_MS = 1100;
 /** Ações que já fazem alguma coisa. A tela só mostra botões que funcionam. */
-const ENABLED_ACTIONS: readonly Action[] = ['left', 'right', 'jump', 'dash', 'attack', 'parry', 'dimensional', 'pause'];
+const ENABLED_ACTIONS: readonly Action[] = [
+  'left',
+  'right',
+  'jump',
+  'dash',
+  'attack',
+  'parry',
+  'dimensional',
+  'heal',
+  'map',
+  'pause',
+];
+/** Tempo que um toque em "Usar" fica guardado. */
+const USE_BUFFER = 0.15;
 
 /** A sala em que o jogador está. Trocar de sala reinicia esta cena com outros dados. */
 export class RoomScene extends Phaser.Scene {
@@ -34,7 +50,11 @@ export class RoomScene extends Phaser.Scene {
   private player!: Player;
   private playerView!: PlayerView;
   private body!: Phaser.Physics.Arcade.Body;
-  private enemies: SpawnedEnemy[] = [];
+  private enemies: (SpawnedEnemy & { data: RoomData['enemies'][number] })[] = [];
+  private exploration!: Exploration;
+  private props!: RoomProps;
+  private motes!: AshMotes;
+  private canUse = false;
   private projectiles!: Projectiles;
   private projectilesView!: ProjectilesView;
   private bossHealth: number | null | undefined;
@@ -65,6 +85,9 @@ export class RoomScene extends Phaser.Scene {
     this.camera = GameCamera.install(this);
     this.scenery = new LivingScenery(this, this.room, bus);
     const ground = buildRoom(this, this.room);
+    this.props = new RoomProps(this, this.room, state, bus);
+    this.exploration = new Exploration(this.room, entry, state, vitals, bus);
+    this.canUse = false;
 
     const createBody = (x: number, y: number, width: number, height: number) => {
       const zone = this.add.zone(x, y - height / 2, width, height);
@@ -103,18 +126,23 @@ export class RoomScene extends Phaser.Scene {
     };
     const size = roomPixelSize(this.room);
     this.physics.world.setBounds(0, 0, size.width, size.height);
-    this.enemies = this.room.enemies.map(({ kind, ...tile }, index, all) =>
-      createEnemy(
-        kind,
-        this,
-        { ...shared, ...tileToWorld(tile) },
-        all.slice(0, index).filter((other) => other.kind === kind).length,
-      ),
-    );
+    this.enemies = this.room.enemies
+      // Minichefe vencido não volta.
+      .filter(({ once }) => !once || !state.hasFlag(once))
+      .map((data, index, all) => ({
+        data,
+        ...createEnemy(
+          data.kind,
+          this,
+          { ...shared, ...tileToWorld(data) },
+          all.slice(0, index).filter((other) => other.kind === data.kind).length,
+        ),
+      }));
     this.projectilesView = new ProjectilesView(this, this.projectiles);
     this.shadows = new GroundShadows(this, this.room);
     this.effects = new CombatEffects(this, bus, solidAt);
     this.movement = new MovementEffects(this, this.player, bus);
+    this.motes = new AshMotes(this, bus);
     this.hitStop = 0;
     this.bossHealth = undefined;
     this.playerView = new PlayerView(this, this.player, bus);
@@ -129,6 +157,9 @@ export class RoomScene extends Phaser.Scene {
     this.listen();
     this.announceActions();
     vitals.announce();
+    router.position = this.previous;
+    bus.emit('ashes:changed', { amount: state.progress.ashes, gained: 0 });
+    bus.emit('hint:show', { text: null });
     bus.emit('room:entered', { roomId: this.room.id, name: this.room.name });
   }
 
@@ -154,6 +185,8 @@ export class RoomScene extends Phaser.Scene {
     this.effects.drip(actors, actorDt);
     this.effects.render(dt);
     this.movement.render(actorDt);
+    this.motes.render(actorDt, { x, y });
+    this.props.render(dt);
     this.rig.follow(x, y, this.player.facing, dt, this.effects.shakeOffset);
     this.scenery.update({ x, y }, dt);
     this.announceBoss();
@@ -192,8 +225,39 @@ export class RoomScene extends Phaser.Scene {
     this.clearFallen();
     this.physics.world.update(0, STEP_SECONDS * 1000);
     this.physics.world.postUpdate();
-    const door = this.services.router.doorAt(this.room, this.body.center.x, this.body.center.y);
+    const door = this.services.router.doorAt(this.room, this.body.center.x, this.body.center.y) ?? this.explore();
     if (door) this.leave(door);
+  }
+
+  /** Tudo o que não é luta. Devolve a passagem por onde o jogador decidiu sair. */
+  private explore(): DoorData | null {
+    const { player, exploration } = this;
+    const { input, router } = this.services;
+    router.position = this.feet();
+    for (const { enemy, data } of this.enemies) {
+      if (enemy.health.isEmpty) exploration.defeat(data);
+      // Quem cai nos espinhos não volta.
+      else if (exploration.touchesSpikes(enemy.x, enemy.y, 0)) {
+        enemy.takeHit({ amount: enemy.health.max, posture: 0, critical: false, strength: 'heavy', direction: 1 });
+      }
+    }
+    if (player.state === 'dead') return null;
+    if (exploration.touchesSpikes(player.x, player.y, playerConfig.body.width / 2 - 2)) {
+      player.touchSpikes();
+      const { x, y } = exploration.safe;
+      this.body.reset(x, y - this.body.halfHeight);
+      this.previous = { x, y };
+      return null;
+    }
+    exploration.update(player);
+    const target = exploration.target(player);
+    if (this.canUse !== (target !== null)) {
+      this.canUse = target !== null;
+      this.announceActions();
+    }
+    if (!target || !input.wasPressedWithin('interact', USE_BUFFER)) return null;
+    input.consume('interact');
+    return target.use();
   }
 
   /** Tira da sala quem já se desfez. */
@@ -212,13 +276,15 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
-  /** Por enquanto, morrer recomeça a sala. O altar chega na Etapa 5. */
+  /** Volta ao último altar e deixa as cinzas onde caiu. Nas salas de teste, só recomeça. */
   private restartAfterDeath(): void {
     this.time.delayedCall(DEATH_MS, () => {
       this.leaving = true;
       this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-        this.services.vitals.reset();
+        const { state, vitals } = this.services;
+        if (this.room.map) state.die(this.exploration.safe);
+        vitals.reset();
         this.scene.restart();
       });
     });
@@ -261,6 +327,7 @@ export class RoomScene extends Phaser.Scene {
       bus.on('combat:hit', ({ hitStop }) => (this.hitStop = Math.max(this.hitStop, hitStop))),
       bus.on('combat:parried', () => (this.hitStop = combatConfig.parry.hitStop)),
       bus.on('player:died', () => this.restartAfterDeath()),
+      bus.on('enemy:died', ({ ashes }) => this.exploration.collect(ashes)),
       bus.on('debug:hitboxes', ({ visible }) => this.showHitboxes(visible)),
       bus.on('debug:all-buttons', ({ visible }) => {
         this.allButtonsVisible = visible;
@@ -273,6 +340,8 @@ export class RoomScene extends Phaser.Scene {
       this.playerView.destroy();
       this.effects.destroy();
       this.movement.destroy();
+      this.motes.destroy();
+      this.props.destroy();
       for (const { view } of this.enemies) view.destroy();
     });
   }
@@ -284,6 +353,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private announceActions(): void {
-    this.services.bus.emit('input:enabled', { actions: this.allButtonsVisible ? ACTIONS : ENABLED_ACTIONS });
+    const ready = this.canUse ? [...ENABLED_ACTIONS, 'interact' as const] : ENABLED_ACTIONS;
+    this.services.bus.emit('input:enabled', { actions: this.allButtonsVisible ? ACTIONS : ready });
   }
 }

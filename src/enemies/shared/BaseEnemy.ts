@@ -217,12 +217,13 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   private die(): void {
     this.force('dying');
     this.onDeath();
-    const { body, gore } = this.config;
+    const { body, gore, ashes } = this.config;
     this.parts.bus.emit('enemy:died', {
       x: this.x,
       y: this.y - body.height / 2,
       direction: this.lastHitDirection,
       gore,
+      ashes,
     });
   }
 }

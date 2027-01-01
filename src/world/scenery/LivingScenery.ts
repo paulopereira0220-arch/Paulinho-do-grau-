@@ -1,55 +1,72 @@
 import type Phaser from 'phaser';
 import { viewOf } from '../../core/GameCamera';
-import { sceneryConfig } from '../../data';
+import { cameraConfig, sceneryConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
 import { Backdrop } from '../Backdrop';
+import { CryptBackdrop } from '../CryptBackdrop';
 import { TEXTURES } from '../placeholderTextures';
-import { roomPixelSize, type RoomData } from '../roomData';
+import { roomPixelSize, type RoomData, type RoomTheme } from '../roomData';
 import { Crows } from './Crows';
 import { Foreground } from './Foreground';
 import { GrassField } from './GrassField';
 import { Wind } from './Wind';
 
-const LEAF_TINTS = [0x8b7440, 0xb89a55, 0x6b5a34, 0x5c7f72];
+/** O que cai no ar de cada ambiente: folhas lá fora, poeira na cripta e neve perto do chefe. */
+const FALLING: Record<RoomTheme, { texture: string; tints: number[]; speed: number; fall: number; pace: number }> = {
+  graveyard: {
+    texture: TEXTURES.leaf,
+    tints: [0x8b7440, 0xb89a55, 0x6b5a34, 0x5c7f72],
+    speed: 1,
+    fall: 1,
+    pace: 1,
+  },
+  crypt: { texture: TEXTURES.spark, tints: [0x6f8479, 0x4d5f57], speed: 0.16, fall: 0.5, pace: 0.5 },
+  frost: { texture: TEXTURES.spark, tints: [0xffffff, 0xcfeaf6, 0x9ccbe2], speed: 0.5, fall: 1.5, pace: 2.6 },
+};
 
 /** Junta tudo o que se mexe no cenário. É só desenho: nada aqui muda as regras do jogo. */
 export class LivingScenery {
   private readonly wind = new Wind();
-  private readonly grass: GrassField;
-  private readonly crows: Crows;
-  private readonly foreground: Foreground;
+  /** Capim, corvos e silhuetas da frente só existem ao ar livre. */
+  private readonly outdoors: { grass: GrassField; crows: Crows; foreground: Foreground } | null;
   private readonly leaves: Phaser.GameObjects.Particles.ParticleEmitter[];
   private readonly gloom: Phaser.GameObjects.Image;
-  private backdrop: Backdrop;
+  private backdrop: Backdrop | CryptBackdrop;
   private nextLeaf = 0;
   private leafIndex = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    room: RoomData,
+    private readonly room: RoomData,
     bus: EventBus,
   ) {
-    this.backdrop = new Backdrop(scene);
-    this.grass = new GrassField(scene, room);
-    this.crows = new Crows(scene, room, bus);
-    this.foreground = new Foreground(scene, roomPixelSize(room).height);
+    this.backdrop = this.createBackdrop();
+    this.outdoors =
+      room.theme === 'graveyard'
+        ? {
+            grass: new GrassField(scene, room),
+            crows: new Crows(scene, room, bus),
+            foreground: new Foreground(scene, roomPixelSize(room).height),
+          }
+        : null;
+    const { texture, tints, speed, fall } = FALLING[room.theme];
     // Só há luz perto do Paulinho; o resto do cenário cai no breu. Os personagens ficam por cima, com as cores cheias.
     const { strength, scale } = sceneryConfig.gloom;
     this.gloom = scene.add.image(0, 0, TEXTURES.gloom).setScale(scale).setAlpha(strength).setDepth(7.5);
-    // Folhas atrás e na frente do personagem, para dar profundidade.
+    // Atrás e na frente do personagem, para dar profundidade.
     this.leaves = [
       { depth: 5, scale: 1 },
       { depth: 41, scale: 1.7 },
     ].map(({ depth, scale }) =>
       scene.add
-        .particles(0, 0, TEXTURES.leaf, {
+        .particles(0, 0, texture, {
           emitting: false,
           lifespan: 6000,
-          speedX: { min: -115 * scale, max: -55 * scale },
-          speedY: { min: 14, max: 42 },
+          speedX: { min: -115 * scale * speed, max: -55 * scale * speed },
+          speedY: { min: 14 * fall, max: 42 * fall },
           rotate: { start: 0, end: 720 },
           scale,
-          tint: LEAF_TINTS,
+          tint: tints,
           maxAliveParticles: Math.round(sceneryConfig.leaves.max / 2),
         })
         .setDepth(depth),
@@ -61,13 +78,16 @@ export class LivingScenery {
     const { scrollX, scrollY } = camera;
     const { width } = viewOf(this.scene);
     this.wind.update(dt);
-    this.backdrop.update(scrollX, this.wind);
-    this.grass.update(this.wind, scrollX, scrollX + width, player, dt);
-    this.crows.update(player, width, dt);
-    this.foreground.update(camera, this.wind);
+    this.backdrop.update(scrollX, this.wind, scrollY);
+    if (this.outdoors) {
+      const { grass, crows, foreground } = this.outdoors;
+      grass.update(this.wind, scrollX, scrollX + width, player, dt);
+      crows.update(player, width, dt);
+      foreground.update(camera, this.wind);
+    }
     this.gloom.setPosition(Math.round(player.x), Math.round(player.y - 30));
     // Na rajada caem mais folhas.
-    this.nextLeaf -= dt * (0.4 + this.wind.strength(scrollX) * 1.6);
+    this.nextLeaf -= dt * FALLING[this.room.theme].pace * (0.4 + this.wind.strength(scrollX) * 1.6);
     if (this.nextLeaf > 0) return;
     this.nextLeaf = sceneryConfig.leaves.every;
     this.leafIndex = (this.leafIndex + 1) % 3;
@@ -78,6 +98,13 @@ export class LivingScenery {
   /** A tela mudou de tamanho: só o fundo depende dela. */
   resize(): void {
     this.backdrop.destroy();
-    this.backdrop = new Backdrop(this.scene);
+    this.backdrop = this.createBackdrop();
+  }
+
+  private createBackdrop(): Backdrop | CryptBackdrop {
+    const { theme } = this.room;
+    if (theme === 'graveyard') return new Backdrop(this.scene);
+    const bottom = roomPixelSize(this.room).height + cameraConfig.bottomMargin - cameraConfig.viewHeight;
+    return new CryptBackdrop(this.scene, theme, bottom);
   }
 }

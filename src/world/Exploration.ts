@@ -1,0 +1,137 @@
+import type { EventBus } from '../services/EventBus';
+import type { GameState } from '../services/GameState';
+import type { Vitals } from '../services/Vitals';
+import { isSolidAt, isSpikeAt, TILE_SIZE, tileToWorld, type DoorData, type RoomData } from './roomData';
+
+/** Folga larga: no celular é difícil parar no ponto exato. */
+const REACH = { x: 34, y: 24 };
+const PICKUP = { x: 20, y: 44 };
+/** Meia largura de chão firme que um lugar precisa ter para ser seguro. */
+const SAFE_HALF = 14;
+
+interface Explorer {
+  readonly x: number;
+  readonly y: number;
+  readonly onFloor: boolean;
+  readonly state: string;
+}
+
+interface Target {
+  x: number;
+  y: number;
+  /** Devolve a porta por onde se sai, quando for uma passagem. */
+  use(): DoorData | null;
+}
+
+/** Regras do mundo que não são de luta: altar, alavanca, passagens, espinhos, dicas e cinzas caídas. */
+export class Exploration {
+  /** Último chão firme, longe dos espinhos. */
+  safe: { x: number; y: number };
+  private readonly targets: Target[];
+  private hint: string | null = null;
+
+  constructor(
+    private readonly room: RoomData,
+    entry: { x: number; y: number },
+    private readonly state: GameState,
+    private readonly vitals: Vitals,
+    private readonly bus: EventBus,
+  ) {
+    this.safe = { x: entry.x, y: entry.y };
+    this.targets = [
+      ...room.props.flatMap((prop) => {
+        const place = tileToWorld(prop);
+        if (prop.kind === 'altar') return [{ ...place, use: () => this.rest() }];
+        if (prop.kind === 'lever') return [{ ...place, use: () => this.pull(prop.flag, prop.needs) }];
+        return [];
+      }),
+      ...room.doors.flatMap((door) => {
+        const { area, gate } = door;
+        if (!gate) return [];
+        const place = tileToWorld({ x: area.x + (area.w - 1) / 2, y: area.y + area.h - 1 });
+        return [{ ...place, use: () => this.pass(door, gate) }];
+      }),
+    ];
+  }
+
+  /** O que dá para usar daqui, ou null. */
+  target({ x, y, onFloor }: Explorer): Target | null {
+    if (!onFloor) return null;
+    const near = this.targets.filter((spot) => Math.abs(spot.x - x) <= REACH.x && Math.abs(spot.y - y) <= REACH.y);
+    return near.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] ?? null;
+  }
+
+  update(player: Explorer): void {
+    const { x, y } = player;
+    if (player.onFloor && player.state !== 'hurt' && this.isFirm(x, y)) this.safe = { x, y };
+    const tile = x / TILE_SIZE;
+    const hint = this.room.hints.find((spot) => tile >= spot.x && tile < spot.x + spot.w)?.text ?? null;
+    if (hint !== this.hint) this.bus.emit('hint:show', { text: (this.hint = hint) });
+    this.pickAshes(x, y);
+  }
+
+  touchesSpikes(x: number, y: number, halfWidth: number): boolean {
+    return [-halfWidth, 0, halfWidth].some((dx) => isSpikeAt(this.room, x + dx, y - 2));
+  }
+
+  /** Um inimigo morreu: guarda as cinzas que ele deixou. */
+  collect(amount: number): void {
+    if (amount <= 0) return;
+    this.state.gainAshes(amount);
+    this.bus.emit('ashes:changed', { amount: this.state.progress.ashes, gained: amount });
+  }
+
+  /** O minichefe caiu: não volta mais, e entrega a habilidade. */
+  defeat({ once, reward }: Pick<RoomData['enemies'][number], 'once' | 'reward'>): void {
+    if (!once || this.state.hasFlag(once)) return;
+    this.state.setFlag(once);
+    if (reward) {
+      this.state.unlockAbility(reward);
+      this.bus.emit('ability:unlocked', { id: reward });
+    }
+    this.bus.emit('save:request');
+  }
+
+  private isFirm(x: number, y: number): boolean {
+    return [-SAFE_HALF, SAFE_HALF].every(
+      (dx) => isSolidAt(this.room, x + dx, y + 4) && !isSpikeAt(this.room, x + dx, y - 2),
+    );
+  }
+
+  private pickAshes(x: number, y: number): void {
+    const { dropped } = this.state.progress;
+    if (!dropped || dropped.roomId !== this.room.id) return;
+    if (Math.abs(dropped.x - x) > PICKUP.x || Math.abs(dropped.y - y) > PICKUP.y) return;
+    const gained = this.state.recoverAshes();
+    this.bus.emit('ashes:changed', { amount: this.state.progress.ashes, gained });
+    this.bus.emit('notice', { text: `Você recuperou ${gained} cinzas` });
+    this.bus.emit('save:request');
+  }
+
+  private rest(): null {
+    this.vitals.rest();
+    this.state.setAltar(this.room.id);
+    this.bus.emit('altar:used');
+    this.bus.emit('notice', { text: 'Vida e frascos cheios. Jogo salvo' });
+    this.bus.emit('save:request');
+    return null;
+  }
+
+  private pull(flag: string | null, needs: string | null): null {
+    if (needs && !this.state.hasFlag(needs)) {
+      this.bus.emit('notice', { text: 'A alavanca está presa enquanto o demônio viver' });
+    } else if (flag && !this.state.hasFlag(flag)) {
+      this.state.setFlag(flag);
+      this.bus.emit('lever:pulled');
+      this.bus.emit('notice', { text: 'Atalho aberto!' });
+      this.bus.emit('save:request');
+    }
+    return null;
+  }
+
+  private pass(door: DoorData, gate: string): DoorData | null {
+    if (this.state.hasFlag(gate)) return door;
+    this.bus.emit('notice', { text: 'Trancado. Falta puxar a alavanca' });
+    return null;
+  }
+}

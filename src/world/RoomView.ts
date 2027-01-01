@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { cameraConfig } from '../data';
-import { TEXTURES } from './placeholderTextures';
+import { TEXTURES, tilesTexture } from './placeholderTextures';
 import { isSolid, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
 import { edgeFrame, OPEN, TILE_FRAMES } from './tileArt';
 
@@ -11,7 +11,8 @@ export function buildRoom(scene: Phaser.Scene, room: RoomData): Phaser.Tilemaps.
 
   const data = room.tiles.map((row, y) => [...row].map((_, x) => tileFrame(room, x, y)));
   const map = scene.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
-  const tileset = map.addTilesetImage(TEXTURES.tiles, TEXTURES.tiles, TILE_SIZE, TILE_SIZE);
+  const stone = tilesTexture(room.theme);
+  const tileset = map.addTilesetImage(stone, stone, TILE_SIZE, TILE_SIZE);
   const layer = tileset && map.createLayer(0, tileset, 0, 0);
   if (!layer) throw new Error(`Não foi possível montar a sala ${room.id}`);
   layer.setCollisionByExclusion([-1]);

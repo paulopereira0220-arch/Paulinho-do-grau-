@@ -1,22 +1,16 @@
 {
   "id": "T1",
   "name": "Sala de teste",
-  "spawn": { "x": 6, "y": 17 },
+  "theme": "graveyard",
+  "map": null,
+  "spawn": {"x": 6, "y": 17},
   "doors": [
-    {
-      "id": "west",
-      "area": { "x": 0, "y": 14, "w": 1, "h": 4 },
-      "arrive": { "x": 3, "y": 17 },
-      "to": { "room": "T6", "door": "east" }
-    },
-    {
-      "id": "east",
-      "area": { "x": 115, "y": 14, "w": 1, "h": 4 },
-      "arrive": { "x": 112, "y": 17 },
-      "to": { "room": "T2", "door": "west" }
-    }
+    {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "T6", "door": "east"}, "gate": null, "needs": null},
+    {"id": "east", "area": {"x": 115, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 112, "y": 17}, "to": {"room": "T2", "door": "west"}, "gate": null, "needs": null}
   ],
   "enemies": [],
+  "props": [],
+  "hints": [],
   "lends": ["doubleJump"],
   "tiles": [
     "####################################################################################################################",

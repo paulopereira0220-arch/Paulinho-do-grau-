@@ -1,3 +1,4 @@
+import type { AbilityId } from '../abilities/abilities';
 import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
 
@@ -30,7 +31,24 @@ export interface GameEvents {
     fervor: number;
     maxFervor: number;
     dimensionalCost: number;
+    flasks: number;
+    maxFlasks: number;
   };
+  /** Terminou de beber um frasco. */
+  'player:healed': Place;
+  /** Pisou nos espinhos e sobreviveu. */
+  'player:spiked': Place;
+  /** Total de cinzas. `gained` é quanto acabou de entrar. */
+  'ashes:changed': { amount: number; gained: number };
+  'ability:unlocked': { id: AbilityId };
+  'altar:used': undefined;
+  'lever:pulled': undefined;
+  /** Recado curto no alto da tela. */
+  notice: { text: string };
+  /** Dica do cenário. null = esconder. */
+  'hint:show': { text: string | null };
+  /** Hora de gravar o progresso. */
+  'save:request': undefined;
   'dimensional:charge': Place & { facing: 1 | -1; range: number; seconds: number };
   'dimensional:end': undefined;
   'combat:hit': Place & {
@@ -48,7 +66,7 @@ export interface GameEvents {
   'combat:blocked': Place;
   'combat:posture-broken': Place;
   /** `gore` é o tamanho do estrago: 0 = não sangra, 1 = pequeno, 2 = enorme. */
-  'enemy:died': Place & { direction: 1 | -1; gore: number };
+  'enemy:died': Place & { direction: 1 | -1; gore: number; ashes: number };
   'enemy:shot': undefined;
   'enemy:laugh': undefined;
   /** Pancada que treme o chão. */

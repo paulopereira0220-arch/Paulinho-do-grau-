@@ -96,6 +96,7 @@ const playerViewSchema = obj({
     doubleJump: animation,
     fall: animation,
     land: animation,
+    heal: animation,
     turn: animation,
     dash: animation,
     hurt: animation,
@@ -140,6 +141,9 @@ const combatSchema = obj({
     air: attack,
   }),
   dimensional: obj({ cost: num(0), interruptRefund: num(0, 1), dashCancelFrom: num(0, 1), attack }),
+  healing: obj({ flasks: num(0), amount: num(1), time: num(0.1) }),
+  /** Espinhos tiram vida e devolvem ao último chão seguro. */
+  spikes: obj({ damage: num(0) }),
   parry: obj({ window: num(0), recovery: num(0), safeTime: num(0), hitStop: num(0, 0.5) }),
   execution: obj({ reach: num(1), attack }),
 });
@@ -172,6 +176,8 @@ const enemyBase = {
   dyingTime: num(0),
   /** Tamanho do estrago ao morrer. */
   gore: num(0, 3),
+  /** Cinzas que deixa ao morrer. */
+  ashes: num(0),
   /** Recuo ao levar um golpe. */
   push: num(0),
   gravity: num(1),

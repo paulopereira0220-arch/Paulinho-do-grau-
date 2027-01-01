@@ -1,11 +1,17 @@
+import type { AbilityId } from '../abilities/abilities';
 import type { Services } from '../services';
 import { DebugPanel } from './DebugPanel';
 import { el } from './dom';
 import { Hud } from './Hud';
+import { MapScreen } from './MapScreen';
 import { PauseScreen } from './PauseScreen';
 import { TitleScreen, type TitleCallbacks } from './TitleScreen';
 
 const TOAST_MS = 2200;
+const ABILITY_TOAST_MS = 6000;
+const ABILITY_NOTICES: Record<AbilityId, string> = {
+  doubleJump: 'Pulo duplo liberado! Toque duas vezes em Pular',
+};
 
 export interface UiCallbacks extends TitleCallbacks {
   onQuit: () => void;
@@ -19,6 +25,10 @@ export class UiRoot {
   private readonly pauseButton = el('button', 'pause-button', el('i', ''), el('i', ''));
   private readonly hud: Hud;
   private readonly toast = el('p', 'toast');
+  private readonly map: MapScreen;
+  private readonly mapButton = el('button', 'pause-button map-button', el('i', ''), el('i', ''), el('i', ''));
+  private readonly hint = el('p', 'hint');
+  private readonly fallen = el('p', 'fallen', 'Paulinho caiu');
   private toastTimer = 0;
   private mode: 'title' | 'game' = 'title';
 
@@ -34,6 +44,10 @@ export class UiRoot {
     this.pauseButton.type = 'button';
     this.pauseButton.setAttribute('aria-label', 'Pausar');
     this.pauseButton.addEventListener('click', () => pause.set('menu', true));
+    this.map = new MapScreen(services, () => pause.set('map', false));
+    this.mapButton.type = 'button';
+    this.mapButton.setAttribute('aria-label', 'Abrir o mapa');
+    this.mapButton.addEventListener('click', () => pause.set('map', true));
     const rotate = el(
       'section',
       'screen rotate',
@@ -41,15 +55,39 @@ export class UiRoot {
       el('p', 'rotate-text', 'Gire o celular para jogar deitado'),
     );
     this.hud = new Hud(bus);
-    parent.append(this.hud.element, this.pauseButton, this.title.element, this.pauseScreen.element, this.toast, rotate);
+    parent.append(
+      this.hud.element,
+      this.mapButton,
+      this.pauseButton,
+      this.hint,
+      this.fallen,
+      this.title.element,
+      this.pauseScreen.element,
+      this.map.element,
+      this.toast,
+      rotate,
+    );
     if (debug) parent.append(new DebugPanel(services, callbacks.onTeleport).element);
 
     bus.on('pause:changed', () => this.refresh());
-    bus.on('room:entered', ({ name }) => this.showToast(name));
+    bus.on('room:entered', ({ name }) => {
+      this.fallen.classList.remove('is-visible');
+      this.showToast(name);
+    });
+    bus.on('notice', ({ text }) => this.showToast(text));
+    bus.on('ability:unlocked', ({ id }) => this.showToast(ABILITY_NOTICES[id], ABILITY_TOAST_MS));
+    bus.on('player:died', () => this.fallen.classList.add('is-visible'));
+    bus.on('hint:show', ({ text }) => {
+      if (text) this.hint.textContent = text;
+      this.hint.classList.toggle('is-visible', text !== null);
+    });
     bus.on('room:unknown', ({ roomId }) => this.showToast(`A sala "${roomId}" não existe`));
     bus.on('input:pressed', ({ action }) => {
       if (pause.has('portrait')) return;
       if (this.mode === 'title') this.title.menu.handle(action);
+      else if (pause.has('map')) {
+        if (action === 'map' || action === 'pause') pause.set('map', false);
+      } else if (action === 'map' && !pause.has('menu')) pause.set('map', true);
       else if (action === 'pause') pause.set('menu', !pause.has('menu'));
       else if (pause.has('menu')) this.pauseScreen.menu.handle(action);
     });
@@ -61,11 +99,11 @@ export class UiRoot {
     this.refresh();
   }
 
-  showToast(text: string): void {
+  showToast(text: string, time = TOAST_MS): void {
     this.toast.textContent = text;
     this.toast.classList.add('is-visible');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('is-visible'), TOAST_MS);
+    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('is-visible'), time);
   }
 
   private refresh(): void {
@@ -74,7 +112,11 @@ export class UiRoot {
     this.title.element.hidden = playing;
     this.pauseScreen.element.hidden = !(playing && pause.has('menu'));
     this.hud.element.hidden = !playing;
-    this.pauseButton.hidden = !playing || pause.has('menu');
+    const covered = !playing || pause.has('menu') || pause.has('map');
+    this.pauseButton.hidden = this.mapButton.hidden = covered;
+    this.hint.hidden = this.fallen.hidden = covered;
+    if (pause.has('map')) this.map.refresh();
+    this.map.element.hidden = !(playing && pause.has('map'));
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 }

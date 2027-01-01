@@ -7,6 +7,7 @@
     "doubleJump": { "fps": 20, "loop": false },
     "fall": { "fps": 16, "loop": true },
     "land": { "fps": 24, "loop": false },
+    "heal": { "fps": 12, "loop": true },
     "turn": { "fps": 26, "loop": false },
     "dash": { "fps": 24, "loop": true },
     "hurt": { "fps": 18, "loop": false },

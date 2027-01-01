@@ -38,6 +38,31 @@ export const GRAVEYARD_STONE: StonePalette = {
   rim: '#4b6468',
 };
 
+/** Cripta: a mesma pedra, sem musgo e sem sol. */
+export const CRYPT_STONE: StonePalette = {
+  deep: '#040607',
+  shade: '#0a0f11',
+  wall: '#172220',
+  mark: '#080d0e',
+  light: '#2c3d38',
+  slab: '#647b70',
+  slabShade: '#2c3d37',
+  edge: '#cfdcc6',
+  rim: '#8aa093',
+};
+/** Perto do chefe a pedra congela. */
+export const FROST_STONE: StonePalette = {
+  deep: '#04070c',
+  shade: '#0b131e',
+  wall: '#17273a',
+  mark: '#08101a',
+  light: '#2f4d68',
+  slab: '#5b8aa6',
+  slabShade: '#25405a',
+  edge: '#e2f4fb',
+  rim: '#8fc2da',
+};
+
 function bricks(canvas: PixelCanvas, x: number, base: string, mark: string, light: string, seed: number): void {
   const next = random(seed * 131 + 7);
   canvas.rect(x, 0, T, T, base);

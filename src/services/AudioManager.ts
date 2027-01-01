@@ -57,6 +57,14 @@ export class AudioManager {
     });
     bus.on('dimensional:end', () => this.muffle(false));
     bus.on('room:change', () => this.play('door'));
+    bus.on('player:spiked', () => this.play('hurt'));
+    bus.on('player:healed', () => this.play('heal'));
+    bus.on('altar:used', () => this.play('altar'));
+    bus.on('lever:pulled', () => this.play('lever'));
+    bus.on('ability:unlocked', () => this.play('ability'));
+    bus.on('ashes:changed', ({ gained }) => {
+      if (gained > 0) this.play('ashes');
+    });
   }
 
   /** Os celulares só liberam o som depois de um toque na tela. */

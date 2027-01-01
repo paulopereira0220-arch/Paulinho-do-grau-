@@ -44,9 +44,22 @@ export function tryAttack({ config, input, motor, combat }: PlayerContext): Play
   return combat.findExecutable() ? 'execute' : 'attack';
 }
 
+export function tryHeal({ config, input, motor, combat }: PlayerContext): PlayerStateName | null {
+  if (!motor.onFloor || !input.wasPressedWithin('heal', config.inputBuffer)) return null;
+  input.consume('heal');
+  return combat.vitals.canDrink ? 'heal' : null;
+}
+
 /** Tudo o que se pode fazer a partir de um estado livre (parado, correndo, pulando ou caindo). */
 export function tryActions(context: PlayerContext): PlayerStateName | null {
-  return tryDash(context) ?? tryJump(context) ?? tryParry(context) ?? tryDimensional(context) ?? tryAttack(context);
+  return (
+    tryDash(context) ??
+    tryJump(context) ??
+    tryParry(context) ??
+    tryDimensional(context) ??
+    tryAttack(context) ??
+    tryHeal(context)
+  );
 }
 
 /** Estado natural para quem acabou uma ação. */

@@ -92,8 +92,8 @@ export class RoomBody implements PhysicsBody {
     const { width, height } = this.size;
     const dx = this.vx * STEP_SECONDS;
     if (!this.hits(this.x + dx, this.y)) this.x += dx;
-    else if (dx > 0) this.x = Math.ceil((this.x + width / 2) / TILE_SIZE) * TILE_SIZE - width / 2;
-    else this.x = Math.floor((this.x - width / 2) / TILE_SIZE) * TILE_SIZE + width / 2;
+    else if (dx > 0) this.x = Math.round((this.x + width / 2) / TILE_SIZE) * TILE_SIZE - width / 2;
+    else this.x = Math.round((this.x - width / 2) / TILE_SIZE) * TILE_SIZE + width / 2;
 
     const dy = this.vy * STEP_SECONDS;
     const blocked = this.hits(this.x, this.y + dy);
