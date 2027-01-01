@@ -1,8 +1,11 @@
-import { DataError, list, num, obj, str, type Parsed } from '../data/schema';
+import { DataError, list, num, obj, oneOf, str, type Parsed } from '../data/schema';
 
 export const TILE_SIZE = 16;
 /** Desenho de cada sala: um caractere por tile. */
 export const TILE_CHARS = { empty: '.', solid: '#' } as const;
+
+export const ENEMY_KINDS = ['trainingDummy', 'trainingDummyArmed'] as const;
+export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
 const point = obj({ x: num(0), y: num(0) });
 const doorSchema = obj({
@@ -11,7 +14,15 @@ const doorSchema = obj({
   arrive: point,
   to: obj({ room: str(), door: str() }),
 });
-const roomSchema = obj({ id: str(), name: str(), spawn: point, doors: list(doorSchema), tiles: list(str()) });
+const enemySchema = obj({ kind: oneOf(ENEMY_KINDS), x: num(0), y: num(0) });
+const roomSchema = obj({
+  id: str(),
+  name: str(),
+  spawn: point,
+  doors: list(doorSchema),
+  enemies: list(enemySchema),
+  tiles: list(str()),
+});
 
 export type RoomData = Parsed<typeof roomSchema>;
 export type DoorData = Parsed<typeof doorSchema>;

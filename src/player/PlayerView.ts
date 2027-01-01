@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
-import { playerViewConfig } from '../data';
+import type { AttackPhase } from '../core/combat/AttackTimeline';
+import { HitFlash } from '../core/components/HitFlash';
+import { combatConfig, effectsConfig, playerViewConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import { smooth } from '../world/cameraMath';
 import { playerFrame, TEXTURES } from '../world/placeholderTextures';
@@ -9,6 +11,9 @@ import type { Player } from './Player';
 import type { PlayerStateName } from './states/types';
 
 const TRAIL_TINT = 0xd02a22;
+const PHASES: readonly AttackPhase[] = ['windup', 'active', 'recovery'];
+type TimedAnimation = keyof typeof playerViewConfig.animations;
+const isTimed = (state: PlayerStateName): state is TimedAnimation => state in playerViewConfig.animations;
 
 /** Só o desenho do jogador. Pode ser trocado por sprites sem mexer na lógica. */
 export class PlayerView {
@@ -20,7 +25,9 @@ export class PlayerView {
   private trailIndex = 0;
   /** 1 = normal; menor que 1 = achatado; maior que 1 = esticado. */
   private stretch = 1;
-  private animation: PlayerStateName = 'idle';
+  private animation: TimedAnimation = 'idle';
+  private readonly flash = new HitFlash(effectsConfig.flashTime);
+  private blink = 0;
   private time = 0;
 
   constructor(
@@ -40,19 +47,28 @@ export class PlayerView {
     this.unsubscribe = [
       bus.on('player:jumped', () => (this.stretch = playerViewConfig.jumpStretch)),
       bus.on('player:landed', () => (this.stretch = playerViewConfig.landSquash)),
+      bus.on('combat:hit', ({ target }) => {
+        if (target !== 'player') return;
+        this.flash.trigger();
+        this.blink = combatConfig.player.hurtInvulnerability;
+      }),
     ];
   }
 
   render(x: number, y: number, dt: number): void {
-    const { state, facing } = this.player;
-    this.time = state === this.animation ? this.time + dt : 0;
-    this.animation = state;
-    const frame = Math.floor(this.time * playerViewConfig.animations[state].fps) % HERO_POSES[state].length;
+    const { facing } = this.player;
+    this.time += dt;
+    this.flash.update(dt);
     this.stretch = smooth(this.stretch, 1, playerViewConfig.squashTime, dt);
     this.image
-      .setFrame(playerFrame(state, frame))
+      .setFrame(this.frameName())
       .setPosition(Math.round(x), Math.round(y))
-      .setScale(facing / this.stretch, this.stretch);
+      .setScale(facing / this.stretch, this.stretch)
+      // Depois de levar dano ele pisca: está invencível por um instante.
+      .setAlpha(this.blink > 0 && Math.floor(this.blink * 16) % 2 ? 0.35 : 1);
+    this.blink = Math.max(0, this.blink - dt);
+    if (this.flash.isOn) this.image.setTintFill(0xffffff);
+    else this.image.clearTint();
     this.updateTrail(dt);
   }
 
@@ -60,6 +76,17 @@ export class PlayerView {
     for (const cancel of this.unsubscribe) cancel();
     for (const { image } of this.trail) image.destroy();
     this.image.destroy();
+  }
+
+  private frameName(): string {
+    const { action, state } = this.player;
+    // Nos golpes, cada fase tem o seu quadro; no resto, a animação corre pelo tempo.
+    if (action) return playerFrame(action.name, PHASES.indexOf(action.phase));
+    const name = isTimed(state) ? state : 'idle';
+    if (name !== this.animation) this.time = 0;
+    this.animation = name;
+    const frame = Math.floor(this.time * playerViewConfig.animations[name].fps) % HERO_POSES[name].length;
+    return playerFrame(name, frame);
   }
 
   private updateTrail(dt: number): void {

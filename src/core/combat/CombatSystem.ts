@@ -1,0 +1,113 @@
+import type { AttackConfig } from '../../data';
+import type { EventBus } from '../../services/EventBus';
+import { contactPoint, overlaps, type Rect } from '../geometry';
+
+export type Team = 'player' | 'enemy';
+export type HitStrength = 'light' | 'heavy' | 'dimensional' | 'execution';
+
+export interface Hit {
+  amount: number;
+  posture: number;
+  critical: boolean;
+  strength: HitStrength;
+  /** Lado para onde o golpe empurra. */
+  direction: 1 | -1;
+}
+
+/** damaged = machucou; parried = foi aparado; ignored = não teve efeito (invencível). */
+export type HitOutcome = 'damaged' | 'parried' | 'ignored';
+
+/** Quem pode bater e apanhar. */
+export interface Combatant {
+  readonly team: Team;
+  readonly x: number;
+  readonly y: number;
+  readonly hurtbox: Rect;
+  /** Aberto a um contra-ataque crítico, depois de ter um golpe aparado. */
+  readonly isCounterOpen: boolean;
+  /** Postura quebrada: pode ser executado. */
+  readonly isExecutable: boolean;
+  takeHit(hit: Hit): HitOutcome;
+  onParried(): void;
+}
+
+/** Crítico multiplica uma vez só, mesmo que existam dois motivos para ele. */
+export function damageAmount(base: number, critical: boolean, multiplier: number): number {
+  return Math.round(base * (critical ? multiplier : 1));
+}
+
+/** Um golpe em andamento. Guarda quem já foi atingido, para não acertar duas vezes. */
+export interface Swing {
+  attacker: Combatant;
+  attack: AttackConfig;
+  strength: HitStrength;
+  critical: boolean;
+  direction: 1 | -1;
+  struck: Set<Combatant>;
+}
+
+/** Junta todos que lutam na sala e decide o resultado de cada golpe. */
+export class CombatSystem {
+  private readonly fighters = new Set<Combatant>();
+
+  constructor(
+    private readonly bus: EventBus,
+    private readonly criticalMultiplier: number,
+  ) {}
+
+  add(fighter: Combatant): void {
+    this.fighters.add(fighter);
+  }
+
+  /** Aplica o golpe em quem estiver na área. Devolve quantos foram machucados agora. */
+  strike(swing: Swing, area: Rect): number {
+    const { attacker, attack, strength, direction, struck } = swing;
+    let damaged = 0;
+    for (const target of this.fighters) {
+      if (target.team === attacker.team || struck.has(target) || !overlaps(area, target.hurtbox)) continue;
+      const critical = swing.critical || target.isCounterOpen;
+      const amount = damageAmount(attack.damage, critical, this.criticalMultiplier);
+      const point = contactPoint(area, target.hurtbox);
+      const outcome = target.takeHit({ amount, posture: attack.posture, critical, strength, direction });
+      if (outcome === 'ignored') continue;
+      struck.add(target);
+      if (outcome === 'parried') {
+        attacker.onParried();
+        this.bus.emit('combat:parried', point);
+        continue;
+      }
+      damaged++;
+      this.bus.emit('combat:hit', {
+        ...point,
+        amount,
+        critical,
+        strength,
+        direction,
+        target: target.team,
+        hitStop: attack.hitStop,
+      });
+    }
+    return damaged;
+  }
+
+  /** O alvo executável mais próximo, ou null. */
+  findExecutable(from: Combatant, reach: number): Combatant | null {
+    let best: Combatant | null = null;
+    let bestDistance = reach;
+    for (const target of this.fighters) {
+      if (target.team === from.team || !target.isExecutable || Math.abs(target.y - from.y) > 24) continue;
+      const distance = Math.abs(target.x - from.x);
+      if (distance <= bestDistance) {
+        best = target;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+}
+
+/** Área de um golpe que sai da frente do corpo. */
+export function attackArea(attack: AttackConfig, x: number, y: number, bodyWidth: number, facing: 1 | -1): Rect {
+  const width = attack.range + bodyWidth / 2;
+  return { x: facing === 1 ? x : x - width, y: y + attack.top, width, height: attack.height };
+}

@@ -5,7 +5,9 @@
     "jump": { "fps": 1 },
     "doubleJump": { "fps": 12 },
     "fall": { "fps": 8 },
-    "dash": { "fps": 16 }
+    "dash": { "fps": 16 },
+    "hurt": { "fps": 1 },
+    "dead": { "fps": 1 }
   },
   "squashTime": 0.07,
   "jumpStretch": 1.14,

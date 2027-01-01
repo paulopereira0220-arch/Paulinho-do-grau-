@@ -1,0 +1,21 @@
+{
+  "flashTime": 0.07,
+  "slashTime": 0.16,
+  "numberTime": 0.7,
+  "numberRise": 26,
+  "riftTime": 0.46,
+  "riftShift": 14,
+  "riftHeight": 15,
+  "riftDarkness": 0.55,
+  "numberScale": 2,
+  "criticalNumberScale": 3,
+  "maxParticles": 90,
+  "shake": {
+    "light": { "time": 0.06, "pixels": 1 },
+    "heavy": { "time": 0.11, "pixels": 2.5 },
+    "dimensional": { "time": 0.22, "pixels": 4 },
+    "execution": { "time": 0.18, "pixels": 3.5 },
+    "critical": { "time": 0.16, "pixels": 3 },
+    "hurt": { "time": 0.14, "pixels": 3 }
+  }
+}

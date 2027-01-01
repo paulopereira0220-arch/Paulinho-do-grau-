@@ -23,6 +23,7 @@ export class TouchSource {
   private enabled: ReadonlySet<Action> = new Set();
   private active = false;
   private paused = false;
+  private dimensionalReady = false;
 
   constructor(
     parent: HTMLElement,
@@ -63,6 +64,16 @@ export class TouchSource {
     bus.on('input:enabled', ({ actions }) => {
       this.enabled = new Set(actions);
       this.layout();
+    });
+    bus.on('player:vitals', ({ fervor, dimensionalCost }) => {
+      this.dimensionalReady = fervor >= dimensionalCost;
+      this.refreshReady();
+    });
+    bus.on('player:denied', () => {
+      const button = this.buttonElements.get('dimensional');
+      button?.classList.remove('is-denied');
+      void button?.offsetWidth; // reinicia a animação
+      button?.classList.add('is-denied');
     });
     bus.on('pause:changed', ({ paused }) => {
       this.paused = paused;
@@ -107,7 +118,13 @@ export class TouchSource {
       this.buttonElements.set(button.action, element);
       this.root.append(element);
     }
+    this.refreshReady();
     if (!this.stick) this.restStick(safe.left, safe.bottom, height);
+  }
+
+  /** O botão do Corte brilha quando há fervor suficiente. */
+  private refreshReady(): void {
+    this.buttonElements.get('dimensional')?.classList.toggle('is-ready', this.dimensionalReady);
   }
 
   private restStick(safeLeft: number, safeBottom: number, height: number): void {

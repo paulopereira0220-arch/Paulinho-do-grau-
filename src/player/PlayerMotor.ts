@@ -5,6 +5,9 @@ import { jumpPhysics } from './jumpPhysics';
 export interface PhysicsBody {
   readonly onFloor: boolean;
   readonly onCeiling: boolean;
+  /** Posição dos pés, em pixels. */
+  readonly x: number;
+  readonly y: number;
   setVelocity(x: number, y: number): void;
 }
 
@@ -24,6 +27,7 @@ export class PlayerMotor {
   private dashRemaining = 0;
   private dashCooldown = 0;
   private invulnerability = 0;
+  private hovering = false;
   private airDashReady = true;
   private airJumpReady = true;
 
@@ -80,11 +84,37 @@ export class PlayerMotor {
     }
   }
 
-  run(direction: -1 | 0 | 1, dt: number): void {
+  /** Muda a velocidade sem virar o corpo: um golpe no ar não troca de lado no meio. */
+  steer(direction: -1 | 0 | 1, dt: number): void {
     const target = direction * this.config.runSpeed;
     const change = (this.onFloor ? this.config.groundAcceleration : this.config.airAcceleration) * dt;
     this.velocityX += Math.min(change, Math.max(-change, target - this.velocityX));
+  }
+
+  run(direction: -1 | 0 | 1, dt: number): void {
+    this.steer(direction, dt);
     if (direction !== 0) this.facing = direction;
+  }
+
+  face(direction: 1 | -1): void {
+    this.facing = direction;
+  }
+
+  /** Avanço curto na direção do golpe. */
+  lunge(speed: number): void {
+    this.velocityX = this.facing * speed;
+  }
+
+  /** Empurrão de quem levou um golpe. */
+  push(x: number, y: number): void {
+    this.velocityX = x;
+    this.velocityY = -y;
+    this.timeOffFloor = Infinity;
+  }
+
+  /** Neste passo, não sobe nem cai. */
+  hover(): void {
+    this.hovering = true;
   }
 
   jump(): void {
@@ -121,7 +151,9 @@ export class PlayerMotor {
   /** Último passo da lógica: entrega a velocidade para a física. */
   apply(dt: number): void {
     if (this.isDashing) this.applyDash(dt);
+    else if (this.hovering) this.applyHover();
     else this.applyGravity(dt);
+    this.hovering = false;
   }
 
   private applyDash(dt: number): void {
@@ -131,6 +163,11 @@ export class PlayerMotor {
     this.dashRemaining = Math.max(0, this.dashRemaining - dt);
     this.velocityX = (this.facing * distance * part) / duration;
     this.body.setVelocity(this.velocityX, this.onFloor ? FLOOR_CONTACT_SPEED : 0);
+  }
+
+  private applyHover(): void {
+    this.velocityY = 0;
+    this.body.setVelocity(this.velocityX, this.body.onFloor ? FLOOR_CONTACT_SPEED : 0);
   }
 
   private applyGravity(dt: number): void {

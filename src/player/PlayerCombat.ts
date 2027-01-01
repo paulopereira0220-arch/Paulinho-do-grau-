@@ -1,0 +1,152 @@
+import { AttackTimeline, type AttackPhase } from '../core/combat/AttackTimeline';
+import {
+  attackArea,
+  type Combatant,
+  type CombatSystem,
+  type HitStrength,
+  type Swing,
+} from '../core/combat/CombatSystem';
+import type { AttackConfig, CombatConfig, PlayerConfig } from '../data';
+import type { EventBus } from '../services/EventBus';
+import type { Vitals } from '../services/Vitals';
+import type { PlayerMotor } from './PlayerMotor';
+
+export type PlayerAttackName = 'attack1' | 'attack2' | 'attack3' | 'airAttack' | 'dimensional' | 'execute';
+/** O que o desenho mostra enquanto uma ação acontece. */
+export type PlayerActionName = PlayerAttackName | 'parry';
+
+const COMBO_NAMES = ['attack1', 'attack2', 'attack3'] as const;
+
+/** Golpes, aparo e invencibilidade do jogador. */
+export class PlayerCombat {
+  private timeline: AttackTimeline | null = null;
+  private swing: Swing | null = null;
+  private actionName: PlayerActionName | null = null;
+  private comboStep = 0;
+  private comboTimer = 0;
+  private safeTime = 0;
+
+  constructor(
+    readonly config: CombatConfig,
+    readonly vitals: Vitals,
+    private readonly system: CombatSystem,
+    private readonly owner: Combatant,
+    private readonly motor: PlayerMotor,
+    private readonly body: PlayerConfig['body'],
+    private readonly bus: EventBus,
+  ) {}
+
+  get action(): { name: PlayerActionName; phase: AttackPhase } | null {
+    return this.timeline && this.actionName ? { name: this.actionName, phase: this.timeline.phase } : null;
+  }
+
+  get phase(): AttackPhase {
+    return this.timeline?.phase ?? 'recovery';
+  }
+
+  get recoveryProgress(): number {
+    return this.timeline?.recoveryProgress ?? 1;
+  }
+
+  get isDone(): boolean {
+    return this.timeline?.isDone ?? true;
+  }
+
+  get lungeSpeed(): number {
+    return this.swing?.attack.lunge ?? 0;
+  }
+
+  get isInvulnerable(): boolean {
+    return this.safeTime > 0 || this.vitals.debugInvincible;
+  }
+
+  /** Dentro da janela em que um golpe recebido é aparado. */
+  get isParrying(): boolean {
+    return this.actionName === 'parry' && this.phase === 'active';
+  }
+
+  get canContinueCombo(): boolean {
+    return this.comboStep > 0;
+  }
+
+  sense(dt: number): void {
+    this.safeTime = Math.max(0, this.safeTime - dt);
+    // O tempo do combo só corre quando nenhum golpe está em andamento.
+    if (this.timeline) return;
+    this.comboTimer = Math.max(0, this.comboTimer - dt);
+    if (this.comboTimer === 0) this.comboStep = 0;
+  }
+
+  protect(seconds: number): void {
+    this.safeTime = Math.max(this.safeTime, seconds);
+  }
+
+  beginCombo(): void {
+    const { combo, comboWindow } = this.config.claws;
+    const index = this.comboStep;
+    const attack = combo[index]!;
+    this.comboStep = (index + 1) % combo.length;
+    this.comboTimer = comboWindow;
+    this.begin(COMBO_NAMES[index]!, attack, index === combo.length - 1 ? 'heavy' : 'light');
+  }
+
+  beginAir(): void {
+    this.begin('airAttack', this.config.claws.air, 'light');
+  }
+
+  beginDimensional(): void {
+    this.begin('dimensional', this.config.dimensional.attack, 'dimensional', true);
+  }
+
+  beginExecution(): void {
+    const { attack } = this.config.execution;
+    this.begin('execute', attack, 'execution');
+    this.protect(attack.windup + attack.active + attack.recovery);
+  }
+
+  beginParry(): void {
+    const { window, recovery } = this.config.parry;
+    this.actionName = 'parry';
+    this.timeline = new AttackTimeline({ windup: 0, active: window, recovery });
+  }
+
+  findExecutable(): Combatant | null {
+    return this.system.findExecutable(this.owner, this.config.execution.reach);
+  }
+
+  /** Avança o golpe e machuca quem estiver na frente. Devolve true no passo em que o golpe sai. */
+  advance(dt: number): boolean {
+    if (!this.timeline) return false;
+    const before = this.timeline.phase;
+    this.timeline.advance(dt);
+    const released = before === 'windup' && this.timeline.phase === 'active';
+    if (this.swing && this.timeline.phase === 'active') {
+      const { x, y } = this.owner;
+      if (released) {
+        const name = this.actionName as PlayerAttackName;
+        this.bus.emit('player:attack', { name, x, y, facing: this.motor.facing, range: this.swing.attack.range });
+      }
+      const area = attackArea(this.swing.attack, x, y, this.body.width, this.motor.facing);
+      const damaged = this.system.strike(this.swing, area);
+      const usedClaws = this.swing.strength === 'light' || this.swing.strength === 'heavy';
+      if (damaged > 0 && usedClaws) this.vitals.gainFervor(damaged * this.config.claws.fervorPerHit);
+    }
+    return released;
+  }
+
+  end(): void {
+    this.timeline = null;
+    this.swing = null;
+    this.actionName = null;
+  }
+
+  resetCombo(): void {
+    this.comboStep = 0;
+  }
+
+  private begin(name: PlayerAttackName, attack: AttackConfig, strength: HitStrength, critical = false): void {
+    this.actionName = name;
+    this.timeline = new AttackTimeline(attack);
+    this.swing = { attacker: this.owner, attack, strength, critical, direction: this.motor.facing, struck: new Set() };
+  }
+}

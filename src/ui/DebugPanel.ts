@@ -12,13 +12,15 @@ export class DebugPanel {
     private readonly services: Services,
     onTeleport: (roomId: string) => void,
   ) {
-    const { bus, router, state } = services;
+    const { bus, router, state, vitals } = services;
     const body = el(
       'div',
       'debug-body',
       this.toggle('Mostrar caixas de colisão', (visible) => bus.emit('debug:hitboxes', { visible })),
       this.toggle('Mostrar todos os botões', (visible) => bus.emit('debug:all-buttons', { visible })),
       this.toggle('Liberar habilidades', (on) => (state.debugAllAbilities = on)),
+      this.toggle('Invencível', (on) => (vitals.debugInvincible = on)),
+      this.button('Encher fervor', () => vitals.gainFervor(vitals.fervor.max)),
       el('div', 'debug-row', 'Ir para:', ...router.roomIds.map((id) => this.button(id, () => onTeleport(id)))),
       this.button('Copiar último erro', () => void this.copyError()),
       this.output,

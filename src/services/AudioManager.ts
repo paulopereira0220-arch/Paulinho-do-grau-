@@ -1,5 +1,17 @@
 import type { AudioConfig } from '../data';
+import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { EventBus } from './EventBus';
+
+const OPEN_HZ = 20000;
+const MUFFLED_HZ = 600;
+const ATTACK_SOUNDS: Record<PlayerAttackName, string> = {
+  attack1: 'claw',
+  attack2: 'claw',
+  attack3: 'clawHeavy',
+  airAttack: 'claw',
+  dimensional: 'rift',
+  execute: 'execute',
+};
 
 /**
  * Toca sons pelo nome. Se houver um arquivo em public/assets/sounds, usa o arquivo;
@@ -8,6 +20,8 @@ import type { EventBus } from './EventBus';
 export class AudioManager {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private filter: BiquadFilterNode | null = null;
+  private noise: AudioBuffer | null = null;
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly sounds: Map<string, AudioConfig['sounds'][number]>;
 
@@ -19,6 +33,23 @@ export class AudioManager {
     bus.on('player:jumped', ({ double }) => this.play(double ? 'doubleJump' : 'jump'));
     bus.on('player:dashed', () => this.play('dash'));
     bus.on('player:landed', () => this.play('land'));
+    bus.on('player:attack', ({ name }) => {
+      if (name === 'dimensional') this.muffle(false);
+      this.play(ATTACK_SOUNDS[name]);
+    });
+    bus.on('combat:hit', ({ target, critical }) => {
+      this.play(target === 'player' ? 'hurt' : 'hit');
+      if (critical) this.play('critical');
+    });
+    bus.on('combat:parried', () => this.play('parry'));
+    bus.on('combat:posture-broken', () => this.play('postureBreak'));
+    bus.on('enemy:died', () => this.play('enemyDeath'));
+    bus.on('player:denied', () => this.play('denied'));
+    bus.on('dimensional:charge', () => {
+      this.play('charge');
+      this.muffle(true);
+    });
+    bus.on('dimensional:end', () => this.muffle(false));
     bus.on('room:change', () => this.play('door'));
   }
 
@@ -56,15 +87,44 @@ export class AudioManager {
       source.start(now);
       return;
     }
+    gain.gain.setValueAtTime(sound.gain, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + sound.duration);
+    const end = now + sound.duration;
+    if (sound.wave === 'noise') {
+      // Chiado passando por um filtro que desce: serve para rasgos e pancadas.
+      const source = this.context.createBufferSource();
+      source.buffer = this.noiseBuffer(this.context);
+      const band = this.context.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.setValueAtTime(sound.from, now);
+      band.frequency.exponentialRampToValueAtTime(sound.to, end);
+      source.connect(band).connect(gain);
+      source.start(now);
+      source.stop(end);
+      return;
+    }
     const oscillator = this.context.createOscillator();
     oscillator.type = sound.wave;
     oscillator.frequency.setValueAtTime(sound.from, now);
-    oscillator.frequency.exponentialRampToValueAtTime(sound.to, now + sound.duration);
-    gain.gain.setValueAtTime(sound.gain, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + sound.duration);
+    oscillator.frequency.exponentialRampToValueAtTime(sound.to, end);
     oscillator.connect(gain);
     oscillator.start(now);
-    oscillator.stop(now + sound.duration);
+    oscillator.stop(end);
+  }
+
+  /** O som fica abafado enquanto o Corte Dimensional é preparado e abre de volta quando ele sai. */
+  private muffle(on: boolean): void {
+    if (!this.context || !this.filter) return;
+    this.filter.frequency.setTargetAtTime(on ? MUFFLED_HZ : OPEN_HZ, this.context.currentTime, 0.03);
+  }
+
+  private noiseBuffer(context: AudioContext): AudioBuffer {
+    if (!this.noise) {
+      this.noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+      const samples = this.noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    return this.noise;
   }
 
   private start(): void {
@@ -75,7 +135,9 @@ export class AudioManager {
     }
     this.master = this.context.createGain();
     this.master.gain.value = this.config.masterVolume;
-    this.master.connect(this.context.destination);
+    this.filter = this.context.createBiquadFilter();
+    this.filter.frequency.value = OPEN_HZ;
+    this.master.connect(this.filter).connect(this.context.destination);
     for (const sound of this.sounds.values()) if (sound.file) void this.loadFile(sound.id, sound.file);
   }
 

@@ -1,0 +1,14 @@
+{
+  "maxHealth": 200,
+  "maxPosture": 100,
+  "postureRecovery": 12,
+  "postureDelay": 1.5,
+  "healDelay": 3,
+  "stunTime": 1.6,
+  "brokenTime": 3.5,
+  "fallenTime": 1.6,
+  "body": { "width": 20, "height": 44 },
+  "attackDelay": 1.1,
+  "attackDistance": 64,
+  "attack": { "damage": 12, "posture": 0, "windup": 0.6, "active": 0.1, "recovery": 0.7, "range": 40, "top": -38, "height": 30, "lunge": 0, "hitStop": 0.06 }
+}

@@ -1,7 +1,13 @@
 import { STEP_SECONDS } from '../src/core/FixedStepper';
-import { playerConfig } from '../src/data';
+import type { AbilityId } from '../src/abilities/abilities';
+import { CombatSystem } from '../src/core/combat/CombatSystem';
+import { combatConfig, playerConfig } from '../src/data';
+import { InputManager } from '../src/input/InputManager';
+import { Player } from '../src/player/Player';
 import type { PhysicsBody } from '../src/player/PlayerMotor';
+import { EventBus } from '../src/services/EventBus';
 import type { SaveStorage } from '../src/services/SaveManager';
+import { Vitals } from '../src/services/Vitals';
 import { isSolid, TILE_SIZE, type RoomData } from '../src/world/roomData';
 
 /** Corpo falso sobre um chão plano (mude `floor` para Infinity para tirar o chão). Move igual ao Phaser: posição += velocidade * tempo. */
@@ -25,6 +31,25 @@ export class FakeBody implements PhysicsBody {
     this.onFloor = this.y >= this.floor;
     if (this.onFloor) this.y = this.floor;
   }
+}
+
+/** Um jogador completo sem Phaser, pronto para receber comandos. */
+export function createPlayer(body: PhysicsBody, abilities: readonly AbilityId[] = []) {
+  const bus = new EventBus();
+  const input = new InputManager(bus, 'touch');
+  const vitals = new Vitals(combatConfig, bus);
+  const system = new CombatSystem(bus, combatConfig.criticalMultiplier);
+  const player = new Player({
+    config: playerConfig,
+    combatConfig,
+    body,
+    input,
+    bus,
+    vitals,
+    system,
+    abilities: { hasAbility: (id) => abilities.includes(id) },
+  });
+  return { bus, input, vitals, system, player };
 }
 
 export function memoryStorage(initial: Record<string, string> = {}): SaveStorage & { data: Record<string, string> } {

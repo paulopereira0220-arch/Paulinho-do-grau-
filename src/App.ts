@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { STEPS_PER_SECOND } from './core/FixedStepper';
 import { viewSize } from './core/viewSize';
-import { audioConfig, touchConfig } from './data';
+import { audioConfig, combatConfig, touchConfig } from './data';
 import { GamepadSource } from './input/GamepadSource';
 import { InputManager } from './input/InputManager';
 import { KeyboardSource } from './input/KeyboardSource';
@@ -12,10 +12,12 @@ import type { Services } from './services';
 import { AudioManager } from './services/AudioManager';
 import type { ErrorLog } from './services/ErrorLog';
 import { EventBus } from './services/EventBus';
+import { Haptics } from './services/Haptics';
 import { GameState } from './services/GameState';
 import { PauseController } from './services/PauseController';
 import { RoomRouter } from './services/RoomRouter';
 import { SaveManager } from './services/SaveManager';
+import { Vitals } from './services/Vitals';
 import { UiRoot } from './ui/UiRoot';
 import { rooms, START_ROOM_ID } from './world/roomRegistry';
 
@@ -44,6 +46,7 @@ export class App {
       state,
       errors,
       save: new SaveManager(() => window.localStorage),
+      vitals: new Vitals(combatConfig, bus),
       router: new RoomRouter(rooms, state, bus),
       pause: new PauseController(bus, input),
       audio: new AudioManager(audioConfig, bus),
@@ -51,6 +54,7 @@ export class App {
 
     // A camada de toque entra antes da interface, para os menus ficarem por cima.
     this.touch = new TouchSource(uiElement, touchConfig, input, bus);
+    new Haptics(bus);
     new KeyboardSource(input);
     const gamepad = new GamepadSource(input);
     this.services.audio.unlockOnFirstTouch(window);
@@ -136,7 +140,8 @@ export class App {
   }
 
   private startRoom(): void {
-    const { state, pause, input } = this.services;
+    const { state, pause, input, vitals } = this.services;
+    vitals.reset();
     state.enterRoom(state.progress.roomId, state.progress.doorId);
     pause.set('menu', false);
     input.releaseAll();

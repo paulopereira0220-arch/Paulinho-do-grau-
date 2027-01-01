@@ -20,6 +20,32 @@ export function tryJump({ config, input, motor, abilities }: PlayerContext): Pla
   return next;
 }
 
+export function tryDimensional({ config, input, combat, bus }: PlayerContext): PlayerStateName | null {
+  if (!input.wasPressedWithin('dimensional', config.inputBuffer)) return null;
+  input.consume('dimensional');
+  if (combat.vitals.spendFervor(combat.config.dimensional.cost)) return 'dimensional';
+  bus.emit('player:denied');
+  return null;
+}
+
+export function tryParry({ config, input }: PlayerContext): PlayerStateName | null {
+  if (!input.wasPressedWithin('parry', config.inputBuffer)) return null;
+  input.consume('parry');
+  return 'parry';
+}
+
+export function tryAttack({ config, input, motor, combat }: PlayerContext): PlayerStateName | null {
+  if (!input.wasPressedWithin('attack', config.inputBuffer)) return null;
+  input.consume('attack');
+  if (!motor.onFloor) return 'airAttack';
+  return combat.findExecutable() ? 'execute' : 'attack';
+}
+
+/** Tudo o que se pode fazer a partir de um estado livre (parado, correndo, pulando ou caindo). */
+export function tryActions(context: PlayerContext): PlayerStateName | null {
+  return tryDash(context) ?? tryJump(context) ?? tryParry(context) ?? tryDimensional(context) ?? tryAttack(context);
+}
+
 /** Estado natural para quem acabou uma ação. */
 export function settle({ input, motor }: PlayerContext): PlayerStateName {
   if (!motor.onFloor) return 'fall';

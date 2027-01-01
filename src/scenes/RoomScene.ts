@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { FixedStepper, STEP_SECONDS } from '../core/FixedStepper';
-import { playerConfig } from '../data';
+import { CombatSystem } from '../core/combat/CombatSystem';
+import { combatConfig, playerConfig } from '../data';
+import { CombatEffects } from '../effects/CombatEffects';
+import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
 import { ACTIONS, type Action } from '../input/actions';
 import { Player } from '../player/Player';
 import type { PhysicsBody } from '../player/PlayerMotor';
@@ -9,12 +12,14 @@ import type { Services } from '../services';
 import { Backdrop } from '../world/Backdrop';
 import { CameraRig } from '../world/CameraRig';
 import { createPlaceholderTextures } from '../world/placeholderTextures';
-import { roomPixelSize, type DoorData, type RoomData } from '../world/roomData';
+import { roomPixelSize, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
 import { buildRoom } from '../world/RoomView';
 
 const FADE_MS = 160;
+/** Tempo para ver a queda antes de recomeçar. */
+const DEATH_MS = 1100;
 /** Ações que já fazem alguma coisa. A tela só mostra botões que funcionam. */
-const ENABLED_ACTIONS: readonly Action[] = ['left', 'right', 'jump', 'dash', 'pause'];
+const ENABLED_ACTIONS: readonly Action[] = ['left', 'right', 'jump', 'dash', 'attack', 'parry', 'dimensional', 'pause'];
 
 /** A sala em que o jogador está. Trocar de sala reinicia esta cena com outros dados. */
 export class RoomScene extends Phaser.Scene {
@@ -23,6 +28,9 @@ export class RoomScene extends Phaser.Scene {
   private player!: Player;
   private playerView!: PlayerView;
   private body!: Phaser.Physics.Arcade.Body;
+  private enemies: SpawnedEnemy[] = [];
+  private effects!: CombatEffects;
+  private hitStop = 0;
   private backdrop!: Backdrop;
   private rig!: CameraRig;
   private stepper!: FixedStepper;
@@ -36,7 +44,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { bus, input, router, state } = this.services;
+    const { bus, input, router, state, vitals } = this.services;
     const entry = router.currentEntry();
     this.room = entry.room;
     this.leaving = false;
@@ -52,7 +60,22 @@ export class RoomScene extends Phaser.Scene {
     this.body.setAllowGravity(false);
     this.physics.add.collider(zone, ground);
 
-    this.player = new Player(playerConfig, this.adaptBody(this.body), input, bus, state);
+    const system = new CombatSystem(bus, combatConfig.criticalMultiplier);
+    this.player = new Player({
+      config: playerConfig,
+      combatConfig,
+      body: this.adaptBody(this.body),
+      input,
+      bus,
+      abilities: state,
+      vitals,
+      system,
+    });
+    this.enemies = this.room.enemies.map(({ kind, ...tile }) =>
+      createEnemy(kind, this, { system, bus, player: this.player, ...tileToWorld(tile) }),
+    );
+    this.effects = new CombatEffects(this, bus);
+    this.hitStop = 0;
     this.playerView = new PlayerView(this, this.player, bus);
     this.previous = this.feet();
 
@@ -65,6 +88,7 @@ export class RoomScene extends Phaser.Scene {
     this.showHitboxes(this.hitboxesVisible);
     this.listen();
     this.announceActions();
+    vitals.announce();
     bus.emit('room:entered', { roomId: this.room.id, name: this.room.name });
   }
 
@@ -76,8 +100,12 @@ export class RoomScene extends Phaser.Scene {
     // Desenha entre o passo anterior e o atual: movimento liso também em telas de 90 e 120 Hz.
     const x = Phaser.Math.Linear(this.previous.x, now.x, alpha);
     const y = Phaser.Math.Linear(this.previous.y, now.y, alpha);
-    this.playerView.render(x, y, dt);
-    this.rig.follow(x, y, this.player.facing, dt);
+    // Na parada do golpe (hit stop) os personagens congelam, mas os efeitos continuam.
+    const actorDt = this.hitStop > 0 ? 0 : dt;
+    this.playerView.render(x, y, actorDt);
+    for (const { view } of this.enemies) view.render(actorDt);
+    this.effects.render(dt);
+    this.rig.follow(x, y, this.player.facing, dt, this.effects.shakeOffset);
     this.backdrop.update(this.cameras.main.scrollX, dt);
     this.services.bus.emit('debug:stats', {
       fps: this.game.loop.actualFps,
@@ -93,8 +121,13 @@ export class RoomScene extends Phaser.Scene {
   private step(): void {
     if (this.leaving) return;
     this.previous = this.feet();
+    if (this.hitStop > 0) {
+      this.hitStop -= STEP_SECONDS;
+      return;
+    }
     this.services.input.tick(STEP_SECONDS);
     this.player.fixedUpdate(STEP_SECONDS);
+    for (const { enemy } of this.enemies) enemy.fixedUpdate(STEP_SECONDS);
     this.physics.world.update(0, STEP_SECONDS * 1000);
     this.physics.world.postUpdate();
     const door = this.services.router.doorAt(this.room, this.body.center.x, this.body.center.y);
@@ -110,12 +143,30 @@ export class RoomScene extends Phaser.Scene {
     });
   }
 
+  /** Por enquanto, morrer recomeça a sala. O altar chega na Etapa 5. */
+  private restartAfterDeath(): void {
+    this.time.delayedCall(DEATH_MS, () => {
+      this.leaving = true;
+      this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        this.services.vitals.reset();
+        this.scene.restart();
+      });
+    });
+  }
+
   private feet(): { x: number; y: number } {
     return { x: this.body.center.x, y: this.body.bottom };
   }
 
   private adaptBody(body: Phaser.Physics.Arcade.Body): PhysicsBody {
     return {
+      get x() {
+        return body.center.x;
+      },
+      get y() {
+        return body.bottom;
+      },
       get onFloor() {
         return body.blocked.down;
       },
@@ -139,6 +190,9 @@ export class RoomScene extends Phaser.Scene {
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, resize);
     const cancel = [
+      bus.on('combat:hit', ({ hitStop }) => (this.hitStop = Math.max(this.hitStop, hitStop))),
+      bus.on('combat:parried', () => (this.hitStop = combatConfig.parry.hitStop)),
+      bus.on('player:died', () => this.restartAfterDeath()),
       bus.on('debug:hitboxes', ({ visible }) => this.showHitboxes(visible)),
       bus.on('debug:all-buttons', ({ visible }) => {
         this.allButtonsVisible = visible;
@@ -149,6 +203,8 @@ export class RoomScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, resize);
       for (const stop of cancel) stop();
       this.playerView.destroy();
+      this.effects.destroy();
+      for (const { view } of this.enemies) view.destroy();
     });
   }
 

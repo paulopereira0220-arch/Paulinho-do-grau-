@@ -6,6 +6,7 @@ import type { GameState } from './GameState';
 import type { PauseController } from './PauseController';
 import type { RoomRouter } from './RoomRouter';
 import type { SaveManager } from './SaveManager';
+import type { Vitals } from './Vitals';
 
 /** Tudo o que as cenas e a interface recebem. Montado uma única vez em App.ts. */
 export interface Services {
@@ -13,6 +14,7 @@ export interface Services {
   readonly input: InputManager;
   readonly state: GameState;
   readonly save: SaveManager;
+  readonly vitals: Vitals;
   readonly router: RoomRouter;
   readonly pause: PauseController;
   readonly audio: AudioManager;

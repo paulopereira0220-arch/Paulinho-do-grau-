@@ -2,6 +2,9 @@
 import { ACTIONS } from '../input/actions';
 import audioJson from './audio.json';
 import cameraJson from './camera.json';
+import combatJson from './combat.json';
+import trainingDummyJson from './enemies/trainingDummy.json';
+import effectsJson from './effects.json';
 import playerJson from './player.json';
 import playerViewJson from './playerView.json';
 import { list, nullable, num, obj, oneOf, str, type Parsed } from './schema';
@@ -30,6 +33,23 @@ const playerSchema = obj({
   body: obj({ width: num(1), height: num(1) }),
 });
 
+const shake = obj({ time: num(0, 1), pixels: num(0, 12) });
+const effectsSchema = obj({
+  flashTime: num(0),
+  slashTime: num(0.01),
+  numberTime: num(0.01),
+  numberRise: num(0),
+  riftTime: num(0.01),
+  riftShift: num(0),
+  riftHeight: num(1),
+  /** Quanto o cenário escurece durante o Corte Dimensional. */
+  riftDarkness: num(0, 1),
+  numberScale: num(1, 6),
+  criticalNumberScale: num(1, 6),
+  maxParticles: num(1, 300),
+  shake: obj({ light: shake, heavy: shake, dimensional: shake, execution: shake, critical: shake, hurt: shake }),
+});
+
 const animation = obj({ fps: num(0.1) });
 const playerViewSchema = obj({
   animations: obj({
@@ -39,11 +59,63 @@ const playerViewSchema = obj({
     doubleJump: animation,
     fall: animation,
     dash: animation,
+    hurt: animation,
+    dead: animation,
   }),
   squashTime: num(0.001),
   jumpStretch: num(0.5, 2),
   landSquash: num(0.5, 2),
   trail: obj({ interval: num(0.005), life: num(0.01), count: num(1, 20), alpha: num(0, 1) }),
+});
+
+/** Distâncias em pixels, tempos em segundos. `top` é a altura do topo do golpe em relação aos pés. */
+const attack = obj({
+  damage: num(0),
+  posture: num(0),
+  windup: num(0),
+  active: num(1 / 60),
+  recovery: num(0),
+  range: num(1),
+  top: num(),
+  height: num(1),
+  lunge: num(0),
+  hitStop: num(0, 0.5),
+});
+
+const combatSchema = obj({
+  criticalMultiplier: num(1),
+  player: obj({
+    maxHealth: num(1),
+    maxFervor: num(1),
+    hurtTime: num(0),
+    hurtInvulnerability: num(0),
+    hurtPush: obj({ x: num(0), y: num(0) }),
+  }),
+  claws: obj({
+    fervorPerHit: num(0),
+    comboWindow: num(0),
+    comboBuffer: num(0),
+    combo: list(attack),
+    air: attack,
+  }),
+  dimensional: obj({ cost: num(0), interruptRefund: num(0, 1), dashCancelFrom: num(0, 1), attack }),
+  parry: obj({ window: num(0), recovery: num(0), safeTime: num(0), hitStop: num(0, 0.5) }),
+  execution: obj({ reach: num(1), attack }),
+});
+
+const trainingDummySchema = obj({
+  maxHealth: num(1),
+  maxPosture: num(1),
+  postureRecovery: num(0),
+  postureDelay: num(0),
+  healDelay: num(0),
+  stunTime: num(0),
+  brokenTime: num(0),
+  fallenTime: num(0),
+  body: obj({ width: num(1), height: num(1) }),
+  attackDelay: num(0),
+  attackDistance: num(0),
+  attack,
 });
 
 const touchSchema = obj({
@@ -79,7 +151,7 @@ const audioSchema = obj({
     obj({
       id: str(),
       file: nullable(str()),
-      wave: oneOf(['sine', 'square', 'sawtooth', 'triangle']),
+      wave: oneOf(['sine', 'square', 'sawtooth', 'triangle', 'noise']),
       from: num(20),
       to: num(20),
       duration: num(0.01),
@@ -89,11 +161,17 @@ const audioSchema = obj({
 });
 
 export type PlayerConfig = Parsed<typeof playerSchema>;
+export type AttackConfig = Parsed<typeof attack>;
+export type CombatConfig = Parsed<typeof combatSchema>;
+export type TrainingDummyConfig = Parsed<typeof trainingDummySchema>;
 export type TouchConfig = Parsed<typeof touchSchema>;
 export type AudioConfig = Parsed<typeof audioSchema>;
 
 export const playerConfig = playerSchema(playerJson, 'player');
 export const playerViewConfig = playerViewSchema(playerViewJson, 'playerView');
+export const effectsConfig = effectsSchema(effectsJson, 'effects');
+export const combatConfig = combatSchema(combatJson, 'combat');
+export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');
 export const touchConfig = touchSchema(touchJson, 'touch');
 export const cameraConfig = cameraSchema(cameraJson, 'camera');
 export const audioConfig = audioSchema(audioJson, 'audio');

@@ -106,6 +106,9 @@ async function controls() {
   await phone.wait(700);
 
   // ---------- Andar e pular ----------
+  check('Jogar começa na sala de treino', (await phone.stats()).room === 'T3');
+  await phone.page.goto(`${url}?room=T1&debug=1`);
+  await phone.wait(900);
   const start = await phone.stats();
   check(
     'começa parado no chão',
@@ -189,7 +192,7 @@ async function journey() {
   await phone.down(1, 120, 300);
   await phone.move(1, 165, 300);
   let crossed = false;
-  for (let i = 0; i < 110 && !crossed; i++) {
+  for (let i = 0; i < 150 && !crossed; i++) {
     await phone.down(2, ...jumpAt);
     await phone.wait(120);
     await phone.up(2);
@@ -270,7 +273,70 @@ async function keyboard() {
   );
 }
 
-await Promise.all([controls(), journey(), keyboard()]);
+// ---------- Luta por toque contra os bonecos ----------
+async function fight() {
+  const phone = await openPhone(844, 390);
+  await phone.page.goto(`${url}?room=T3&debug=1`);
+  await phone.wait(900);
+  const bar = (name) => phone.page.locator(`.hud-${name} .hud-fill`).evaluate((fill) => parseFloat(fill.style.width));
+  const tap = async (action) => {
+    await phone.down(5, ...(await phone.center(action)));
+    await phone.wait(50);
+    await phone.up(5);
+  };
+  const walkTo = async (x) => {
+    await phone.down(1, 120, 300);
+    await phone.move(1, 165, 300);
+    for (let i = 0; i < 120; i++) {
+      const text = await phone.page.locator('.debug-stats').textContent();
+      if (Number(text.split(' · ').at(-1).split(',')[0]) >= x) break;
+      await phone.wait(25);
+    }
+    await phone.up(1);
+  };
+  await tap('dimensional');
+  await phone.wait(200);
+  check('sem fervor o Corte não sai', (await phone.stats()).state === 'idle' && (await bar('fervor')) === 0);
+
+  await walkTo(205);
+  const ready = phone.page.locator('.touch-dimensional.is-ready');
+  for (let i = 0; i < 12 && !(await ready.count()); i++) {
+    await tap('attack');
+    await phone.wait(260);
+  }
+  check('as garras enchem o fervor e o botão Corte brilha', (await ready.count()) === 1, `${await bar('fervor')}%`);
+  const before = await bar('fervor');
+  await phone.wait(400);
+  await tap('dimensional');
+  await phone.wait(60);
+  await phone.shot('10-corte-preparo');
+  await phone.wait(1100);
+  check('o Corte Dimensional gasta 40', before - (await bar('fervor')) === 40, `${before}% -> ${await bar('fervor')}%`);
+
+  await walkTo(440);
+  for (let i = 0; i < 60 && (await bar('health')) === 100; i++) {
+    await phone.wait(60);
+    if (i === 14) await phone.shot('11-aviso');
+  }
+  check('o boneco armado machuca', (await bar('health')) < 100, `vida ${await bar('health')}%`);
+  await phone.shot('12-dano');
+  let died = false;
+  for (let i = 0; i < 120 && !died; i++) {
+    await phone.wait(200);
+    died = (await bar('health')) === 0;
+    if (!died && !(await phone.stats()).state.startsWith('hurt')) await walkTo(440);
+    if (i > 40) break;
+  }
+  await phone.wait(2000);
+  const again = await phone.stats();
+  check(
+    'ao morrer, recomeça a sala com a vida cheia',
+    died && again.x === 104 && (await bar('health')) === 100,
+    JSON.stringify(again),
+  );
+}
+
+await Promise.all([controls(), journey(), keyboard(), fight()]);
 check('nenhum erro no navegador', problems.length === 0, problems.join(' | '));
 await browser.close();
 server.close();

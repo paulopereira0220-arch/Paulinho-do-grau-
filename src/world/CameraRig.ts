@@ -19,12 +19,12 @@ export class CameraRig {
     this.write(x, y);
   }
 
-  follow(x: number, y: number, facing: 1 | -1, dt: number): void {
+  follow(x: number, y: number, facing: 1 | -1, dt: number, shake: { x: number; y: number }): void {
     this.ahead = smooth(this.ahead, facing * cameraConfig.lookAhead, cameraConfig.lookAheadTime, dt);
     const target = this.target(x, y);
     this.x = smooth(this.x, target.x, cameraConfig.followTime, dt);
     this.y = smooth(this.y, target.y, cameraConfig.followTime, dt);
-    this.write(x, y);
+    this.write(x, y, shake);
   }
 
   private target(x: number, y: number): { x: number; y: number } {
@@ -35,8 +35,11 @@ export class CameraRig {
     };
   }
 
-  private write(x: number, y: number): void {
+  private write(x: number, y: number, shake = { x: 0, y: 0 }): void {
     // Arredonda junto com o personagem; separados, ele tremeria 1 pixel ao correr.
-    this.camera.setScroll(Math.round(x) - Math.round(x - this.x), Math.round(y) - Math.round(y - this.y));
+    this.camera.setScroll(
+      Math.round(x) - Math.round(x - this.x) + shake.x,
+      Math.round(y) - Math.round(y - this.y) + shake.y,
+    );
   }
 }

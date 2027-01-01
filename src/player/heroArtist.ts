@@ -2,7 +2,7 @@ import { PixelCanvas, type Point } from '../art/PixelCanvas';
 import type { HeroPose } from './heroPoses';
 
 /** Tamanho de cada quadro e posição do chão dentro dele. */
-export const HERO_FRAME = { width: 80, height: 76, originX: 40, originY: 72 } as const;
+export const HERO_FRAME = { width: 96, height: 84, originX: 48, originY: 80 } as const;
 
 const C = {
   coat: '#1d1a24',

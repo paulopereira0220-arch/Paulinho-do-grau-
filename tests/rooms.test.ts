@@ -36,6 +36,13 @@ describe('salas', () => {
       }
     });
 
+    it('os inimigos nascem em pé, fora das paredes', () => {
+      for (const { x, y } of room.enemies) {
+        expect(isSolid(room, x, y)).toBe(false);
+        expect(isSolid(room, x, y + 1)).toBe(true);
+      }
+    });
+
     it('as bordas são fechadas, menos nas portas', () => {
       const width = room.tiles[0]!.length;
       const height = room.tiles.length;
@@ -58,7 +65,7 @@ describe('salas', () => {
   });
 
   it('recusa sala com linha torta ou tile desconhecido', () => {
-    const base = { id: 'X', name: 'X', spawn: { x: 0, y: 0 }, doors: [] };
+    const base = { id: 'X', name: 'X', spawn: { x: 0, y: 0 }, doors: [], enemies: [] };
     expect(() => parseRoom({ ...base, tiles: ['##', '#'] }, 'X')).toThrow('linha 1');
     expect(() => parseRoom({ ...base, tiles: ['#?'] }, 'X')).toThrow('"?"');
   });

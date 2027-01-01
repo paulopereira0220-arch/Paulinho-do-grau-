@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AbilityId } from '../src/abilities/abilities';
 import { STEP_SECONDS } from '../src/core/FixedStepper';
-import { playerConfig } from '../src/data';
-import { InputManager } from '../src/input/InputManager';
-import { Player } from '../src/player/Player';
-import { EventBus } from '../src/services/EventBus';
 import { tileToWorld } from '../src/world/roomData';
 import { rooms } from '../src/world/roomRegistry';
-import { RoomBody } from './helpers';
+import { createPlayer, RoomBody } from './helpers';
 
 const LEDGE_TOP = 12 * 16;
 
@@ -22,10 +18,9 @@ interface Attempt {
 
 /** Tenta subir na saliência de 6 tiles da sala T1, com a colisão do mapa real. */
 function climbs({ tile, right, second, dash }: Attempt, abilities: AbilityId[]): boolean {
-  const input = new InputManager(new EventBus(), 'touch');
   const start = tileToWorld({ x: tile, y: 17 });
   const body = new RoomBody(rooms.get('T1')!, start.x, start.y);
-  const player = new Player(playerConfig, body, input, new EventBus(), { hasAbility: (id) => abilities.includes(id) });
+  const { input, player } = createPlayer(body, abilities);
   for (let i = 0; i < 90; i++) {
     if (i === 3) input.press('jump', 'a');
     if (i === 3 + right) input.press('right', 'd');

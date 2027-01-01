@@ -3,18 +3,13 @@ import type { AbilityId } from '../src/abilities/abilities';
 import { STEP_SECONDS } from '../src/core/FixedStepper';
 import { playerConfig } from '../src/data';
 import type { Action } from '../src/input/actions';
-import { InputManager } from '../src/input/InputManager';
-import { Player } from '../src/player/Player';
-import { EventBus } from '../src/services/EventBus';
-import { FakeBody } from './helpers';
+import { createPlayer, FakeBody } from './helpers';
 
 const TILE = 16;
 
 function setup(abilities: AbilityId[] = []) {
-  const bus = new EventBus();
-  const input = new InputManager(bus, 'touch');
   const body = new FakeBody();
-  const player = new Player(playerConfig, body, input, bus, { hasAbility: (id) => abilities.includes(id) });
+  const { bus, input, player } = createPlayer(body, abilities);
   const events: string[] = [];
   bus.on('player:jumped', ({ double }) => events.push(double ? 'pulo duplo' : 'pulo'));
   bus.on('player:dashed', () => events.push('dash'));

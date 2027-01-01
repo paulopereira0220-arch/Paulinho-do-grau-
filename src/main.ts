@@ -12,7 +12,7 @@ for (const type of ['gesturestart', 'dblclick', 'contextmenu']) {
 document.addEventListener(
   'touchmove',
   (event) => {
-    if (!(event.target instanceof Element && event.target.closest('.debug-output'))) event.preventDefault();
+    if (!(event.target instanceof Element && event.target.closest('.debug-body'))) event.preventDefault();
   },
   { passive: false },
 );

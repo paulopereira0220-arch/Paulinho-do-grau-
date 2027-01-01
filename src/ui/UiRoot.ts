@@ -1,6 +1,7 @@
 import type { Services } from '../services';
 import { DebugPanel } from './DebugPanel';
 import { el } from './dom';
+import { Hud } from './Hud';
 import { PauseScreen } from './PauseScreen';
 import { TitleScreen, type TitleCallbacks } from './TitleScreen';
 
@@ -16,6 +17,7 @@ export class UiRoot {
   private readonly title: TitleScreen;
   private readonly pauseScreen: PauseScreen;
   private readonly pauseButton = el('button', 'pause-button', el('i', ''), el('i', ''));
+  private readonly hud: Hud;
   private readonly toast = el('p', 'toast');
   private toastTimer = 0;
   private mode: 'title' | 'game' = 'title';
@@ -38,7 +40,8 @@ export class UiRoot {
       el('div', 'rotate-phone'),
       el('p', 'rotate-text', 'Gire o celular para jogar deitado'),
     );
-    parent.append(this.pauseButton, this.title.element, this.pauseScreen.element, this.toast, rotate);
+    this.hud = new Hud(bus);
+    parent.append(this.hud.element, this.pauseButton, this.title.element, this.pauseScreen.element, this.toast, rotate);
     if (debug) parent.append(new DebugPanel(services, callbacks.onTeleport).element);
 
     bus.on('pause:changed', () => this.refresh());
@@ -70,6 +73,7 @@ export class UiRoot {
     const playing = this.mode === 'game';
     this.title.element.hidden = playing;
     this.pauseScreen.element.hidden = !(playing && pause.has('menu'));
+    this.hud.element.hidden = !playing;
     this.pauseButton.hidden = !playing || pause.has('menu');
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }

@@ -1,49 +1,137 @@
+import type { AttackPhase } from '../core/combat/AttackTimeline';
+import type { Combatant, CombatSystem, Hit, HitOutcome } from '../core/combat/CombatSystem';
+import { bodyRect, type Rect } from '../core/geometry';
 import { StateMachine } from '../core/state-machine/StateMachine';
-import type { PlayerConfig } from '../data';
+import type { CombatConfig, PlayerConfig } from '../data';
 import type { InputManager } from '../input/InputManager';
 import type { EventBus } from '../services/EventBus';
+import type { Vitals } from '../services/Vitals';
+import { PlayerCombat, type PlayerActionName } from './PlayerCombat';
 import { PlayerMotor, type PhysicsBody } from './PlayerMotor';
+import { AirAttackState } from './states/AirAttackState';
+import { AttackState } from './states/AttackState';
 import { DashState } from './states/DashState';
+import { DeadState } from './states/DeadState';
+import { DimensionalState } from './states/DimensionalState';
 import { DoubleJumpState } from './states/DoubleJumpState';
+import { ExecuteState } from './states/ExecuteState';
 import { FallState } from './states/FallState';
+import { HurtState } from './states/HurtState';
 import { IdleState } from './states/IdleState';
 import { JumpState } from './states/JumpState';
+import { ParryState } from './states/ParryState';
 import { RunState } from './states/RunState';
 import type { AbilitySource, PlayerContext, PlayerStateName } from './states/types';
 
+export interface PlayerParts {
+  config: PlayerConfig;
+  combatConfig: CombatConfig;
+  body: PhysicsBody;
+  input: InputManager;
+  bus: EventBus;
+  abilities: AbilitySource;
+  vitals: Vitals;
+  system: CombatSystem;
+}
+
 /** Lógica do jogador. O desenho fica em PlayerView. */
-export class Player {
+export class Player implements Combatant {
+  readonly team = 'player';
+  readonly isCounterOpen = false;
+  readonly isExecutable = false;
   private readonly motor: PlayerMotor;
+  private readonly combat: PlayerCombat;
   private readonly machine: StateMachine<PlayerContext, PlayerStateName>;
 
-  constructor(config: PlayerConfig, body: PhysicsBody, input: InputManager, bus: EventBus, abilities: AbilitySource) {
+  constructor(private readonly parts: PlayerParts) {
+    const { config, combatConfig, body, input, bus, abilities, vitals, system } = parts;
     this.motor = new PlayerMotor(config, body);
-    this.machine = new StateMachine(
-      { config, input, motor: this.motor, bus, abilities },
-      [IdleState, RunState, JumpState, DoubleJumpState, FallState, DashState],
+    this.combat = new PlayerCombat(combatConfig, vitals, system, this, this.motor, config.body, bus);
+    system.add(this);
+    this.machine = new StateMachine<PlayerContext, PlayerStateName>(
+      {
+        config,
+        input,
+        motor: this.motor,
+        combat: this.combat,
+        bus,
+        abilities,
+        position: () => ({ x: this.x, y: this.y }),
+        timeInState: () => this.machine.elapsed,
+      },
+      [
+        IdleState,
+        RunState,
+        JumpState,
+        DoubleJumpState,
+        FallState,
+        DashState,
+        AttackState,
+        AirAttackState,
+        DimensionalState,
+        ParryState,
+        ExecuteState,
+        HurtState,
+        DeadState,
+      ],
       'idle',
     );
+  }
+
+  get x(): number {
+    return this.parts.body.x;
+  }
+
+  get y(): number {
+    return this.parts.body.y;
+  }
+
+  get hurtbox(): Rect {
+    const { width, height } = this.parts.config.body;
+    return bodyRect(this.x, this.y, width, height);
   }
 
   get state(): PlayerStateName {
     return this.machine.current;
   }
 
+  get action(): { name: PlayerActionName; phase: AttackPhase } | null {
+    return this.combat.action;
+  }
+
   get facing(): 1 | -1 {
     return this.motor.facing;
   }
 
-  get velocityY(): number {
-    return this.motor.velocityY;
-  }
-
   get isInvulnerable(): boolean {
-    return this.motor.isInvulnerable;
+    return this.motor.isInvulnerable || this.combat.isInvulnerable;
   }
 
   fixedUpdate(dt: number): void {
     this.motor.sense(dt);
+    this.combat.sense(dt);
     this.machine.update(dt);
     this.motor.apply(dt);
+  }
+
+  takeHit({ amount, direction }: Hit): HitOutcome {
+    const { player, parry } = this.parts.combatConfig;
+    if (this.state === 'dead' || this.isInvulnerable) return 'ignored';
+    if (this.combat.isParrying) {
+      this.motor.face(direction === 1 ? -1 : 1);
+      this.combat.protect(parry.safeTime);
+      this.machine.change('idle');
+      return 'parried';
+    }
+    this.parts.vitals.damage(amount);
+    this.combat.protect(player.hurtInvulnerability);
+    this.motor.push(direction * player.hurtPush.x, player.hurtPush.y);
+    this.machine.change(this.parts.vitals.health.isEmpty ? 'dead' : 'hurt');
+    return 'damaged';
+  }
+
+  /** O jogador não fica atordoado quando um inimigo defende. */
+  onParried(): void {
+    this.combat.resetCombo();
   }
 }

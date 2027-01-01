@@ -1,0 +1,13 @@
+import type { EventBus } from './EventBus';
+
+/** Vibração leve nos golpes, nos aparelhos que permitem (no iPhone o navegador não deixa). */
+export class Haptics {
+  constructor(bus: EventBus) {
+    bus.on('combat:hit', ({ target, critical }) => this.vibrate(target === 'player' ? 45 : critical ? 30 : 12));
+    bus.on('combat:parried', () => this.vibrate(25));
+  }
+
+  private vibrate(milliseconds: number): void {
+    navigator.vibrate?.(milliseconds);
+  }
+}

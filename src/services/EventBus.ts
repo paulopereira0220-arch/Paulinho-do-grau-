@@ -1,4 +1,12 @@
+import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
+
+import type { PlayerAttackName } from '../player/PlayerCombat';
+
+interface Place {
+  x: number;
+  y: number;
+}
 
 /** Todos os eventos do jogo e o que cada um carrega. */
 export interface GameEvents {
@@ -9,6 +17,31 @@ export interface GameEvents {
   'player:jumped': { double: boolean };
   'player:dashed': undefined;
   'player:landed': undefined;
+  /** Saiu um golpe: hora de desenhar e fazer barulho, tenha acertado ou não. */
+  'player:attack': Place & { name: PlayerAttackName; facing: 1 | -1; range: number };
+  /** Tentou usar o Corte Dimensional sem fervor. */
+  'player:denied': undefined;
+  'player:died': undefined;
+  'player:vitals': {
+    health: number;
+    maxHealth: number;
+    fervor: number;
+    maxFervor: number;
+    dimensionalCost: number;
+  };
+  'dimensional:charge': Place & { facing: 1 | -1; range: number; seconds: number };
+  'dimensional:end': undefined;
+  'combat:hit': Place & {
+    amount: number;
+    critical: boolean;
+    strength: HitStrength;
+    direction: 1 | -1;
+    target: Team;
+    hitStop: number;
+  };
+  'combat:parried': Place;
+  'combat:posture-broken': Place;
+  'enemy:died': Place;
   'room:change': { roomId: string; doorId: string };
   'room:entered': { roomId: string; name: string };
   'room:unknown': { roomId: string };

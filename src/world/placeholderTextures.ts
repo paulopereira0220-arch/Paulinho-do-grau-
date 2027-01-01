@@ -1,5 +1,15 @@
 import type Phaser from 'phaser';
 import { PixelCanvas } from '../art/PixelCanvas';
+import {
+  DIGIT_FRAME,
+  drawDigit,
+  drawSlash,
+  drawSpark,
+  SLASH_FRAME,
+  SLASH_STEPS,
+  type SlashKind,
+} from '../effects/effectArt';
+import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies/training-dummy/dummyArtist';
 import { drawHero, HERO_FRAME } from '../player/heroArtist';
 import { HERO_POSES, type HeroAnimation } from '../player/heroPoses';
 import { paintFar, paintFog, paintMiddle, paintNear, paintSky } from './graveyardArt';
@@ -9,6 +19,10 @@ import { TILE_SIZE } from './roomData';
 // uma imagem com a mesma chave; o resto do jogo não muda.
 export const TEXTURES = {
   player: 'player',
+  dummy: 'training-dummy',
+  slash: 'fx-slash',
+  digits: 'fx-digits',
+  spark: 'fx-spark',
   tiles: 'tiles',
   grass: 'grass',
   wall: 'wall',
@@ -92,27 +106,39 @@ function paintGrass(): PixelCanvas {
   return canvas;
 }
 
-function addPlayer(textures: Phaser.Textures.TextureManager): void {
-  const frames = Object.entries(HERO_POSES).flatMap(([name, poses]) =>
-    poses.map((pose, index) => ({ name: playerFrame(name as HeroAnimation, index), pose })),
-  );
-  const { width, height } = HERO_FRAME;
+/** Monta uma folha de quadros com nome a partir de desenhos feitos por código. */
+function addSheet(
+  textures: Phaser.Textures.TextureManager,
+  key: string,
+  { width, height }: { width: number; height: number },
+  frames: readonly { name: string; draw: () => PixelCanvas }[],
+): void {
   const columns = 8;
-  addTexture(
-    textures,
-    TEXTURES.player,
-    width * columns,
-    height * Math.ceil(frames.length / columns),
-    (ctx, texture) => {
-      frames.forEach(({ name, pose }, i) => {
-        const x = (i % columns) * width;
-        const y = Math.floor(i / columns) * height;
-        drawHero(pose).drawTo(ctx, x, y);
-        texture.add(name, 0, x, y, width, height);
-      });
-    },
-  );
+  addTexture(textures, key, width * columns, height * Math.ceil(frames.length / columns), (ctx, texture) => {
+    frames.forEach(({ name, draw }, i) => {
+      const x = (i % columns) * width;
+      const y = Math.floor(i / columns) * height;
+      draw().drawTo(ctx, x, y);
+      texture.add(name, 0, x, y, width, height);
+    });
+  });
 }
+
+const playerFrames = () =>
+  Object.entries(HERO_POSES).flatMap(([name, poses]) =>
+    poses.map((pose, index) => ({ name: playerFrame(name as HeroAnimation, index), draw: () => drawHero(pose) })),
+  );
+
+const dummyFrames = () =>
+  ([...Object.keys(DUMMY_POSES), 'fallen'] as DummyFrame[]).map((name) => ({ name, draw: () => drawDummy(name) }));
+
+const slashFrames = () =>
+  (['attack1', 'attack2', 'attack3', 'airAttack', 'execute'] satisfies SlashKind[]).flatMap((kind) =>
+    Array.from({ length: SLASH_STEPS }, (_, step) => ({ name: `${kind}-${step}`, draw: () => drawSlash(kind, step) })),
+  );
+
+const digitFrames = () =>
+  Array.from({ length: 10 }, (_, digit) => ({ name: `${digit}`, draw: () => drawDigit(digit) }));
 
 export function createPlaceholderTextures(textures: Phaser.Textures.TextureManager): void {
   addPixels(textures, TEXTURES.wall, () => {
@@ -127,7 +153,11 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addPixels(textures, TEXTURES.middle, paintMiddle);
   addPixels(textures, TEXTURES.near, paintNear);
   addPixels(textures, TEXTURES.fog, paintFog);
-  addPlayer(textures);
+  addSheet(textures, TEXTURES.player, HERO_FRAME, playerFrames());
+  addSheet(textures, TEXTURES.dummy, DUMMY_FRAME, dummyFrames());
+  addSheet(textures, TEXTURES.slash, SLASH_FRAME, slashFrames());
+  addSheet(textures, TEXTURES.digits, DIGIT_FRAME, digitFrames());
+  addPixels(textures, TEXTURES.spark, drawSpark);
   // Cantos escuros, para o olhar ir para o centro.
   addTexture(textures, TEXTURES.vignette, 200, 90, (ctx) => {
     const glow = ctx.createRadialGradient(100, 45, 30, 100, 45, 112);
