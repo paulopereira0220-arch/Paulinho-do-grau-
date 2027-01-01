@@ -1,9 +1,11 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { EventBus } from '../services/EventBus';
 import type { BodyPart } from './bodyPart';
 
 const GRAVITY = 820;
 const QUARTER = Math.PI / 2;
+/** Até quanto um pedaço sobe para sair do chão em que afundou. Dentro de uma parede não há fim: sem limite, o jogo travava. */
+const MAX_CLIMB = 32;
 
 interface Piece {
   part: BodyPart;
@@ -101,6 +103,7 @@ export class BrokenBody<Name extends string> {
   rip(name: Name, vx: number, vy: number, size = 1): void {
     const piece = this.pieces.get(name)!;
     if (piece.loose) return;
+    this.freeFromWall(piece);
     Object.assign(piece, { loose: true, vx, vy, spin: (vx / 26) * (0.7 + Math.random() * 0.6) });
     if (size > 0) this.bus.emit('gore:rip', { x: piece.x, y: piece.y, direction: vx < 0 ? -1 : 1, size });
   }
@@ -139,6 +142,12 @@ export class BrokenBody<Name extends string> {
     for (const { image } of this.pieces.values()) image.destroy();
   }
 
+  /** Corpo encostado na parede: o pedaço que ficou dentro dela volta na direção do corpo antes de voar. */
+  private freeFromWall(piece: Piece): void {
+    const gap = this.place.x - piece.x;
+    for (let moved = 0; moved < Math.abs(gap) && this.solidAt(piece.x, piece.y); moved++) piece.x += Math.sign(gap);
+  }
+
   private fly(piece: Piece, dt: number): void {
     const { image, part } = piece;
     // Pedaço comprido sempre termina deitado: a volta mais próxima em que o lado fino fica para baixo.
@@ -165,7 +174,7 @@ export class BrokenBody<Name extends string> {
           power: 0.6,
         });
       }
-      while (this.solidAt(piece.x, piece.y + lying - 1)) piece.y -= 1;
+      for (let up = 0; up < MAX_CLIMB && this.solidAt(piece.x, piece.y + lying - 1); up++) piece.y -= 1;
       piece.vy = piece.vy > 120 ? piece.vy * -0.32 : 0;
       piece.vx *= 0.6;
       // Ele assenta deitado em vez de parar na quina.
