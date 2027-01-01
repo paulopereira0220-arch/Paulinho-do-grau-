@@ -1,0 +1,28 @@
+{
+  "width": 216,
+  "height": 150,
+  "columns": 8,
+  "originX": 92,
+  "originY": 138,
+  "anims": {
+    "idle": [0, 6],
+    "walk": [6, 8],
+    "mawReady": [14, 4],
+    "maw": [18, 2],
+    "mawEnd": [20, 3],
+    "tailReady": [23, 3],
+    "tail": [26, 3],
+    "tailEnd": [29, 2],
+    "spitReady": [31, 3],
+    "spit": [34, 2],
+    "spitEnd": [36, 2],
+    "burrowReady": [38, 4],
+    "burrow": [42, 3],
+    "burrowEnd": [45, 3],
+    "hurt": [48, 1],
+    "stunned": [49, 4],
+    "broken": [53, 4],
+    "shut": [57, 1],
+    "open": [58, 1]
+  }
+}

@@ -29,7 +29,11 @@ export function buildMap(
 ): MapModel {
   const { visitedRooms, roomId } = state.progress;
   const model: MapModel = { rooms: [], exits: [], shortcuts: [], altars: [], blocked: [], player: null };
-  const visited = rooms.filter((room) => room.map && visitedRooms.includes(room.id));
+  // Cada mundo tem o seu mapa.
+  const world = rooms.find(({ id }) => id === roomId)?.world ?? null;
+  const visited = rooms.filter(
+    (room) => room.map && visitedRooms.includes(room.id) && (world === null || room.world === world),
+  );
   const spot = (room: RoomData, tileX: number, tileY: number): Spot => ({
     x: room.map!.x + tileX / SCREEN.width,
     y: room.map!.y + tileY / SCREEN.height,

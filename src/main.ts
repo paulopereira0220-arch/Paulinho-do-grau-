@@ -1,5 +1,7 @@
 import { App } from './App';
 import { loadEnemyArt } from './enemies/sprites/enemyArt';
+import { loadFiendArt } from './enemies/fiend/fiendArt';
+import { loadShotArt } from './enemies/projectiles/shotArt';
 import { loadHeroArt } from './player/sprites/heroArt';
 import { loadSwordArt } from './weapons/swordArt';
 import { ErrorLog } from './services/ErrorLog';
@@ -26,7 +28,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch((error: unknown) => errors.record(error));
 }
 
-await Promise.all([loadEnemyArt(), loadHeroArt(), loadSwordArt()]);
+await Promise.all([loadEnemyArt(), loadFiendArt(), loadShotArt(), loadHeroArt(), loadSwordArt()]);
 new App(
   document.querySelector<HTMLElement>('#game')!,
   document.querySelector<HTMLElement>('#ui')!,

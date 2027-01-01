@@ -1,6 +1,7 @@
 {
   "id": "S10",
   "name": "Relicário",
+  "world": "blood",
   "theme": "crypt",
   "map": {"x": 4, "y": 0},
   "spawn": {"x": 4, "y": 17},

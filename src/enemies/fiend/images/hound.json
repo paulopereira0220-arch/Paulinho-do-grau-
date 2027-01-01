@@ -1,0 +1,23 @@
+{
+  "width": 192,
+  "height": 124,
+  "columns": 8,
+  "originX": 92,
+  "originY": 114,
+  "anims": {
+    "idle": [0, 6],
+    "walk": [6, 8],
+    "biteReady": [14, 4],
+    "bite": [18, 2],
+    "biteEnd": [20, 3],
+    "pounceReady": [23, 4],
+    "pounce": [27, 2],
+    "pounceEnd": [29, 3],
+    "spewReady": [32, 4],
+    "spew": [36, 2],
+    "spewEnd": [38, 2],
+    "hurt": [40, 1],
+    "stunned": [41, 4],
+    "broken": [45, 4]
+  }
+}

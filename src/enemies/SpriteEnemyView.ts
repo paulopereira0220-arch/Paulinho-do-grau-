@@ -3,9 +3,11 @@ import { HitFlash } from '../core/components/HitFlash';
 import { effectsConfig } from '../data';
 import { GrabbedBody } from '../effects/GrabbedBody';
 import { SLASH_STEPS } from '../effects/effectArt';
-import { enemyTexture, TEXTURES } from '../world/placeholderTextures';
+import { enemyTexture, TEXTURES, victimTexture } from '../world/placeholderTextures';
 import { ENEMY_ART, type EnemyArt, type EnemyArtId } from './sprites/enemyArt';
 import { frameOf, pointIn } from './sprites/rig';
+import { victimParts } from './sprites/victimParts';
+import { UPRIGHT } from '../core/combat/grabScript';
 import type { Enemy, EnemyParts, EnemyView } from './Enemy';
 import { EnemyBars } from './EnemyBars';
 
@@ -111,7 +113,18 @@ export class SpriteEnemyView implements EnemyView {
   private breakApart(): GrabbedBody {
     this.image.setVisible(false);
     const { bus, solidAt } = this.stage;
-    return new GrabbedBody(this.scene, this.sprite.art, bus, solidAt);
+    const { art } = this.sprite;
+    const { rig, scale } = ENEMY_ART[art];
+    const hip = Math.min(rig.legs[0].top, rig.legs[1].top);
+    const victim = {
+      texture: victimTexture(art),
+      parts: victimParts(art),
+      hip: { x: rig.centerX, y: hip },
+      legs: (rig.height - hip) * scale,
+      scale,
+      shape: UPRIGHT,
+    };
+    return new GrabbedBody(this.scene, victim, bus, solidAt);
   }
 
   /** A brasa cresce até a hora do golpe. */

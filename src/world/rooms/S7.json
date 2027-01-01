@@ -1,6 +1,7 @@
 {
   "id": "S7",
   "name": "Torre do sino",
+  "world": "blood",
   "theme": "crypt",
   "map": {"x": 7, "y": -2},
   "spawn": {"x": 4, "y": 61},

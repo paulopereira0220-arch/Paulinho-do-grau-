@@ -1,0 +1,173 @@
+{
+  "maxHealth": 160,
+  "maxPosture": 115,
+  "postureRecovery": 8,
+  "postureDelay": 2.5,
+  "hurtTime": 0.28,
+  "parriedTime": 1.3,
+  "brokenTime": 2.8,
+  "dyingTime": 1.5,
+  "gore": 1.8,
+  "ashes": 18,
+  "coins": 10,
+  "push": 6,
+  "gravity": 1300,
+  "body": {
+    "width": 44,
+    "height": 92
+  },
+  "walkSpeed": 34,
+  "rest": {
+    "min": 0.5,
+    "max": 1.0
+  },
+  "keep": 76,
+  "steady": true,
+  "dormant": {
+    "distance": 104,
+    "time": 0.75
+  },
+  "grab": {
+    "below": 0.5,
+    "head": {
+      "x": 26,
+      "y": 58
+    },
+    "lay": 1.5708,
+    "raise": 0.62,
+    "thick": 14,
+    "belly": 0
+  },
+  "moves": [
+    {
+      "name": "maw",
+      "kind": "strike",
+      "near": 0,
+      "far": 104,
+      "weight": 3,
+      "attack": {
+        "damage": 30,
+        "posture": 0,
+        "windup": 0.6,
+        "active": 0.12,
+        "recovery": 0.7,
+        "range": 74,
+        "top": -54,
+        "height": 50,
+        "lunge": 50,
+        "hitStop": 0.14
+      },
+      "ember": {
+        "x": 24,
+        "y": -84
+      },
+      "slams": false,
+      "around": false,
+      "combo": null,
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 0,
+      "time": 0
+    },
+    {
+      "name": "tail",
+      "kind": "strike",
+      "near": 0,
+      "far": 70,
+      "weight": 2,
+      "attack": {
+        "damage": 20,
+        "posture": 0,
+        "windup": 0.48,
+        "active": 0.22,
+        "recovery": 0.5,
+        "range": 46,
+        "top": -40,
+        "height": 40,
+        "lunge": 0,
+        "hitStop": 0.1
+      },
+      "ember": {
+        "x": -36,
+        "y": -24
+      },
+      "slams": true,
+      "around": true,
+      "combo": null,
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 0,
+      "time": 0
+    },
+    {
+      "name": "spit",
+      "kind": "cast",
+      "near": 90,
+      "far": 340,
+      "weight": 3,
+      "attack": {
+        "damage": 0,
+        "posture": 0,
+        "windup": 0.58,
+        "active": 0.1,
+        "recovery": 0.5,
+        "range": 10,
+        "top": -10,
+        "height": 10,
+        "lunge": 0,
+        "hitStop": 0.08
+      },
+      "ember": {
+        "x": 36,
+        "y": -76
+      },
+      "slams": false,
+      "around": false,
+      "combo": null,
+      "quake": null,
+      "shots": {
+        "count": 3,
+        "spread": 0.3,
+        "look": "acid",
+        "x": 40,
+        "y": -72
+      },
+      "spout": null,
+      "speed": 0,
+      "time": 0
+    },
+    {
+      "name": "burrow",
+      "kind": "burrow",
+      "near": 70,
+      "far": 360,
+      "weight": 2,
+      "attack": {
+        "damage": 28,
+        "posture": 0,
+        "windup": 0.6,
+        "active": 0.14,
+        "recovery": 0.7,
+        "range": 24,
+        "top": -110,
+        "height": 110,
+        "lunge": 0,
+        "hitStop": 0.14
+      },
+      "ember": {
+        "x": 10,
+        "y": -10
+      },
+      "slams": false,
+      "around": false,
+      "combo": null,
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 210,
+      "time": 1.5
+    }
+  ]
+}

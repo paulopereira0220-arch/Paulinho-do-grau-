@@ -2,7 +2,7 @@ import type { Combatant, CombatSystem, Hit, HitOutcome, Swing, Team } from '../.
 import type { Rect } from '../../core/geometry';
 import type { AttackConfig, ProjectilesConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
-import type { Projectile } from './Projectile';
+import type { Projectile, ShotLook } from './Projectile';
 
 const attackOf = (damage: number, size: number): AttackConfig => ({
   damage,
@@ -17,9 +17,8 @@ const attackOf = (damage: number, size: number): AttackConfig => ({
   hitStop: 0.05,
 });
 
-/** Bola de fogo do diabrete. As garras a destroem, e o aparo a devolve para quem atirou. */
+/** Bola de fogo, caveira ou ácido. As garras a destroem, e o aparo a devolve para quem atirou. */
 export class Fireball implements Projectile {
-  readonly kind = 'fireball';
   readonly isCounterOpen = false;
   readonly isExecutable = false;
   team: Team = 'enemy';
@@ -39,6 +38,7 @@ export class Fireball implements Projectile {
     public y: number,
     public velocityX: number,
     private velocityY: number,
+    readonly kind: ShotLook = 'fireball',
   ) {
     this.previous = { x, y };
     this.life = config.life;
@@ -96,6 +96,6 @@ export class Fireball implements Projectile {
     if (this.isGone) return;
     this.isGone = true;
     this.system.remove(this);
-    this.bus.emit('projectile:burst', { x: this.x, y: this.y });
+    this.bus.emit('projectile:burst', { x: this.x, y: this.y, look: this.kind });
   }
 }

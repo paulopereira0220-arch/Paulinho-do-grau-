@@ -27,7 +27,7 @@ export class WorldScreen {
     this.message,
     this.back,
   );
-  private onPick: () => void = () => undefined;
+  private onPick: (worldId: string) => void = () => undefined;
   private entering = false;
   private freed: ChainBreak | null = null;
 
@@ -41,7 +41,7 @@ export class WorldScreen {
   }
 
   /** `flags` são as marcas do save que vai ser jogado. */
-  open(flags: readonly string[], onPick: () => void): void {
+  open(flags: readonly string[], onPick: (worldId: string) => void): void {
     this.onPick = onPick;
     this.entering = false;
     this.message.textContent = '';
@@ -50,7 +50,7 @@ export class WorldScreen {
   }
 
   /** Chegou pelo portal: antes da escolha, as correntes do próximo mundo se quebram. */
-  free(flag: string, flags: readonly string[], note: string | null, onPick: () => void): void {
+  free(flag: string, flags: readonly string[], note: string | null, onPick: (worldId: string) => void): void {
     const world = worldsConfig.find(({ opensAfter }) => opensAfter !== null && worldFlag(opensAfter) === flag);
     this.open(flags, onPick);
     if (!world) return;
@@ -108,7 +108,7 @@ export class WorldScreen {
     }
     button.addEventListener('click', () => {
       if (this.entering) return;
-      if (open && world.ready) this.enter(button);
+      if (open && world.start) this.enter(button, world.id);
       else this.refuse(button, open ? 'Este mundo ainda está sendo criado' : this.condition(world));
     });
     return button;
@@ -129,14 +129,14 @@ export class WorldScreen {
     }
   }
 
-  private enter(button: HTMLElement): void {
+  private enter(button: HTMLElement, worldId: string): void {
     this.entering = true;
     this.bus.emit('world:entered');
     button.classList.add('is-entering');
     this.list.classList.add('is-leaving');
     window.setTimeout(() => {
       this.list.classList.remove('is-leaving');
-      this.onPick();
+      this.onPick(worldId);
     }, ENTER_MS);
   }
 }

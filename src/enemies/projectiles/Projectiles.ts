@@ -3,7 +3,7 @@ import { projectilesConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
 import { Fireball } from './Fireball';
 import { Geyser } from './Geyser';
-import type { Projectile } from './Projectile';
+import type { GeyserLook, Projectile, ShotLook } from './Projectile';
 import { Shockwave } from './Shockwave';
 
 /** Tudo o que foi atirado na sala. */
@@ -17,12 +17,19 @@ export class Projectiles {
   ) {}
 
   /** Sai em linha reta na direção do alvo. `turn` desvia a mira, em radianos, para os tiros em leque. */
-  shoot(shooter: Combatant, x: number, y: number, target: { x: number; y: number }, turn = 0): void {
-    const { fireball } = projectilesConfig;
+  shoot(
+    shooter: Combatant,
+    x: number,
+    y: number,
+    target: { x: number; y: number },
+    turn = 0,
+    look: ShotLook = 'fireball',
+  ): void {
+    const config = projectilesConfig[look];
     const angle = Math.atan2(target.y - y, target.x - x) + turn;
-    const vx = Math.cos(angle) * fireball.speed;
-    const vy = Math.sin(angle) * fireball.speed;
-    this.active.add(new Fireball(fireball, this.system, this.bus, this.solidAt, shooter, x, y, vx, vy));
+    const vx = Math.cos(angle) * config.speed;
+    const vy = Math.sin(angle) * config.speed;
+    this.active.add(new Fireball(config, this.system, this.bus, this.solidAt, shooter, x, y, vx, vy, look));
     this.bus.emit('enemy:shot');
   }
 
@@ -33,10 +40,18 @@ export class Projectiles {
     }
   }
 
-  /** Coluna de sangue em um ponto do chão. Dentro da parede, não nasce. */
-  erupt({ breed }: Combatant, x: number, y: number, delay: number, damage = projectilesConfig.geyser.damage): void {
+  /** Coluna de sangue ou de ácido em um ponto do chão. Dentro da parede, não nasce. */
+  erupt(
+    { breed }: Combatant,
+    x: number,
+    y: number,
+    delay: number,
+    { damage = projectilesConfig.geyser.damage, look = 'blood' as GeyserLook } = {},
+  ): void {
     if (this.solidAt(x, y - 4) || !this.solidAt(x, y + 4)) return;
-    this.active.add(new Geyser({ ...projectilesConfig.geyser, damage }, this.system, this.bus, x, y, delay, breed));
+    this.active.add(
+      new Geyser({ ...projectilesConfig.geyser, damage }, this.system, this.bus, x, y, delay, breed, look),
+    );
   }
 
   fixedUpdate(dt: number): void {

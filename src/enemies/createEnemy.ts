@@ -1,10 +1,20 @@
 import type Phaser from 'phaser';
-import { bellRingerConfig, hereticConfig, impConfig, shieldBearerConfig, trainingDummyConfig } from '../data';
+import {
+  bellRingerConfig,
+  fiendConfigs,
+  type FiendKind,
+  hereticConfig,
+  impConfig,
+  shieldBearerConfig,
+  trainingDummyConfig,
+} from '../data';
 import type { EnemyKind } from '../world/roomData';
 import { ROAR_AT, TEARS } from '../effects/Devouring';
 import { BellRinger } from './bell-ringer/BellRinger';
 import { DemonView } from './bell-ringer/DemonView';
 import type { Enemy, EnemyParts, EnemyView } from './Enemy';
+import { Fiend } from './fiend/Fiend';
+import { FiendView } from './fiend/FiendView';
 import { Imp } from './imp/Imp';
 import { ShieldBearer } from './shield-bearer/ShieldBearer';
 import { SpriteEnemyView } from './SpriteEnemyView';
@@ -100,6 +110,13 @@ const ringerFactory: Factory = (scene, parts) => {
   return { enemy: ringer, view: new DemonView(scene, ringer, sprite) };
 };
 
+const fiendFactory =
+  (kind: FiendKind): Factory =>
+  (scene, parts) => {
+    const enemy = new Fiend(fiendConfigs[kind], parts);
+    return { enemy, view: new FiendView(scene, enemy, kind, parts) };
+  };
+
 /** Um inimigo novo entra aqui e na lista ENEMY_KINDS de world/roomData.ts. */
 const FACTORIES: Record<EnemyKind, Factory> = {
   trainingDummy: dummyFactory(false),
@@ -108,6 +125,10 @@ const FACTORIES: Record<EnemyKind, Factory> = {
   impFlying: impFactory(true),
   shieldBearer: shieldFactory,
   bellRinger: ringerFactory,
+  butcher: fiendFactory('butcher'),
+  hound: fiendFactory('hound'),
+  bones: fiendFactory('bones'),
+  worm: fiendFactory('worm'),
 };
 
 export function createEnemy(kind: EnemyKind, scene: Phaser.Scene, parts: EnemyParts, variant = 0): SpawnedEnemy {

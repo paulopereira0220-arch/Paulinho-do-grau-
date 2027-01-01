@@ -1,6 +1,7 @@
 import type { AttackConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
 import type { Affliction } from './Afflictions';
+import type { GrabShape } from './grabScript';
 import { contactPoint, overlaps, type Rect } from '../geometry';
 
 export type Team = 'player' | 'enemy';
@@ -53,6 +54,7 @@ export interface Combatant {
 
 /** Inimigo que o Paulinho consegue agarrar. Chefes, bonecos e projéteis não têm isto. */
 export interface Captive extends Combatant {
+  readonly grabShape: GrabShape;
   /** Está vivo e sobre um chão na altura `floor`? */
   canBeGrabbed(floor: number): boolean;
   /** Fica preso e vai até `x`, se houver espaço. */

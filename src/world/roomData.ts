@@ -12,6 +12,10 @@ export const ENEMY_KINDS = [
   'impFlying',
   'shieldBearer',
   'bellRinger',
+  'butcher',
+  'hound',
+  'bones',
+  'worm',
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
@@ -68,6 +72,8 @@ const hordeSchema = obj({
 const roomSchema = obj({
   id: str(),
   name: str(),
+  /** Mundo a que pertence (worlds.json). null = sala de teste. */
+  world: nullable(str()),
   theme: oneOf(ROOM_THEMES),
   /** Canto no mapa, em telas. null = sala de teste, fora do mapa. */
   map: nullable(obj({ x: num(-50, 50), y: num(-50, 50) })),

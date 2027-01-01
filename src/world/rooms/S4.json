@@ -1,6 +1,7 @@
 {
   "id": "S4",
   "name": "Cripta alagada",
+  "world": "blood",
   "theme": "crypt",
   "map": {"x": 7, "y": 1},
   "spawn": {"x": 4, "y": 17},

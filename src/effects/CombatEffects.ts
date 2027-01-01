@@ -12,6 +12,9 @@ import { RiftPipeline } from './RiftPipeline';
 
 const VIOLET = 0x8a3ffc;
 const CRITICAL = 0xffd23e;
+/** Cor das faíscas de cada tiro que se desfaz. */
+const BURSTS = { fireball: 0xff8a2a, skull: 0xd8c890, acid: 0xb4e028 } as const;
+
 /** O fundo escurece enquanto o golpe especial acontece. */
 const SPECIAL_GLOOM = 0.7;
 const ACHE_COLORS = { burn: 0xff9a2e, poison: 0xe060d0, chill: 0x9ae6ff } as const;
@@ -88,7 +91,7 @@ export class CombatEffects {
         this.burst(x, y, 0xc8d4dc, 8);
         this.shake('light');
       }),
-      bus.on('projectile:burst', ({ x, y }) => this.burst(x, y, 0xff8a2a, 14)),
+      bus.on('projectile:burst', ({ x, y, look }) => this.burst(x, y, BURSTS[look], 14)),
       bus.on('enemy:slam', ({ x, y, small }) => {
         this.burst(x, y - 4, 0xb8a888, small ? 10 : 20);
         this.shake(small ? 'heavy' : 'dimensional');
@@ -123,8 +126,9 @@ export class CombatEffects {
         this.burst(x, y - 50, 0xffa040, 30);
         this.shake('roar');
       }),
-      bus.on('enemy:geyser', ({ x, y }) => {
-        this.blood.spray(x, y - 40, 1, 10, 1);
+      bus.on('enemy:geyser', ({ x, y, look }) => {
+        if (look === 'acid') this.burst(x, y - 30, BURSTS.acid, 12);
+        else this.blood.spray(x, y - 40, 1, 10, 1);
         this.shake('heavy');
       }),
       bus.on('dimensional:charge', (charge) => {

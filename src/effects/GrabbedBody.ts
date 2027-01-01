@@ -1,10 +1,9 @@
 import type Phaser from 'phaser';
-import { LAST_SLAM, victimPose } from '../core/combat/grabScript';
+import { LAST_SLAM, victimPose, type GrabShape } from '../core/combat/grabScript';
 import { combatConfig } from '../data';
-import { ENEMY_ART, type EnemyArtId } from '../enemies/sprites/enemyArt';
-import { victimParts, type VictimPart } from '../enemies/sprites/victimParts';
+import type { VictimPart } from '../enemies/sprites/victimParts';
 import type { EventBus } from '../services/EventBus';
-import { victimTexture } from '../world/placeholderTextures';
+import type { BodyPart } from './bodyPart';
 import { BrokenBody } from './BrokenBody';
 
 const { cutAt } = combatConfig.grab;
@@ -16,23 +15,33 @@ const TEARS: readonly { at: number; part: VictimPart; vx: number; vy: number; si
   { at: LAST_SLAM, part: 'head', vx: 70, vy: -250, size: 1.1 },
 ];
 
+export interface Victim {
+  texture: string;
+  parts: readonly BodyPart[];
+  /** Quadril dentro da imagem: o corpo gira em volta dele. */
+  hip: { x: number; y: number };
+  /** Tamanho das pernas na tela. */
+  legs: number;
+  scale: number;
+  shape: GrabShape;
+}
+
 /** Um inimigo nas mãos do Paulinho, feito dos pedaços do próprio desenho. Só desenho. */
 export class GrabbedBody {
   private readonly body: BrokenBody<VictimPart>;
   private readonly owned: ReadonlySet<string>;
-  private readonly legs: number;
   private clock = 0;
   private nextSpurt = 0;
 
-  constructor(scene: Phaser.Scene, art: EnemyArtId, bus: EventBus, solidAt: (x: number, y: number) => boolean) {
-    const { rig, scale } = ENEMY_ART[art];
-    const hip = Math.min(rig.legs[0].top, rig.legs[1].top);
-    const parts = victimParts(art);
-    this.legs = (rig.height - hip) * scale;
+  constructor(
+    scene: Phaser.Scene,
+    private readonly victim: Victim,
+    bus: EventBus,
+    solidAt: (x: number, y: number) => boolean,
+  ) {
+    const { texture, parts, hip, scale } = victim;
     this.owned = new Set(parts.map(({ name }) => name));
-    // O corpo gira em volta do quadril, não dos pés.
-    const center = { x: rig.centerX, y: hip };
-    this.body = new BrokenBody<VictimPart>(scene, victimTexture(art), parts, center, scale, 8.5, bus, solidAt);
+    this.body = new BrokenBody<VictimPart>(scene, texture, parts, hip, scale, 8.5, bus, solidAt);
   }
 
   /** `time` é o da cena; depois da última pancada, ele continua sozinho. */
@@ -40,7 +49,7 @@ export class GrabbedBody {
     const before = this.clock;
     this.clock = time ?? this.clock + dt;
     const { body, clock } = this;
-    const { hip, tilt } = victimPose(clock, this.legs);
+    const { hip, tilt } = victimPose(clock, this.victim.legs, this.victim.shape);
     const shiver = clock < cutAt ? Math.round(Math.sin(clock * 60)) : 0;
     // Ele está de frente para o Paulinho, então cai para o lado em que olha.
     body.moveTo({ x: x - facing * hip.x + shiver, y: y + hip.y, facing, rotation: facing * tilt });

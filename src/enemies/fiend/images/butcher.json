@@ -1,0 +1,23 @@
+{
+  "width": 192,
+  "height": 140,
+  "columns": 8,
+  "originX": 90,
+  "originY": 130,
+  "anims": {
+    "idle": [0, 6],
+    "walk": [6, 8],
+    "chopReady": [14, 4],
+    "chop": [18, 2],
+    "chopEnd": [20, 3],
+    "cleaveReady": [23, 4],
+    "cleave": [27, 2],
+    "cleaveEnd": [29, 3],
+    "rushReady": [32, 2],
+    "rush": [34, 4],
+    "rushEnd": [38, 2],
+    "hurt": [40, 1],
+    "stunned": [41, 4],
+    "broken": [45, 4]
+  }
+}

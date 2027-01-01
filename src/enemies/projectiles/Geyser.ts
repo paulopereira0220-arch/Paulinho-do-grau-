@@ -2,9 +2,9 @@ import type { CombatSystem, HitOutcome, Swing } from '../../core/combat/CombatSy
 import { bodyRect, type Rect } from '../../core/geometry';
 import type { ProjectilesConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
-import type { Projectile } from './Projectile';
+import type { GeyserLook, Projectile } from './Projectile';
 
-/** Coluna de sangue que sai do chão. Primeiro avisa, depois fere quem ficou em cima. */
+/** Coluna de sangue ou de ácido que sai do chão. Primeiro avisa, depois fere quem ficou em cima. */
 export class Geyser implements Projectile {
   readonly kind = 'geyser';
   readonly team = 'enemy';
@@ -26,6 +26,7 @@ export class Geyser implements Projectile {
     readonly y: number,
     delay: number,
     readonly breed: string | undefined,
+    readonly look: GeyserLook = 'blood',
   ) {
     const { damage, width, height, warning } = config;
     this.previous = { x, y };
@@ -60,7 +61,7 @@ export class Geyser implements Projectile {
     const before = this.age;
     this.age += dt;
     if (this.age < 0) return;
-    if (before < 0) this.bus.emit('enemy:geyser', { x: this.x, y: this.y });
+    if (before < 0) this.bus.emit('enemy:geyser', { x: this.x, y: this.y, look: this.look });
     if (this.age >= this.config.life) this.isGone = true;
     // Na descida ela já não fere.
     else if (this.progress < 0.7) this.system.strike(this.swing, this.hurtbox);

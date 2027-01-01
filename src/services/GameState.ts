@@ -26,6 +26,8 @@ export interface Progress {
   flags: string[];
   /** Para onde se volta ao morrer. */
   altarRoomId: string;
+  /** Altares usados, do mais antigo ao mais novo: dizem onde se volta em cada mundo. */
+  camps: string[];
   ashes: number;
   dropped: DroppedAshes | null;
   deaths: number;
@@ -116,6 +118,13 @@ export class GameState {
 
   setAltar(roomId: string): void {
     this.current.altarRoomId = roomId;
+    this.current.camps = [...this.current.camps.filter((id) => id !== roomId), roomId];
+  }
+
+  /** Chegou a outro mundo: quem morre ali volta para ali. */
+  travel(roomId: string): void {
+    this.current.altarRoomId = roomId;
+    this.enterRoom(roomId, null);
   }
 
   gainAshes(amount: number): void {
@@ -187,6 +196,7 @@ export class GameState {
       abilities: [...STARTING_ABILITIES],
       flags: [],
       altarRoomId: this.startRoomId,
+      camps: [],
       ashes: 0,
       dropped: null,
       deaths: 0,

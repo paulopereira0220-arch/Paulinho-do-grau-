@@ -3,7 +3,7 @@ import { list, nullable, num, obj, oneOf, str } from '../data/schema';
 import { STARTING_ABILITIES } from '../abilities/abilities';
 import { STARTING_SWORD, type Progress } from './GameState';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 const STORAGE_KEY = 'paulinho-do-grau.save';
 const TEXT_PREFIX = 'PAULINHO:';
 
@@ -56,6 +56,24 @@ const MIGRATIONS: Record<number, Migration> = {
     const fresh = { blessings: [], shrines: [], heard: [], talks: 0, toldDeaths: progress.deaths, killer: null };
     return { version: 5, progress: { ...progress, ...fresh } };
   },
+  // Na versão 6 chegou o segundo mundo, e a S9, que esperava um chefe descartado, saiu do jogo.
+  5: (data) => {
+    const progress = data.progress as Progress;
+    const keep = (id: string) => (id === 'S9' ? 'S8' : id);
+    const { dropped } = progress;
+    return {
+      version: 6,
+      progress: {
+        ...progress,
+        roomId: keep(progress.roomId),
+        doorId: progress.roomId === 'S9' ? null : progress.doorId,
+        altarRoomId: keep(progress.altarRoomId),
+        visitedRooms: [...new Set(progress.visitedRooms.map(keep))],
+        dropped: dropped && { ...dropped, roomId: keep(dropped.roomId) },
+        camps: [keep(progress.altarRoomId)],
+      },
+    };
+  },
 };
 
 const progressSchema = obj({
@@ -65,6 +83,7 @@ const progressSchema = obj({
   abilities: list(str()),
   flags: list(str()),
   altarRoomId: str(),
+  camps: list(str()),
   ashes: num(0),
   dropped: nullable(obj({ roomId: str(), x: num(), y: num(), amount: num(0) })),
   deaths: num(0),

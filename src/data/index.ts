@@ -4,6 +4,10 @@ import audioJson from './audio.json';
 import blessingsJson from './blessings.json';
 import cameraJson from './camera.json';
 import combatJson from './combat.json';
+import bonesJson from './enemies/bones.json';
+import butcherJson from './enemies/butcher.json';
+import houndJson from './enemies/hound.json';
+import wormJson from './enemies/worm.json';
 import bellRingerJson from './enemies/bellRinger.json';
 import hereticJson from './enemies/heretic.json';
 import impJson from './enemies/imp.json';
@@ -338,16 +342,66 @@ const bellRingerSchema = obj({
   devour: obj({ speed: num(1), reach: num(1), maxTime: num(0.1) }),
 });
 
-const projectilesSchema = obj({
-  fireball: obj({
-    speed: num(1),
-    damage: num(0),
-    size: num(1),
-    life: num(0.1),
-    /** Depois de aparada, volta assim. */
-    returnSpeed: num(1),
-    returnDamage: num(0),
+/** Um golpe de um monstro do Vale. `name` é também o nome da animação. */
+const fiendMove = obj({
+  name: str(),
+  kind: oneOf(['strike', 'cast', 'pounce', 'rush', 'burrow']),
+  /** Distâncias do Paulinho em que ele serve. */
+  near: num(0),
+  far: num(1),
+  /** Quanto maior, mais vezes é sorteado. */
+  weight: num(0.1),
+  attack,
+  /** Onde a brasa de aviso brilha, a partir dos pés. */
+  ember: obj({ x: num(), y: num() }),
+  /** Treme o chão ao acertar. */
+  slams: bool(),
+  /** Acerta os dois lados. */
+  around: bool(),
+  combo: nullable(obj({ hits: num(2), windup: num(0) })),
+  /** Solta uma onda para cada lado, a esta distância. */
+  quake: nullable(obj({ from: num() })),
+  shots: nullable(obj({ count: num(1), spread: num(0), look: oneOf(['skull', 'acid']), x: num(), y: num() })),
+  /** Fila de colunas de ácido para a frente. */
+  spout: nullable(obj({ count: num(1), from: num(), spacing: num(20), every: num(0), damage: num(0) })),
+  speed: num(0),
+  /** Salto: tempo no ar. Investida: tempo tonto na parede. Debaixo da terra: tempo de perseguição. */
+  time: num(0),
+});
+
+const fiendSchema = obj({
+  ...enemyBase,
+  /** Distância que procura manter. */
+  keep: num(0),
+  /** Golpes comuns não o interrompem. */
+  steady: bool(),
+  /** Começa trancado e acorda a esta distância. */
+  dormant: nullable(obj({ distance: num(1), time: num(0.1) })),
+  /** Agarrão: parte da vida em que ele cede, e as medidas do corpo para a cena (core/combat/grabScript.ts). */
+  grab: obj({
+    below: num(0, 1),
+    head: obj({ x: num(), y: num() }),
+    lay: num(),
+    raise: num(),
+    thick: num(0),
+    belly: num(0),
   }),
+  moves: list(fiendMove),
+});
+
+const shot = obj({
+  speed: num(1),
+  damage: num(0),
+  size: num(1),
+  life: num(0.1),
+  /** Depois de aparado, volta assim. */
+  returnSpeed: num(1),
+  returnDamage: num(0),
+});
+const projectilesSchema = obj({
+  fireball: shot,
+  skull: shot,
+  acid: shot,
   /** Coluna de sangue que sai do chão. `warning` é o tempo de aviso. */
   geyser: obj({ damage: num(0), width: num(1), height: num(1), warning: num(0), life: num(0.05) }),
   shockwave: obj({ speed: num(1), damage: num(0), width: num(1), height: num(1), life: num(0.1) }),
@@ -408,8 +462,8 @@ const worldsSchema = list(
     emblem: oneOf(['blood', 'sulfur', 'fly', 'inferno']),
     /** Mundo cujo chefe final precisa morrer antes. null = sempre aberto. */
     opensAfter: nullable(str()),
-    /** As salas deste mundo já existem? */
-    ready: bool(),
+    /** Primeira sala. null = o mundo ainda está sendo criado. */
+    start: nullable(str()),
   }),
 );
 
@@ -550,6 +604,8 @@ export type TrainingDummyConfig = Parsed<typeof trainingDummySchema>;
 export type ImpConfig = Parsed<typeof impSchema>;
 export type ShieldBearerConfig = Parsed<typeof shieldBearerSchema>;
 export type BellRingerConfig = Parsed<typeof bellRingerSchema>;
+export type FiendConfig = Parsed<typeof fiendSchema>;
+export type FiendMove = FiendConfig['moves'][number];
 export type ProjectilesConfig = Parsed<typeof projectilesSchema>;
 const enemyBaseSchema = obj(enemyBase);
 export type EnemyConfig = Parsed<typeof enemyBaseSchema>;
@@ -613,6 +669,13 @@ export const impConfig = impSchema(impJson, 'enemies/imp');
 export const hereticConfig = impSchema(hereticJson, 'enemies/heretic');
 export const shieldBearerConfig = shieldBearerSchema(shieldBearerJson, 'enemies/shieldBearer');
 export const bellRingerConfig = bellRingerSchema(bellRingerJson, 'enemies/bellRinger');
+export const fiendConfigs = {
+  butcher: fiendSchema(butcherJson, 'enemies/butcher'),
+  hound: fiendSchema(houndJson, 'enemies/hound'),
+  bones: fiendSchema(bonesJson, 'enemies/bones'),
+  worm: fiendSchema(wormJson, 'enemies/worm'),
+} as const;
+export type FiendKind = keyof typeof fiendConfigs;
 export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/projectiles');
 export const touchConfig = touchSchema(touchJson, 'touch');
 export const cameraConfig = cameraSchema(cameraJson, 'camera');

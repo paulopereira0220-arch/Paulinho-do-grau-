@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STEP_SECONDS } from '../src/core/FixedStepper';
-import { gripPoint, LAST_SLAM, liftAt, victimPose } from '../src/core/combat/grabScript';
+import { gripPoint, LAST_SLAM, liftAt, UPRIGHT, victimPose } from '../src/core/combat/grabScript';
 import { bellRingerConfig, combatConfig, hereticConfig, impConfig, shieldBearerConfig } from '../src/data';
 import { BellRinger } from '../src/enemies/bell-ringer/BellRinger';
 import type { EnemyParts } from '../src/enemies/Enemy';
@@ -162,12 +162,12 @@ describe('movimento da cena', () => {
       expect(Math.max(...[0.5, 0.6, 0.7].map((part) => liftAt(from + (at - from) * part)))).toBeGreaterThan(0.9);
       from = at;
     }
-    expect(victimPose(LAST_SLAM, 12).tilt).toBeCloseTo(Math.PI / 2);
+    expect(victimPose(LAST_SLAM, 12, UPRIGHT).tilt).toBeCloseTo(Math.PI / 2);
   });
 
   it('antes do corte ele está de pé, e a mão nunca fica embaixo do chão', () => {
-    expect(victimPose(0, 12)).toEqual({ hip: { x: -0, y: -12 }, tilt: 0 });
-    for (let t = grab.fallenAt; t < grab.time; t += 0.02) expect(gripPoint(t).y).toBeLessThan(0);
+    expect(victimPose(0, 12, UPRIGHT)).toEqual({ hip: { x: -0, y: -12 }, tilt: 0 });
+    for (let t = grab.fallenAt; t < grab.time; t += 0.02) expect(gripPoint(t, UPRIGHT).y).toBeLessThan(0);
   });
 
   it('os momentos vêm em ordem', () => {

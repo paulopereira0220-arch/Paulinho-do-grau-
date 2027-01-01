@@ -1,6 +1,7 @@
 {
   "id": "S3",
   "name": "Refúgio",
+  "world": "blood",
   "theme": "crypt",
   "map": {"x": 5, "y": 0},
   "spawn": {"x": 17, "y": 39},

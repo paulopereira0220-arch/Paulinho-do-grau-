@@ -29,6 +29,9 @@ import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyA
 import { victimParts, VICTIMS } from '../enemies/sprites/victimParts';
 import { demonParts } from '../enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
+import { createFiendTextures, FIEND_ART, fiendParts } from '../enemies/fiend/fiendArt';
+import { createShotTextures } from '../enemies/projectiles/shotArt';
+import type { FiendKind } from '../data';
 import { createSwordTextures } from '../weapons/swordArt';
 import type { BodyPart } from '../effects/bodyPart';
 import { heroArm, heroParts } from '../player/heroParts';
@@ -92,6 +95,7 @@ export const TEXTURES = {
   heroParts: 'hero-parts',
   heroArm: 'hero-arm',
   geyser: 'geyser',
+  fiendShots: 'fiend-shots',
   props: 'props',
   portal: 'portal',
   sacred: 'sacred',
@@ -212,6 +216,9 @@ const digitFrames = () =>
 
 export function createPlaceholderTextures(textures: Phaser.Textures.TextureManager): void {
   createSwordTextures(textures);
+  createFiendTextures(textures);
+  createShotTextures(textures);
+  for (const kind of Object.keys(FIEND_ART) as FiendKind[]) addParts(textures, victimTexture(kind), fiendParts(kind));
   addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
   addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
   addPixels(textures, tilesTexture('frost'), () => paintTiles(FROST_STONE));

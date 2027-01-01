@@ -1,0 +1,23 @@
+{
+  "width": 208,
+  "height": 150,
+  "columns": 8,
+  "originX": 98,
+  "originY": 138,
+  "anims": {
+    "idle": [0, 6],
+    "walk": [6, 8],
+    "crushReady": [14, 4],
+    "crush": [18, 2],
+    "crushEnd": [20, 3],
+    "clawReady": [23, 3],
+    "claw": [26, 2],
+    "clawEnd": [28, 2],
+    "skullReady": [30, 3],
+    "skull": [33, 2],
+    "skullEnd": [35, 2],
+    "hurt": [37, 1],
+    "stunned": [38, 4],
+    "broken": [42, 4]
+  }
+}

@@ -1,6 +1,7 @@
 {
   "id": "T5",
   "name": "Guarda da cripta",
+  "world": null,
   "theme": "graveyard",
   "map": null,
   "spawn": {"x": 4, "y": 17},

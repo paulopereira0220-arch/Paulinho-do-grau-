@@ -54,7 +54,7 @@ export class GrabArm {
     let angle = 0;
     let length: number = this.image.width;
     if (grab.captive) {
-      const grip = gripPoint(grab.time);
+      const grip = gripPoint(grab.time, grab.captive.grabShape);
       const dx = Math.abs(grab.captive.x - x) + grip.x - from.x;
       const dy = grip.y - from.y;
       angle = Math.atan2(dy, dx);

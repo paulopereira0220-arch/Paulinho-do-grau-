@@ -1,3 +1,4 @@
+import { grabGap } from '../../core/combat/grabScript';
 import { settle } from './transitions';
 import type { PlayerState } from './types';
 
@@ -16,7 +17,7 @@ export const GrabState: PlayerState = {
     if (grab?.captive && grab.time < cutAt) {
       // Se o inimigo não teve espaço para recuar, quem dá o passo é o Paulinho.
       const { captive } = grab;
-      const gap = captive.x - motor.facing * distance - position().x;
+      const gap = captive.x - motor.facing * (distance + grabGap(captive.grabShape)) - position().x;
       const ahead = position().x + Math.sign(gap) * 14;
       if (Math.abs(gap) > 1 && captive.canStand(ahead))
         speed = Math.sign(gap) * Math.min(walkSpeed, Math.abs(gap) / dt);

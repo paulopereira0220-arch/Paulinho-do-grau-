@@ -1,6 +1,7 @@
 {
   "id": "S6",
   "name": "Salão do demônio",
+  "world": "blood",
   "theme": "blood",
   "map": {"x": 10, "y": 3},
   "spawn": {"x": 4, "y": 17},

@@ -9,6 +9,8 @@ interface Measured {
   readonly posture: Posture;
   readonly isExecutable: boolean;
   readonly isCounterOpen: boolean;
+  /** Fraco o bastante para o agarrão. Só os monstros grandes têm esta regra. */
+  readonly isWeak?: boolean;
 }
 
 /** Barrinhas de vida e postura sobre o inimigo, e o sinal de que ele pode ser executado. */
@@ -26,7 +28,7 @@ export class EnemyBars {
   draw(
     x: number,
     y: number,
-    { health, posture, isExecutable, isCounterOpen }: Measured,
+    { health, posture, isExecutable, isCounterOpen, isWeak }: Measured,
     visible: boolean,
     dt: number,
   ): void {
@@ -36,7 +38,12 @@ export class EnemyBars {
     const left = Math.round(x - this.width / 2);
     const top = Math.round(y);
     g.fillStyle(0x0b0e16, 0.85).fillRect(left - 1, top - 1, this.width + 2, 8);
-    g.fillStyle(0xb9bcc0).fillRect(left, top, Math.ceil((this.width * health.current) / health.max), 3);
+    g.fillStyle(isWeak ? 0xffb638 : 0xb9bcc0).fillRect(
+      left,
+      top,
+      Math.ceil((this.width * health.current) / health.max),
+      3,
+    );
     // A postura esvazia do meio para fora, para não ser confundida com a vida.
     const broken = Math.round((this.width * (posture.max - posture.current)) / posture.max);
     g.fillStyle(0xe8edf2, 0.25).fillRect(left, top + 4, this.width, 2);

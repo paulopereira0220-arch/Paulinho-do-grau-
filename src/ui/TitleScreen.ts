@@ -16,8 +16,9 @@ export interface TitleCallbacks {
   savedPlace: () => string | null;
   /** Marcas do save: dizem quais mundos já estão abertos. */
   savedFlags: () => readonly string[];
-  onContinue: () => void;
-  onNewGame: () => void;
+  /** Os dois recebem o mundo escolhido. */
+  onContinue: (worldId: string) => void;
+  onNewGame: (worldId: string) => void;
 }
 
 interface TitleOptions extends TitleCallbacks {
@@ -114,7 +115,7 @@ export class TitleScreen {
   }
 
   /** Antes de jogar vem a escolha de mundo. O save só muda depois dela. */
-  private chooseWorld(flags: readonly string[], onPick: () => void): void {
+  private chooseWorld(flags: readonly string[], onPick: (worldId: string) => void): void {
     this.main.hidden = true;
     this.art.showMist(true);
     this.worlds.open(flags, onPick);

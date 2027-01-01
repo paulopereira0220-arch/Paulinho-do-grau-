@@ -1,6 +1,7 @@
 {
   "id": "S5",
   "name": "Galeria",
+  "world": "blood",
   "theme": "crypt",
   "map": {"x": 9, "y": 1},
   "spawn": {"x": 4, "y": 7},

@@ -5,7 +5,9 @@ import type { Projectile } from './Projectile';
 import { GEYSER_FRAMES, PROJECTILE_FRAME, PROJECTILE_FRAMES } from './projectileArt';
 import type { Projectiles } from './Projectiles';
 
-const MAX_SHOWN = 20;
+const MAX_SHOWN = 24;
+/** Cor da luz e das faíscas de cada tiro. */
+const GLOWS = { fireball: 0xff7a2a, shockwave: 0xff7a2a, skull: 0xc8e838, acid: 0xa8e020 } as const;
 
 /** Desenha os projéteis reaproveitando as mesmas imagens. */
 export class ProjectilesView {
@@ -51,7 +53,9 @@ export class ProjectilesView {
       if (projectile instanceof Geyser) return this.placeGeyser(image, this.glows[i]!, projectile, sparkNow && dt > 0);
       this.place(image, projectile, alpha, sparkNow && dt > 0);
       const pulse = 1.5 + Math.sin(this.time * 18 + i) * 0.12;
-      this.glows[i]!.setPosition(image.x, image.y).setScale(pulse).setTint(0xff7a2a);
+      this.glows[i]!.setPosition(image.x, image.y)
+        .setScale(pulse)
+        .setTint(projectile.kind === 'geyser' ? 0xff7a2a : GLOWS[projectile.kind]);
     });
   }
 
@@ -59,13 +63,15 @@ export class ProjectilesView {
   private placeGeyser(
     image: Phaser.GameObjects.Image,
     glow: Phaser.GameObjects.Image,
-    { x, y, age, warning, progress }: Geyser,
+    { x, y, age, warning, progress, look }: Geyser,
     spark: boolean,
   ): void {
     const px = Math.round(x);
+    const step = Math.min(GEYSER_FRAMES - 1, Math.max(0, Math.floor(progress * GEYSER_FRAMES)));
+    const acid = look === 'acid';
     image
       .setVisible(age >= 0)
-      .setTexture(TEXTURES.geyser, `${Math.min(GEYSER_FRAMES - 1, Math.max(0, Math.floor(progress * GEYSER_FRAMES)))}`)
+      .setTexture(acid ? TEXTURES.fiendShots : TEXTURES.geyser, acid ? `geyser-${step}` : `${step}`)
       .setPosition(px, y + 1)
       .setScale(1)
       .setOrigin(0.5, 1)
@@ -75,7 +81,7 @@ export class ProjectilesView {
       .setVisible(warning > 0 && heat > 0)
       .setPosition(px, y - 2)
       .setScale(0.5 + heat * 0.9, 0.3 + heat * 0.35)
-      .setTint(age >= 0 ? 0xff2a1a : 0xff7a1e);
+      .setTint(age < 0 ? 0xff7a1e : acid ? 0xa8e020 : 0xff2a1a);
     if (spark && warning > 0 && age < 0) this.sparks.emitParticleAt(px + (Math.random() - 0.5) * 22, y - 3, 2);
   }
 
@@ -85,7 +91,7 @@ export class ProjectilesView {
     const y = Math.round(Phaser.Math.Linear(previous.y, projectile.y, alpha));
     const frame = Math.floor(this.time * 14) % PROJECTILE_FRAMES;
     image
-      .setTexture(TEXTURES.projectile, `${kind}-${frame}`)
+      .setTexture(kind === 'skull' || kind === 'acid' ? TEXTURES.fiendShots : TEXTURES.projectile, `${kind}-${frame}`)
       .setPosition(x, y)
       .setScale(velocityX < 0 ? -1 : 1, 1)
       // A onda nasce do chão; a bola de fogo é desenhada pelo meio.

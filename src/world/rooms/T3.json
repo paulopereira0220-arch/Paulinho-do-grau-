@@ -1,6 +1,7 @@
 {
   "id": "T3",
   "name": "Sala de treino",
+  "world": null,
   "theme": "graveyard",
   "map": null,
   "spawn": {"x": 6, "y": 17},

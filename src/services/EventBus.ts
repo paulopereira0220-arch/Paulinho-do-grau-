@@ -1,3 +1,4 @@
+import type { GeyserLook, ShotLook } from '../enemies/projectiles/Projectile';
 import type { AfflictionKind } from '../core/combat/Afflictions';
 import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
@@ -132,13 +133,13 @@ export interface GameEvents {
   /** Alguma parte do corpo foi arrancada. `size` como em `gore`. */
   'gore:rip': Place & { direction: 1 | -1; size: number };
   'enemy:roar': Place;
-  /** Uma coluna de sangue saiu do chão. */
-  'enemy:geyser': Place;
+  /** Uma coluna de sangue ou de ácido saiu do chão. */
+  'enemy:geyser': Place & { look: GeyserLook };
   'enemy:shot': undefined;
   'enemy:laugh': undefined;
   /** Pancada que treme o chão. `small` é a dos brutamontes. */
   'enemy:slam': Place & { small?: boolean };
-  'projectile:burst': Place;
+  'projectile:burst': Place & { look: ShotLook };
   /** Um corvo se assustou e levantou voo. */
   'scenery:crow': undefined;
   'room:change': { roomId: string; doorId: string };

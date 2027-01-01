@@ -8,6 +8,7 @@ import {
   type HitStrength,
   type Swing,
 } from '../../core/combat/CombatSystem';
+import { UPRIGHT, type GrabShape } from '../../core/combat/grabScript';
 import { Health } from '../../core/components/Health';
 import { Posture } from '../../core/components/Posture';
 import { bodyRect, type Rect } from '../../core/geometry';
@@ -79,6 +80,16 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
 
   get state(): Name | SharedStateName {
     return this.machine.current;
+  }
+
+  /** Como o corpo se mexe na cena do agarrão. */
+  get grabShape(): GrabShape {
+    return UPRIGHT;
+  }
+
+  /** De 0 a 1 dentro da parte atual do golpe. */
+  get attackProgress(): number {
+    return this.timeline?.phaseProgress ?? 0;
   }
 
   get attackPhase(): AttackPhase | null {
@@ -157,13 +168,12 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
     if (this.health.isEmpty) return;
     const { kind, amount } = affliction;
     // Chefes sentem só metade do frio.
-    this.afflictions.add(kind === 'chill' && !this.flinches ? { ...affliction, amount: (1 + amount) / 2 } : affliction);
+    this.afflictions.add(kind === 'chill' && !this.isMinor ? { ...affliction, amount: (1 + amount) / 2 } : affliction);
   }
 
   /** Raízes e gelo prendem os inimigos comuns. */
   root(seconds: number): void {
-    if (this.flinches && !this.health.isEmpty && this.state !== 'broken' && this.state !== 'grabbed')
-      this.stun(seconds);
+    if (this.isMinor && !this.health.isEmpty && this.state !== 'broken' && this.state !== 'grabbed') this.stun(seconds);
   }
 
   shove(force: number): void {
@@ -314,6 +324,11 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
   /** Golpes comuns interrompem o que ele está fazendo? */
   protected get flinches(): boolean {
     return true;
+  }
+
+  /** Inimigo comum: sente por inteiro o gelo e as raízes das espadas. */
+  protected get isMinor(): boolean {
+    return this.flinches;
   }
 
   protected onDeath(): void {}

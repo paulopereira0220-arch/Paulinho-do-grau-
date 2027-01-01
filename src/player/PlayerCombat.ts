@@ -1,3 +1,4 @@
+import { grabGap } from '../core/combat/grabScript';
 import { AttackTimeline, type AttackPhase } from '../core/combat/AttackTimeline';
 import {
   attackArea,
@@ -189,7 +190,7 @@ export class PlayerCombat {
     this.grabbing = { time: 0, captive };
     if (!captive) return null;
     this.motor.face(captive.x < x ? -1 : 1);
-    captive.hold(x + this.motor.facing * distance, y);
+    captive.hold(x + this.motor.facing * (distance + grabGap(captive.grabShape)), y);
     this.protect(time + safeTime);
     return captive;
   }
@@ -209,7 +210,12 @@ export class PlayerCombat {
     slams.forEach((at, index) => {
       if (!passed(at)) return;
       const last = index === slams.length - 1;
-      this.bus.emit('grab:slam', { x: captive.x - direction * FACE_DISTANCE, y: captive.y, direction, last });
+      this.bus.emit('grab:slam', {
+        x: captive.x - direction * (FACE_DISTANCE + grabGap(captive.grabShape)),
+        y: captive.y,
+        direction,
+        last,
+      });
       if (last) captive.finish(direction);
     });
     return grab.time >= time;

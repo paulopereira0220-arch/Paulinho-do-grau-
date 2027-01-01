@@ -1,6 +1,7 @@
 {
   "id": "T4",
   "name": "Ninho dos diabretes",
+  "world": null,
   "theme": "graveyard",
   "map": null,
   "spawn": {"x": 4, "y": 17},

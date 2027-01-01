@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { STEPS_PER_SECOND } from './core/FixedStepper';
 import { viewSize } from './core/viewSize';
-import { audioConfig, combatConfig, touchConfig } from './data';
+import { audioConfig, combatConfig, touchConfig, worldsConfig } from './data';
 import { GamepadSource } from './input/GamepadSource';
 import { InputManager } from './input/InputManager';
 import { KeyboardSource } from './input/KeyboardSource';
@@ -79,7 +79,7 @@ export class App {
           return progress && this.services.router.nameOf(progress.roomId);
         },
         savedFlags: () => this.loadSave()?.flags ?? [],
-        onContinue: () => this.continueGame(),
+        onContinue: (worldId) => this.continueGame(worldId),
         onNewGame: () => this.newGame(),
         onQuit: () => {
           this.saveGame();
@@ -153,10 +153,17 @@ export class App {
     return progress && router.has(progress.roomId) && router.has(progress.altarRoomId) ? progress : null;
   }
 
-  private continueGame(): void {
+  private continueGame(worldId: string): void {
     const progress = this.loadSave();
     if (!progress) return this.newGame();
-    this.services.state.restore(progress);
+    const { state, router } = this.services;
+    state.restore(progress);
+    // Trocou de mundo: volta ao último altar de lá ou, na primeira visita, ao começo.
+    if (router.worldOf(progress.roomId) !== worldId) {
+      const camp = progress.camps.findLast((id) => router.worldOf(id) === worldId);
+      const start = worldsConfig.find(({ id }) => id === worldId)?.start;
+      if (camp ?? start) state.travel((camp ?? start)!);
+    }
     this.savingEnabled = true;
     this.startRoom();
   }

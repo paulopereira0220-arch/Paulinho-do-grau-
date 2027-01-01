@@ -1,0 +1,138 @@
+{
+  "maxHealth": 125,
+  "maxPosture": 95,
+  "postureRecovery": 8,
+  "postureDelay": 2.5,
+  "hurtTime": 0.28,
+  "parriedTime": 1.3,
+  "brokenTime": 2.8,
+  "dyingTime": 1.5,
+  "gore": 1.6,
+  "ashes": 14,
+  "coins": 10,
+  "push": 14,
+  "gravity": 1300,
+  "body": {
+    "width": 36,
+    "height": 90
+  },
+  "walkSpeed": 58,
+  "rest": {
+    "min": 0.5,
+    "max": 1.1
+  },
+  "keep": 62,
+  "steady": true,
+  "dormant": null,
+  "grab": {
+    "below": 0.5,
+    "head": {
+      "x": 14,
+      "y": 43
+    },
+    "lay": 1.5708,
+    "raise": 0.62,
+    "thick": 18,
+    "belly": 0
+  },
+  "moves": [
+    {
+      "name": "chop",
+      "kind": "strike",
+      "near": 0,
+      "far": 92,
+      "weight": 3,
+      "attack": {
+        "damage": 26,
+        "posture": 0,
+        "windup": 0.62,
+        "active": 0.12,
+        "recovery": 0.7,
+        "range": 68,
+        "top": -92,
+        "height": 92,
+        "lunge": 40,
+        "hitStop": 0.12
+      },
+      "ember": {
+        "x": 20,
+        "y": -112
+      },
+      "slams": true,
+      "around": false,
+      "combo": null,
+      "quake": {
+        "from": 60
+      },
+      "shots": null,
+      "spout": null,
+      "speed": 0,
+      "time": 0
+    },
+    {
+      "name": "cleave",
+      "kind": "strike",
+      "near": 0,
+      "far": 86,
+      "weight": 3,
+      "attack": {
+        "damage": 18,
+        "posture": 0,
+        "windup": 0.5,
+        "active": 0.13,
+        "recovery": 0.55,
+        "range": 72,
+        "top": -76,
+        "height": 62,
+        "lunge": 120,
+        "hitStop": 0.1
+      },
+      "ember": {
+        "x": -60,
+        "y": -60
+      },
+      "slams": false,
+      "around": false,
+      "combo": {
+        "hits": 2,
+        "windup": 0.3
+      },
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 0,
+      "time": 0
+    },
+    {
+      "name": "rush",
+      "kind": "rush",
+      "near": 90,
+      "far": 300,
+      "weight": 2,
+      "attack": {
+        "damage": 20,
+        "posture": 0,
+        "windup": 0.55,
+        "active": 1.3,
+        "recovery": 0.45,
+        "range": 26,
+        "top": -70,
+        "height": 66,
+        "lunge": 0,
+        "hitStop": 0.1
+      },
+      "ember": {
+        "x": 30,
+        "y": -50
+      },
+      "slams": false,
+      "around": false,
+      "combo": null,
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 255,
+      "time": 1.1
+    }
+  ]
+}
