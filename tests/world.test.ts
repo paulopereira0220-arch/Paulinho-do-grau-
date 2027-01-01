@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AbilityId } from '../src/abilities/abilities';
+import { Blessings } from '../src/blessings/Blessings';
 import { combatConfig } from '../src/data';
 import { EventBus } from '../src/services/EventBus';
 import { GameState } from '../src/services/GameState';
@@ -74,7 +75,7 @@ describe('fase 1', () => {
     const spots = [
       ...item.doors.map((door) => ({ name: door.id, tile: doorTile(door), needs: door.needs })),
       ...item.props
-        .filter(({ kind }) => kind === 'altar' || kind === 'lever')
+        .filter(({ kind }) => ['altar', 'lever', 'oldRinger', 'shrine', 'relic'].includes(kind))
         .map(({ kind, x, y }) => ({ name: kind as string, tile: `${x},${y}`, needs: null })),
     ];
     const starts = [item.spawn, ...item.doors.map(({ arrive }) => arrive)];
@@ -116,7 +117,7 @@ function visit(id: string, at: { x: number; y: number } = room(id).spawn) {
   bus.on('notice', ({ text }) => notices.push(text));
   bus.on('save:request', () => saves++);
   const place = tileToWorld(at);
-  const exploration = new Exploration(room(id), place, state, vitals, bus);
+  const exploration = new Exploration(room(id), place, state, vitals, bus, new Blessings(state, bus, () => 0));
   const stand = (x: number, y: number, onFloor = true) => ({ ...tileToWorld({ x, y }), onFloor, state: 'idle' });
   return { bus, state, vitals, notices, exploration, stand, saves: () => saves };
 }
@@ -212,7 +213,7 @@ describe('portal do chefe', () => {
   it('em um save em que o demônio já morreu, o portal espera na sala', () => {
     const { state, vitals, bus, stand } = visit('S6');
     state.setFlag('demonio-derrotado');
-    const again = new Exploration(room('S6'), { x: 50, y: 288 }, state, vitals, bus);
+    const again = new Exploration(room('S6'), { x: 50, y: 288 }, state, vitals, bus, new Blessings(state, bus));
     expect(again.target(stand(28, 17))).toBe(again.portal);
   });
 });

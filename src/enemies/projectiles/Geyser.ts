@@ -25,6 +25,7 @@ export class Geyser implements Projectile {
     readonly x: number,
     readonly y: number,
     delay: number,
+    readonly breed: string | undefined,
   ) {
     const { damage, width, height, warning } = config;
     this.previous = { x, y };

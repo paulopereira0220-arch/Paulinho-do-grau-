@@ -1,8 +1,9 @@
-import { list, nullable, num, obj, str } from '../data/schema';
+import { blessingsConfig } from '../data';
+import { list, nullable, num, obj, oneOf, str } from '../data/schema';
 import { STARTING_ABILITIES } from '../abilities/abilities';
 import { STARTING_SWORD, type Progress } from './GameState';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 const STORAGE_KEY = 'paulinho-do-grau.save';
 const TEXT_PREFIX = 'PAULINHO:';
 
@@ -49,6 +50,12 @@ const MIGRATIONS: Record<number, Migration> = {
       progress: { ...progress, kills: 0, coins, swords: [STARTING_SWORD], sword: STARTING_SWORD },
     };
   },
+  // Na versão 5 chegaram as bênçãos e a sineira.
+  4: (data) => {
+    const progress = data.progress as Progress;
+    const fresh = { blessings: [], shrines: [], heard: [], talks: 0, toldDeaths: progress.deaths, killer: null };
+    return { version: 5, progress: { ...progress, ...fresh } };
+  },
 };
 
 const progressSchema = obj({
@@ -65,6 +72,12 @@ const progressSchema = obj({
   coins: num(0),
   swords: list(str()),
   sword: str(),
+  blessings: list(oneOf(blessingsConfig.map(({ id }) => id))),
+  shrines: list(str()),
+  heard: list(str()),
+  talks: num(0),
+  toldDeaths: num(0),
+  killer: nullable(str()),
   health: nullable(num(0)),
   flasks: nullable(num(0)),
 });

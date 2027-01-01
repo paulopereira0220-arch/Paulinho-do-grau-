@@ -17,7 +17,8 @@ export const PyreState: ImpState = {
       const { count, spacing, every, damage } = imp.config.pyre;
       const { player, projectiles } = imp.parts;
       const floor = imp.floorUnder(player.x, player.y);
-      for (let i = 0; i < count; i++) projectiles.erupt(player.x + imp.facing * i * spacing, floor, i * every, damage);
+      for (let i = 0; i < count; i++)
+        projectiles.erupt(imp, player.x + imp.facing * i * spacing, floor, i * every, damage);
     }
     if (!imp.isAttackDone) return null;
     return imp.isFlying ? 'hover' : 'prowl';

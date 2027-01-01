@@ -1,0 +1,520 @@
+[
+  {
+    "id": "first",
+    "group": "first",
+    "once": true,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Passos pesados... e cheiro de enxofre. Você não é monge."
+      },
+      {
+        "who": "hero",
+        "text": "Paulinho do Grau. Demônio, bonito e com pressa. E a senhora?"
+      },
+      {
+        "who": "ringer",
+        "text": "Raimundinha. Eu tocava o sino deste mosteiro. Arrancaram os meus olhos, e ele continuou tocando sozinho."
+      },
+      {
+        "who": "ringer",
+        "text": "Ele não deixa os mortos descansarem. Ache os sinos rachados: quem toca neles recebe uma bênção."
+      },
+      {
+        "who": "hero",
+        "text": "Bênção para demônio? Essa eu quero ver."
+      },
+      {
+        "who": "ringer",
+        "text": "Eu também queria ver, menino."
+      }
+    ]
+  },
+  {
+    "id": "relic",
+    "group": "event",
+    "once": true,
+    "flag": "relicario",
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "O seu coração está batendo em dobro. Você achou o Relicário."
+      },
+      {
+        "who": "hero",
+        "text": "Era um coração em uma caixa. Agora são dois em mim."
+      },
+      {
+        "who": "ringer",
+        "text": "Era do santo que fundou este lugar. Ele morreu de desgosto. Cuide bem dele."
+      }
+    ]
+  },
+  {
+    "id": "portal",
+    "group": "event",
+    "once": true,
+    "flag": "mundo-vencido:blood",
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Você atravessou o portal... e voltou. Ninguém volta."
+      },
+      {
+        "who": "hero",
+        "text": "Esqueci de me despedir da senhora."
+      },
+      {
+        "who": "ringer",
+        "text": "As correntes de outro mundo caíram. Mas o frio daqui ainda tem dono, e ele mora atrás da torre."
+      }
+    ]
+  },
+  {
+    "id": "demon",
+    "group": "event",
+    "once": true,
+    "flag": "demonio-derrotado",
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "O chão parou de tremer. O Demônio de Chifres caiu?"
+      },
+      {
+        "who": "hero",
+        "text": "Caiu, quicou e se espalhou. Vai dar trabalho para limpar."
+      },
+      {
+        "who": "ringer",
+        "text": "Então o selo da torre se quebrou. Suba pela porta alta, à direita. Lá em cima há outro sino rachado, perto do fim."
+      },
+      {
+        "who": "ringer",
+        "text": "Toque nele antes de seguir. O que espera depois não sangra. Ele congela."
+      }
+    ]
+  },
+  {
+    "id": "blessed",
+    "group": "event",
+    "once": true,
+    "flag": "primeira-bencao",
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ouvi um sino rachado cantar. Ele escolheu você."
+      },
+      {
+        "who": "hero",
+        "text": "Fui eu que escolhi. Tinha três, e esse combinava com a capa."
+      },
+      {
+        "who": "ringer",
+        "text": "Ria enquanto pode. A bênção vai embora quando você morre. Mas os sinos voltam a tocar, e você pode escolher de novo."
+      }
+    ]
+  },
+  {
+    "id": "death10",
+    "group": "event",
+    "once": true,
+    "flag": null,
+    "unless": null,
+    "deaths": 10,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Dez vezes. Dez vezes eu ouvi você virar cinza."
+      },
+      {
+        "who": "hero",
+        "text": "A senhora está contando?"
+      },
+      {
+        "who": "ringer",
+        "text": "Sou sineira. Contar as mortes dos outros é o meu ofício."
+      }
+    ]
+  },
+  {
+    "id": "death5",
+    "group": "event",
+    "once": true,
+    "flag": null,
+    "unless": null,
+    "deaths": 5,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Cinco mortes. Os monges desistiam na primeira."
+      },
+      {
+        "who": "hero",
+        "text": "É que os monges não tinham este cabelo."
+      },
+      {
+        "who": "ringer",
+        "text": "Eu não enxergo, menino."
+      },
+      {
+        "who": "hero",
+        "text": "Azar o seu."
+      }
+    ]
+  },
+  {
+    "id": "brute1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "imp",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ossos moídos. Foi um brutamontes, com a maça."
+      },
+      {
+        "who": "hero",
+        "text": "Ele me pegou olhando a paisagem."
+      },
+      {
+        "who": "ringer",
+        "text": "Ele é lento para levantar a arma. Apare quando ela brilhar, e a cabeça dele é sua."
+      }
+    ]
+  },
+  {
+    "id": "brute2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "imp",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "De novo os brutamontes. Eles eram os cozinheiros daqui."
+      },
+      {
+        "who": "hero",
+        "text": "Isso explica a comida."
+      },
+      {
+        "who": "ringer",
+        "text": "Quando ele saltar, saia de baixo. Ele só sabe cair reto."
+      }
+    ]
+  },
+  {
+    "id": "heretic1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "impFlying",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Cheira a pano queimado. O herege do cajado acertou você."
+      },
+      {
+        "who": "hero",
+        "text": "Ele voa e joga fogo. Isso é falta de educação."
+      },
+      {
+        "who": "ringer",
+        "text": "Devolva. Apare a bola de fogo, e ela volta para quem a mandou."
+      }
+    ]
+  },
+  {
+    "id": "heretic2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "impFlying",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "O herege rezava mais alto do que todos. Agora ele reza ao contrário."
+      },
+      {
+        "who": "hero",
+        "text": "E com muito mais pontaria."
+      },
+      {
+        "who": "ringer",
+        "text": "A sua espada também corta fogo. Não fuja dele: chegue perto."
+      }
+    ]
+  },
+  {
+    "id": "pike1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "shieldBearer",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Um furo só, bem no meio. Foi o lanceiro."
+      },
+      {
+        "who": "hero",
+        "text": "Eu bati no escudo. Várias vezes. O escudo ganhou."
+      },
+      {
+        "who": "ringer",
+        "text": "Passe por ele com o dash e bata nas costas. Ou agarre, que escudo não protege as pernas."
+      }
+    ]
+  },
+  {
+    "id": "pike2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "shieldBearer",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Os lanceiros guardavam a porta dos mortos. Hoje guardam a porta por hábito."
+      },
+      {
+        "who": "hero",
+        "text": "Alguém avisa que o turno acabou?"
+      },
+      {
+        "who": "ringer",
+        "text": "Avise você. Quando ele correr e bater na parede, vai ficar tonto."
+      }
+    ]
+  },
+  {
+    "id": "horned1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "bellRinger",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Você voltou em pedaços. O Demônio de Chifres ainda está com fome."
+      },
+      {
+        "who": "hero",
+        "text": "Ele me desmontou. Literalmente."
+      },
+      {
+        "who": "ringer",
+        "text": "A onda dele corre pelo chão: pule. E guarde o fôlego, porque na metade da vida ele fica com raiva."
+      }
+    ]
+  },
+  {
+    "id": "horned2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "bellRinger",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ele arrancou a sua cabeça outra vez. Eu ouvi rolar."
+      },
+      {
+        "who": "hero",
+        "text": "Podia ter mandado um beijo para ela."
+      },
+      {
+        "who": "ringer",
+        "text": "Se ele correr e bater na parede, fica tonto. É a hora do Corte."
+      }
+    ]
+  },
+  {
+    "id": "spikes1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "spikes",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Nem monstro, nem demônio. Você caiu nos espinhos."
+      },
+      {
+        "who": "hero",
+        "text": "Vamos dizer que foi o chefe."
+      },
+      {
+        "who": "ringer",
+        "text": "Eu sou cega e nunca caí lá."
+      }
+    ]
+  },
+  {
+    "id": "spikes2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "spikes",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Espinhos de novo. Eles nem se mexem, menino."
+      },
+      {
+        "who": "hero",
+        "text": "Eles me encararam primeiro."
+      }
+    ]
+  },
+  {
+    "id": "hintSecret",
+    "group": "idle",
+    "once": false,
+    "flag": null,
+    "unless": "relicario",
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "No Ossuário, lá no alto, o vento assobia em uma passagem. Ninguém sobe com um pulo só."
+      },
+      {
+        "who": "hero",
+        "text": "E o que tem lá?"
+      },
+      {
+        "who": "ringer",
+        "text": "Uma coisa que ainda bate."
+      }
+    ]
+  },
+  {
+    "id": "bell",
+    "group": "idle",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Está ouvindo? O sino grande tocou. Não há ninguém na corda."
+      },
+      {
+        "who": "hero",
+        "text": "Deve ser o vento."
+      },
+      {
+        "who": "ringer",
+        "text": "Foi o que eu disse, na primeira noite."
+      }
+    ]
+  },
+  {
+    "id": "cold",
+    "group": "idle",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "O gelo desce da torre um pouco mais a cada dia. Alguém lá em cima odeia barulho."
+      },
+      {
+        "who": "hero",
+        "text": "Então ele vai me adorar."
+      }
+    ]
+  },
+  {
+    "id": "blessings",
+    "group": "idle",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Há dois sinos rachados. Um na Cripta alagada, outro no alto da torre."
+      },
+      {
+        "who": "ringer",
+        "text": "Cada um dá uma bênção só. Morreu, perdeu. Aí eles tocam de novo."
+      },
+      {
+        "who": "hero",
+        "text": "Resumindo: não morrer."
+      },
+      {
+        "who": "ringer",
+        "text": "Ninguém tinha pensado nisso antes."
+      }
+    ]
+  },
+  {
+    "id": "rest",
+    "group": "idle",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Sente um pouco. O altar cura, e eu não mordo."
+      },
+      {
+        "who": "hero",
+        "text": "Isso é o que todos dizem aqui."
+      }
+    ]
+  }
+]

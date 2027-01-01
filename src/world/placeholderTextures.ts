@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { drawPortal, PORTAL_FRAME, PORTAL_FRAMES } from './portalArt';
 import { PixelCanvas } from '../art/PixelCanvas';
+import { BELL_FRAME, drawSacred, drawShrineBell, SACRED_FRAME, SACRED_FRAMES } from './sacredArt';
 import { BLOOD_FRAME, bloodFrames } from '../effects/bloodArt';
 import {
   DIGIT_FRAME,
@@ -93,6 +94,8 @@ export const TEXTURES = {
   geyser: 'geyser',
   props: 'props',
   portal: 'portal',
+  sacred: 'sacred',
+  shrineBell: 'shrine-bell',
   flame: 'fx-flame',
   spikes: 'spikes',
   water: 'water',
@@ -227,6 +230,16 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
     PROP_FRAMES.map((name) => ({ name, draw: () => drawProp(name) })),
   );
   addSheet(textures, TEXTURES.portal, PORTAL_FRAME, strip(PORTAL_FRAMES, drawPortal), 6);
+  addSheet(
+    textures,
+    TEXTURES.sacred,
+    SACRED_FRAME,
+    SACRED_FRAMES.map((name) => ({ name, draw: () => drawSacred(name) })),
+  );
+  addSheet(textures, TEXTURES.shrineBell, BELL_FRAME, [
+    { name: 'on', draw: () => drawShrineBell(true) },
+    { name: 'off', draw: () => drawShrineBell(false) },
+  ]);
   addSheet(textures, TEXTURES.flame, FLAME_FRAME, strip(FLAME_FRAMES, drawFlame));
   addPixels(textures, TEXTURES.spikes, drawSpikes);
   addPixels(textures, TEXTURES.water, drawWater);

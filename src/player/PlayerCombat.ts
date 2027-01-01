@@ -10,6 +10,7 @@ import {
 import type { AttackConfig, CombatConfig, PlayerConfig, SwordConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
+import type { BlessingPowers } from '../blessings/BlessingPowers';
 import type { Specials } from '../weapons/Specials';
 import type { SwordPowers } from '../weapons/SwordPowers';
 import type { PlayerMotor } from './PlayerMotor';
@@ -66,6 +67,7 @@ export class PlayerCombat {
     readonly sword: () => SwordConfig,
     private readonly powers: SwordPowers,
     private readonly specials: Specials,
+    private readonly blessings: BlessingPowers,
   ) {}
 
   get action(): PlayerAction | null {
@@ -229,6 +231,7 @@ export class PlayerCombat {
     this.timeline.advance(dt);
     const released = before === 'windup' && this.timeline.phase === 'active';
     if (released && this.casting) this.specials.cast(this.casting, this.owner, this.motor.facing);
+    if (released) this.stirBlessings();
     if (this.swing && this.timeline.phase === 'active') {
       const { x, y } = this.owner;
       if (released) {
@@ -240,8 +243,17 @@ export class PlayerCombat {
       const usedSword = this.swing.strength === 'light' || this.swing.strength === 'heavy';
       if (damaged > 0 && usedSword)
         this.vitals.gainFervor(damaged * this.config.sword.fervorPerHit * this.powers.fervorScale);
+      if (damaged > 0 && this.swing.strength === 'execution') this.blessings.onExecute();
     }
     return released;
+  }
+
+  /** Bênçãos que acordam com o golpe. */
+  private stirBlessings(): void {
+    const { facing } = this.motor;
+    if (this.actionName === 'attack3') this.blessings.onThirdHit(facing);
+    if (this.actionName !== 'dimensional') return;
+    this.blessings.onCut(facing, this.casting?.special.width ?? this.config.dimensional.attack.range);
   }
 
   end(): void {

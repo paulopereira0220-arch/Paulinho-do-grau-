@@ -12,7 +12,7 @@ export const QuakeState: RingerState = {
     ringer.motor.walk(0, dt);
     if (ringer.advanceAttack(dt)) {
       ringer.slam();
-      ringer.parts.projectiles.quake(ringer.x + ringer.facing * 30, ringer.y);
+      ringer.parts.projectiles.quake(ringer, ringer.x + ringer.facing * 30, ringer.y);
     }
     return ringer.isAttackDone ? 'stalk' : null;
   },

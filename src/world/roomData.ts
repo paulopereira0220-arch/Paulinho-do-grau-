@@ -17,8 +17,18 @@ export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
 export const ROOM_THEMES = ['graveyard', 'crypt', 'frost', 'blood'] as const;
 export type RoomTheme = (typeof ROOM_THEMES)[number];
-/** Altar, alavanca e portal se usam; o resto é enfeite. */
-export const PROP_KINDS = ['altar', 'lever', 'portal', 'statue', 'candles', 'skulls'] as const;
+/** Altar, alavanca, portal, sineira, sino da bênção e relíquia se usam; o resto é enfeite. */
+export const PROP_KINDS = [
+  'altar',
+  'lever',
+  'portal',
+  'oldRinger',
+  'shrine',
+  'relic',
+  'statue',
+  'candles',
+  'skulls',
+] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 
 const point = obj({ x: num(0), y: num(0) });
@@ -45,7 +55,7 @@ const propSchema = obj({
   kind: oneOf(PROP_KINDS),
   x: num(0),
   y: num(0),
-  /** Marca que a alavanca ou o portal liga. */
+  /** Marca que a alavanca, o portal ou a relíquia liga. */
   flag: nullable(str()),
   /** Marca que precisa existir antes de usar. O portal só aparece com ela. */
   needs: nullable(str()),

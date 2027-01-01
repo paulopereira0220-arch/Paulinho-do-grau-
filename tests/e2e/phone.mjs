@@ -102,8 +102,18 @@ async function openPhone(width, height, { full = false, ...extra } = {}) {
 
 /** Passa pela escolha de mundo, que vem depois de "Jogar" e de "Continuar". */
 async function startFrom(phone, button) {
-  await phone.page.getByRole('button', { name: button, exact: true }).tap();
-  await phone.page.getByRole('button', { name: 'Banho Sangrento', exact: true }).tap();
+  // Toque direto na tela: com várias páginas abertas, o tap() do Playwright às vezes jura que o botão está invisível.
+  const touch = async (name) => {
+    const target = phone.page.getByRole('button', { name, exact: true });
+    await target.waitFor({ state: 'attached' });
+    const { x, y, width, height } = await target.boundingBox();
+    await phone.page.touchscreen.tap(x + width / 2, y + height / 2);
+  };
+  await phone.wait(300);
+  await touch(button);
+  await phone.page.locator('.worlds').waitFor();
+  await phone.wait(300);
+  await touch('Banho Sangrento');
   await phone.page.locator('.worlds').waitFor({ state: 'hidden' });
 }
 
@@ -440,7 +450,14 @@ async function arenas() {
     check('o escudo segura as garras', (await phone.stats()).enemies === before);
     await phone.tap('dimensional');
     await phone.wait(2200);
-    const left = (await phone.stats()).enemies;
+    let left = (await phone.stats()).enemies;
+    // A investida pode ter levado o lanceiro para trás: vira e usa o segundo Corte.
+    if (left === before) {
+      await phone.walk(-1, 60);
+      await phone.tap('dimensional');
+      await phone.wait(2200);
+      left = (await phone.stats()).enemies;
+    }
     // Pode levar junto um diabrete que vinha atrás. A regra do escudo é conferida em enemies.test.ts.
     check('o Corte Dimensional atravessa a guarda', left < before, `${before} -> ${left}`);
   };
@@ -844,7 +861,100 @@ async function specials() {
   check('os 13 golpes especiais saem, cada um com o seu nome', new Set(shown).size === 13, shown.join(', '));
 }
 
+// ---------- Etapa 6: sineira, bênçãos e relíquia ----------
+async function ringer() {
+  const phone = await openSave({});
+  check('perto da sineira aparece o botão Usar', await phone.reach(408));
+  await phone.tap('interact');
+  const talk = phone.page.locator('.talk');
+  check('ela começa a falar', await phone.waitFor(() => talk.isVisible()));
+  const who = () => talk.getAttribute('data-who');
+  await phone.wait(1800);
+  await phone.shot('60-sineira');
+  check('e o texto aparece inteiro', (await phone.page.locator('.talk-text').textContent()).includes('enxofre'));
+  const speakers = new Set([await who()]);
+  for (let i = 0; i < 16 && (await talk.isVisible()); i++) {
+    await phone.page.touchscreen.tap(420, 200);
+    await phone.wait(150);
+    if (await talk.isVisible()) speakers.add(await who());
+  }
+  check('os dois conversam e a conversa termina', speakers.size === 2 && !(await talk.isVisible()));
+  const { heard, talks } = await phone.saved();
+  check('ela não se apresenta de novo', heard.includes('first') && talks === 1);
+}
+
+async function blessing() {
+  const phone = await openSave({ roomId: 'S7', doorId: 'east' });
+  check('perto do sino aparece o botão Usar', await phone.reach(536));
+  await phone.tap('interact');
+  const cards = phone.page.locator('.blessing-card');
+  check('o sino oferece três bênçãos', await phone.waitFor(async () => (await cards.count()) === 3));
+  await phone.wait(1000);
+  await phone.shot('61-bencaos');
+  const name = await cards.nth(1).locator('.blessing-name').textContent();
+  const box = await cards.nth(1).boundingBox();
+  await phone.page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  const icons = phone.page.locator('.hud-blessing');
+  check('a escolhida aparece no alto da tela', await phone.waitFor(async () => (await icons.count()) === 1));
+  await phone.waitFor(() => phone.page.locator('.blessing-screen').isHidden());
+  await phone.shot('62-bencao-ativa');
+  const { blessings, shrines } = await phone.saved();
+  check('e fica salva', blessings.length === 1 && shrines.join() === 'S7');
+  const icon = await icons.first().boundingBox();
+  await phone.page.touchscreen.tap(icon.x + icon.width / 2, icon.y + icon.height / 2);
+  check(
+    'tocar no medalhão explica a bênção',
+    await phone.waitFor(async () => (await phone.page.locator('.toast').textContent()).startsWith(name)),
+  );
+  await phone.wait(300);
+  check('o sino se cala depois da escolha', !(await phone.canUse()));
+}
+
+/** Save da versão 5, com uma bênção ativa: morrer leva a bênção e anota quem matou. */
+async function bereft() {
+  const extra = { heard: ['first'], talks: 1, toldDeaths: 0, killer: null, blessings: ['toll'], shrines: ['S4'] };
+  const hero = { version: 5, kills: 0, coins: 0, swords: ['shadow'], sword: 'shadow', abilities: ['doubleJump'] };
+  const phone = await openSave({ ...hero, ...extra, roomId: 'S1', doorId: 'east', health: 10 });
+  const icons = phone.page.locator('.hud-blessing');
+  check('a bênção do save aparece', (await icons.count()) === 1);
+  await phone.walk(600);
+  check('morrer volta ao altar', await phone.waitFor(async () => (await phone.stats()).room === 'S3', 9000));
+  const { blessings, shrines, killer } = await phone.saved();
+  check('e leva as bênçãos', blessings.length === 0 && shrines.length === 0 && (await icons.count()) === 0);
+  check('os espinhos levam a culpa', killer === 'spikes', killer);
+  await phone.wait(400);
+  await phone.reach(408);
+  await phone.tap('interact');
+  await phone.wait(900);
+  check('e a sineira comenta', /spinhos/.test(await phone.page.locator('.talk-text').textContent()));
+}
+
+async function relic() {
+  const phone = await openSave({ roomId: 'S10', doorId: 'west', health: 50 });
+  await phone.walk(215);
+  await phone.page.keyboard.down('ArrowRight');
+  for (let i = 0; i < 2; i++) {
+    await phone.page.keyboard.press('Space', { delay: 160 });
+    await phone.wait(60);
+  }
+  await phone.waitFor(async () => (await phone.stats()).x > 290);
+  await phone.page.keyboard.up('ArrowRight');
+  check('o coração espera em cima do altar', await phone.reach(328));
+  await phone.shot('63-reliquia');
+  await phone.tap('interact');
+  check('pegar enche a vida', await phone.waitFor(async () => (await phone.health()) === 100));
+  check('e avisa a nova vida máxima', /120/.test(await phone.page.locator('.toast').textContent()));
+  check('a marca fica salva', (await phone.saved()).flags.includes('relicario'));
+  await phone.wait(1200);
+  await phone.shot('64-reliquia-vazia');
+  check('só dá para pegar uma vez', !(await phone.canUse()));
+}
+
 const scenarios = {
+  ringer,
+  blessing,
+  bereft,
+  relic,
   controls,
   journey,
   keyboard,

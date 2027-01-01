@@ -2,8 +2,18 @@
 export class Health {
   private value: number;
 
-  constructor(readonly max: number) {
-    this.value = max;
+  constructor(private limit: number) {
+    this.value = limit;
+  }
+
+  get max(): number {
+    return this.limit;
+  }
+
+  /** Muda o tamanho da barra. A vida atual não muda, a não ser que passe do limite. */
+  resize(max: number): void {
+    this.limit = max;
+    this.value = Math.min(this.value, max);
   }
 
   get current(): number {

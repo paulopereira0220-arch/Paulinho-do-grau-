@@ -1,6 +1,8 @@
-import { type SwordId } from '../data';
+import { combatConfig, type BlessingId, type SwordId } from '../data';
 import { STARTING_ABILITIES, type AbilityId } from '../abilities/abilities';
 
+/** Marca da relíquia da sala secreta. */
+export const RELIC_FLAG = 'relicario';
 /** A espada do desenho original. */
 export const STARTING_SWORD: SwordId = 'shadow';
 
@@ -33,6 +35,15 @@ export interface Progress {
   /** Espadas compradas e a que está na mão. */
   swords: string[];
   sword: string;
+  /** Bênçãos desta vida e os sinos que já foram tocados. */
+  blessings: string[];
+  shrines: string[];
+  /** Conversas únicas já ouvidas, quantas houve, e quantas mortes a sineira já comentou. */
+  heard: string[];
+  talks: number;
+  toldDeaths: number;
+  /** Quem o matou por último. */
+  killer: string | null;
   /** null = cheio. */
   health: number | null;
   flasks: number | null;
@@ -86,6 +97,23 @@ export class GameState {
     this.addOnce(this.current.flags, id);
   }
 
+  /** Vida máxima a mais, das relíquias encontradas. */
+  get bonusHealth(): number {
+    return this.hasFlag(RELIC_FLAG) ? combatConfig.relic.health : 0;
+  }
+
+  bless(id: BlessingId, shrine: string | null): void {
+    this.addOnce(this.current.blessings, id);
+    if (shrine) this.addOnce(this.current.shrines, shrine);
+  }
+
+  /** A sineira contou uma história. */
+  hear({ id, once, killer }: { id: string; once: boolean; killer: string | null }): void {
+    if (once) this.addOnce(this.current.heard, id);
+    this.current.talks++;
+    if (killer) this.current.toldDeaths = this.current.deaths;
+  }
+
   setAltar(roomId: string): void {
     this.current.altarRoomId = roomId;
   }
@@ -126,12 +154,16 @@ export class GameState {
     this.current.flasks = flasks;
   }
 
-  /** Cai em `place` e volta ao último altar. As cinzas da queda anterior, se ninguém pegou, se perdem. */
-  die(place: { x: number; y: number }): void {
+  /** Cai em `place` e volta ao último altar, sem as bênçãos. As cinzas da queda anterior, se ninguém pegou, se perdem. */
+  die(place: { x: number; y: number }, killer: string | null = null): void {
     const { ashes, roomId, altarRoomId } = this.current;
     this.current.dropped = ashes > 0 ? { roomId, ...place, amount: ashes } : null;
     this.current.ashes = 0;
     this.current.deaths++;
+    this.current.killer = killer;
+    // Os sinos voltam a tocar: ninguém enfrenta o chefe sem bênção.
+    this.current.blessings = [];
+    this.current.shrines = [];
     this.enterRoom(altarRoomId, null);
   }
 
@@ -162,6 +194,12 @@ export class GameState {
       coins: 0,
       swords: [STARTING_SWORD],
       sword: STARTING_SWORD,
+      blessings: [],
+      shrines: [],
+      heard: [],
+      talks: 0,
+      toldDeaths: 0,
+      killer: null,
       health: null,
       flasks: null,
     };

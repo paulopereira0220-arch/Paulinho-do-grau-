@@ -1,6 +1,8 @@
 import { HUD_ABILITIES, type HudAbility, type Wait } from '../player/waits';
+import type { BlessingConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import { el } from './dom';
+import { medal } from './blessings/medal';
 import { coinPicture, countUp } from './hero/coin';
 import bossBlood from './images/boss-blood.webp?inline';
 import bossFrame from './images/boss-frame.webp?inline';
@@ -39,7 +41,8 @@ export class Hud {
   private readonly panel = el('div', 'hud-panel');
   private readonly coins = el('b', '', '0');
   private readonly coinPill = el('div', 'hud-coins', coinPicture(), this.coins);
-  readonly element = el('div', 'hud', this.panel, this.boss, this.coinPill);
+  private readonly blessings = el('div', 'hud-blessings');
+  readonly element = el('div', 'hud', this.panel, this.boss, this.coinPill, this.blessings);
 
   constructor(bus: EventBus) {
     this.boss.style.setProperty('--boss-frame', `url(${bossFrame})`);
@@ -83,11 +86,31 @@ export class Hud {
       this.coinPill.dataset.gained = `+${gained.toLocaleString('pt-BR')}`;
       this.restart(this.coinPill, 'is-gaining');
     });
+    bus.on('blessings:changed', ({ active }) => this.showBlessings(active, bus));
+    for (const event of ['blessing:echo', 'blessing:stirred'] as const)
+      bus.on(event, ({ id }) => {
+        const icon = this.blessings.querySelector<HTMLElement>(`[data-id="${id}"]`);
+        if (icon) this.restart(icon, 'is-stirring');
+      });
     bus.on('player:spiked', () => this.restart(this.panel, 'is-hurt'));
     bus.on('player:denied', () => this.restart(this.slots.get('dimensional')!.element, 'is-denied'));
     bus.on('combat:hit', ({ target }) => {
       if (target === 'player') this.restart(this.panel, 'is-hurt');
     });
+  }
+
+  /** Medalhões das bênçãos ativas. Tocar em um lembra o que ele faz. */
+  private showBlessings(active: readonly BlessingConfig[], bus: EventBus): void {
+    this.blessings.replaceChildren(
+      ...active.map(({ id, name, text }) => {
+        const button = el('button', 'hud-blessing', medal(id));
+        button.type = 'button';
+        button.dataset.id = id;
+        button.setAttribute('aria-label', name);
+        button.addEventListener('click', () => bus.emit('notice', { text: `${name}: ${text}` }));
+        return button;
+      }),
+    );
   }
 
   private addSlot(ability: HudAbility, index: number): void {

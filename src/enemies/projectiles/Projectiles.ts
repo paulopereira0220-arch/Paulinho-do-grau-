@@ -26,17 +26,17 @@ export class Projectiles {
     this.bus.emit('enemy:shot');
   }
 
-  quake(x: number, y: number): void {
+  quake({ breed }: Combatant, x: number, y: number): void {
     for (const side of [-1, 1] as const) {
-      const wave = new Shockwave(projectilesConfig.shockwave, this.system, this.solidAt, x + side * 10, y, side);
+      const wave = new Shockwave(projectilesConfig.shockwave, this.system, this.solidAt, x + side * 10, y, side, breed);
       this.active.add(wave);
     }
   }
 
   /** Coluna de sangue em um ponto do chão. Dentro da parede, não nasce. */
-  erupt(x: number, y: number, delay: number, damage = projectilesConfig.geyser.damage): void {
+  erupt({ breed }: Combatant, x: number, y: number, delay: number, damage = projectilesConfig.geyser.damage): void {
     if (this.solidAt(x, y - 4) || !this.solidAt(x, y + 4)) return;
-    this.active.add(new Geyser({ ...projectilesConfig.geyser, damage }, this.system, this.bus, x, y, delay));
+    this.active.add(new Geyser({ ...projectilesConfig.geyser, damage }, this.system, this.bus, x, y, delay, breed));
   }
 
   fixedUpdate(dt: number): void {

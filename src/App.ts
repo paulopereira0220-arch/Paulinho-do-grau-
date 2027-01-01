@@ -18,6 +18,7 @@ import { PauseController } from './services/PauseController';
 import { RoomRouter } from './services/RoomRouter';
 import { SaveManager } from './services/SaveManager';
 import { Vitals } from './services/Vitals';
+import { Blessings } from './blessings/Blessings';
 import { Armory } from './weapons/Armory';
 import { UiRoot } from './ui/UiRoot';
 import { rooms, START_ROOM_ID } from './world/roomRegistry';
@@ -55,6 +56,7 @@ export class App {
       errors,
       save: new SaveManager(() => window.localStorage),
       armory: new Armory(state, bus),
+      blessings: new Blessings(state, bus),
       vitals: new Vitals(combatConfig, bus),
       router: new RoomRouter(rooms, state, bus),
       pause: new PauseController(bus, input),
@@ -176,11 +178,14 @@ export class App {
 
   private startRoom(): void {
     const { state, pause, input, vitals } = this.services;
+    vitals.setBonus(state.bonusHealth);
     vitals.restore(state.progress.health, state.progress.flasks);
     state.enterRoom(state.progress.roomId, state.progress.doorId);
     pause.set('menu', false);
     pause.set('map', false);
     pause.set('hero', false);
+    pause.set('talk', false);
+    pause.set('blessing', false);
     input.releaseAll();
     this.playing = true;
     this.game.scene.stop(TitleScene.KEY);

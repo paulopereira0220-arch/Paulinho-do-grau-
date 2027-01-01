@@ -1,15 +1,19 @@
 import type { SwordId } from '../data';
 import type { Services } from '../services';
+import { BlessingScreen } from './blessings/BlessingScreen';
 import { DebugPanel } from './DebugPanel';
 import { el } from './dom';
 import { HeroScreen, type HeroTab } from './hero/HeroScreen';
 import { Hud } from './Hud';
 import { MapScreen } from './MapScreen';
 import { PauseScreen } from './PauseScreen';
+import { TalkPanel } from './talk/TalkPanel';
 import { swordById } from '../weapons/swords';
 import { TitleScreen, type TitleCallbacks } from './TitleScreen';
 
 const TOAST_MS = 2200;
+/** Avisos compridos ficam mais tempo, por letra. */
+const TOAST_LETTER_MS = 45;
 /** Duas espadas cruzadas. */
 const BAG =
   '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 2h4l8.500 9.500-2 2L4 5.500zM21 2h-4l-4 4.500 2 2L20 5.500zM10.500 11.500l2 2L9 17l1.500 1.500-1.500 1.500-2-2-3 3.500L2.500 20 6 17l-2-2 1.500-1.500L7 15zM15.500 13.500l-2 2L15 17l-1.500 1.500 1.500 1.500 2-2 3 3.500 1.500-1.500L18 17l2-2-1.500-1.500L17 15z"/></svg>';
@@ -29,6 +33,8 @@ export class UiRoot {
   private readonly map: MapScreen;
   private readonly mapButton = el('button', 'pause-button map-button', el('i', ''), el('i', ''), el('i', ''));
   private readonly hero: HeroScreen;
+  private readonly blessing: BlessingScreen;
+  private readonly talk: TalkPanel;
   private readonly bagButton = el('button', 'pause-button bag-button');
   /** Nome do golpe especial, que aparece quando ele sai. */
   private readonly special = el('p', 'special-name');
@@ -47,6 +53,8 @@ export class UiRoot {
   ) {
     const { bus, pause } = services;
     this.hero = new HeroScreen(services, () => this.closeHero());
+    this.blessing = new BlessingScreen(services);
+    this.talk = new TalkPanel(services);
     this.title = new TitleScreen(bus, { ...callbacks, onHero: (tab) => this.openHero(tab) });
     this.pauseScreen = new PauseScreen({
       onResume: () => pause.set('menu', false),
@@ -85,6 +93,8 @@ export class UiRoot {
       this.pauseScreen.element,
       this.map.element,
       this.hero.element,
+      this.blessing.element,
+      this.talk.element,
       this.toast,
       rotate,
     );
@@ -100,6 +110,11 @@ export class UiRoot {
       this.showToast(name);
     });
     bus.on('special:cast', ({ id }) => this.showSpecial(id));
+    bus.on('blessing:offered', ({ shrine, choices }) => {
+      if (this.mode === 'game') this.blessing.open(shrine, choices);
+    });
+    bus.on('npc:talk', ({ lines }) => this.talk.open(lines));
+    bus.on('relic:taken', ({ health }) => this.showToast(`Coração do santo: vida máxima ${health}`));
     bus.on('notice', ({ text }) => this.showToast(text));
     bus.on('horde:wave', ({ wave, total }) => this.showToast(`Horda ${wave} de ${total}`));
     bus.on('player:fallen', () => this.fallen.classList.add('is-visible'));
@@ -112,7 +127,9 @@ export class UiRoot {
       if (pause.has('portrait')) return;
       if (this.hero.isOpen) {
         if (action === 'pause') this.closeHero();
-      } else if (this.mode === 'title') this.title.handle(action);
+      } else if (this.blessing.isOpen) this.blessing.handle(action);
+      else if (this.talk.isOpen) this.talk.handle(action);
+      else if (this.mode === 'title') this.title.handle(action);
       else if (pause.has('map')) {
         if (action === 'map' || action === 'pause') pause.set('map', false);
       } else if (action === 'map' && !pause.has('menu')) pause.set('map', true);
@@ -147,6 +164,8 @@ export class UiRoot {
   show(mode: 'title' | 'game'): void {
     this.mode = mode;
     this.hero.close();
+    this.blessing.close();
+    this.talk.close();
     this.endCinema();
     if (mode === 'title') this.title.open();
     else this.title.close();
@@ -163,7 +182,10 @@ export class UiRoot {
     this.toast.textContent = text;
     this.toast.classList.add('is-visible');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('is-visible'), TOAST_MS);
+    this.toastTimer = window.setTimeout(
+      () => this.toast.classList.remove('is-visible'),
+      Math.max(TOAST_MS, text.length * TOAST_LETTER_MS),
+    );
   }
 
   private refresh(): void {
@@ -172,7 +194,8 @@ export class UiRoot {
     this.title.element.hidden = playing;
     this.pauseScreen.element.hidden = !(playing && pause.has('menu'));
     this.hud.element.hidden = !playing;
-    const covered = !playing || pause.has('menu') || pause.has('map') || this.hero.isOpen;
+    const covered =
+      !playing || pause.has('menu') || pause.has('map') || this.hero.isOpen || this.blessing.isOpen || this.talk.isOpen;
     this.pauseButton.hidden = this.mapButton.hidden = this.bagButton.hidden = covered;
     this.hint.hidden = this.fallen.hidden = covered;
     if (pause.has('map')) this.map.refresh();

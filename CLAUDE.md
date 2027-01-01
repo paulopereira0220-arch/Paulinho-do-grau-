@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 5 (Mundo), versão 0.5.8, com moedas, loja de espadas, perfil e cenário vivo, aguardando aprovação. Etapas 1 a 4 aprovadas.
+**Etapa atual:** 6 (Progressão), versão 0.6.0: bênçãos, sineira e relíquia, aguardando aprovação. Etapas 1 a 5 aprovadas.
 
 ## Comandos
 
@@ -89,6 +89,13 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   `HeroPortrait` põe a espada equipada na mão do Paulinho 3D: `hero-blade.png` marca a espada do desenho original, que sai (a mão fica),
   e `smoothSword.ts` aumenta a nova com contornos lisos. A tela de início continua com a espada original.
 - **Enfeites vivos:** `world/scenery/ambiencePlan.ts` escolhe os lugares (sempre iguais) e `Ambience.ts` anima. Distâncias por ambiente em `ambience`, no `scenery.json`.
+- **Bênçãos:** `data/blessings.json` (texto e números) e `src/blessings/`. `Blessings` cuida da oferta, da escolha e da lista; `BlessingPowers`, do efeito na luta
+  (só regra; `echoes` é o que ficou na sala). `effects/BlessingsView.ts` desenha. Tela em `ui/blessings/`, medalhões em `medals.webp` na ordem de `medal.ts`.
+  O dano extra usa `plain: true` no golpe: nunca é crítico e não gasta a abertura do contra-ataque.
+- **Bênção nova:** um item em `blessings.json`, o `id` em `data/index.ts`, um medalhão e um caso em `BlessingPowers` e `BlessingsView`.
+- **Sineira:** falas em `data/dialogues.json`, da mais importante à mais comum; `world/dialogue.ts` escolhe. `ui/talk/TalkPanel.ts` mostra.
+  `GameState` guarda quem matou (`killer`, pelo `breed` de cada inimigo ou `spikes`) e as conversas já ouvidas.
+- Sineira, sino e relíquia: pixels em `world/sacredArt.ts`, movimento em `world/SacredViews.ts`, regras em `Exploration`.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
@@ -121,11 +128,15 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Morrer** volta ao último altar (ou à S1) com tudo cheio. As cinzas ficam no último chão seguro; morrer de novo antes de buscar perde as antigas.
 - **Espinhos** ferem até durante o dash e devolvem ao último chão seguro. Inimigo que cai neles morre.
 - **Frasco** só é gasto no fim do gole; dash ou dano interrompem.
-- **Vencer o demônio** quebra o selo da porta da torre (S3 para S7), no lugar de dar o pulo duplo. Cinzas ainda não compram nada.
+- **Vencer o demônio** quebra o selo da porta da torre (S3 para S7), no lugar de dar o pulo duplo. Cinzas ainda não compram nada (ver `docs/IDEAS.md`).
 - **Demônio de Chifres:** 420 de vida e seis golpes (martelada, garras, colunas de sangue, onda, investida, salto). Com metade da vida ruge e fica mais rápido.
 - **Morrer com o demônio vivo** mostra a cena dele; um toque pula.
-- **S6**: entra pela esquerda e o atalho fica à direita. **S9** está vazia até a Etapa 7; NPC, bênçãos e o segredo da S10 são da Etapa 6.
+- **S6**: entra pela esquerda e o atalho fica à direita. **S9** está vazia até a Etapa 7; O segredo da S10 é a relíquia.
 - **Barra de vida embaixo**, com anjo e demônio, pedido do dono a partir de uma arte de fã assinada. A nossa moldura foi pintada do zero; não copiar a original.
+- **Bênçãos:** um sino rachado na S4 e outro no alto da S7, perto da saída: quem morre no chefe e volta ao altar da S8 pega outra logo atrás.
+  A escolha é obrigatória depois de tocar o sino, para não dar para sortear de novo. Valem junto com os poderes das espadas.
+- **Raimundinha** (nome dado pelo dono), a sineira cega, fica no Refúgio e conversa com o Paulinho, que responde debochado. O sininho em cima dela avisa que há novidade.
+- **Relíquia** (S10): +20 de vida máxima para sempre, marca `relicario`. Novo jogo recomeça sem ela.
 - **Mundos:** Banho Sangrento (a fase 1), Vale do Enxofre, Vômito do Belzebu e, embaixo, Inferno Absoluto. Save novo começa só com o primeiro aberto.
   Quem abre o próximo é o Demônio de Chifres, pelo portal que surge onde ele morreu (pedido do dono). Em saves em que ele já morreu, o portal espera no meio da sala. O Azhariel não abre mundo. Emblemas pintados por nós no estilo da referência do dono.
 - **Hordas** em S2, S4, S5 e S7. Não trancam as portas, voltam ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.

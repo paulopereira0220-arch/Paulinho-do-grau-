@@ -12,7 +12,7 @@ export class DebugPanel {
     private readonly services: Services,
     onTeleport: (roomId: string) => void,
   ) {
-    const { bus, router, state, vitals, armory } = services;
+    const { bus, router, state, vitals, armory, blessings } = services;
     const body = el(
       'div',
       'debug-body',
@@ -22,6 +22,7 @@ export class DebugPanel {
       this.toggle('Invencível', (on) => (vitals.debugInvincible = on)),
       this.button('Encher fervor', () => vitals.gainFervor(vitals.fervor.max)),
       this.button('Ganhar 5.000 moedas', () => armory.grant(5000)),
+      this.button('Escolher bênção', () => blessings.offer(null)),
       el('div', 'debug-row', 'Ir para:', ...router.roomIds.map((id) => this.button(id, () => onTeleport(id)))),
       this.button('Copiar último erro', () => void this.copyError()),
       this.output,

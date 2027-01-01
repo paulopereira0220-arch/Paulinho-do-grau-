@@ -42,6 +42,8 @@ export interface EnemyView {
 
 /** O que todo inimigo recebe ao nascer. */
 export interface EnemyParts {
+  /** Tipo dele, como está no arquivo da sala. */
+  kind?: string;
   system: CombatSystem;
   bus: EventBus;
   player: Combatant;

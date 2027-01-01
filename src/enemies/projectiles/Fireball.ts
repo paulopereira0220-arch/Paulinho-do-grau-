@@ -46,6 +46,10 @@ export class Fireball implements Projectile {
     system.add(this);
   }
 
+  get breed(): string | undefined {
+    return this.shooter.breed;
+  }
+
   get hurtbox(): Rect {
     const { size } = this.config;
     return { x: this.x - size / 2, y: this.y - size / 2, width: size, height: size };

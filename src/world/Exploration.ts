@@ -1,6 +1,8 @@
 import type { EventBus } from '../services/EventBus';
 import type { GameState } from '../services/GameState';
+import type { Blessings } from '../blessings/Blessings';
 import type { Vitals } from '../services/Vitals';
+import { talk } from './dialogue';
 import { isSolidAt, isSpikeAt, TILE_SIZE, tileToWorld, type DoorData, type RoomData } from './roomData';
 
 /** Folga larga: no celular é difícil parar no ponto exato. */
@@ -43,6 +45,7 @@ export class Exploration {
     private readonly state: GameState,
     private readonly vitals: Vitals,
     private readonly bus: EventBus,
+    private readonly blessings: Blessings,
   ) {
     this.safe = { x: entry.x, y: entry.y };
     this.targets = [
@@ -50,6 +53,9 @@ export class Exploration {
         const place = tileToWorld(prop);
         if (prop.kind === 'altar') return [{ ...place, use: () => this.rest() }];
         if (prop.kind === 'lever') return [{ ...place, use: () => this.pull(prop.flag, prop.needs) }];
+        if (prop.kind === 'oldRinger') return [{ ...place, use: () => this.speak() }];
+        if (prop.kind === 'shrine') return [this.shrineAt(place)];
+        if (prop.kind === 'relic' && prop.flag) return [this.relicAt(place, prop.flag)];
         return [];
       }),
       ...room.doors.flatMap((door) => {
@@ -164,6 +170,48 @@ export class Exploration {
     this.bus.emit('ashes:changed', { amount: this.state.progress.ashes, gained });
     this.bus.emit('notice', { text: `Você recuperou ${gained} cinzas` });
     this.bus.emit('save:request');
+  }
+
+  /** A velha sineira tem sempre algo a dizer. */
+  private speak(): null {
+    const lines = talk(this.state);
+    this.bus.emit('npc:talk', { lines });
+    this.bus.emit('save:request');
+    return null;
+  }
+
+  /** Sino da bênção. Depois da escolha ele se cala até a próxima morte. */
+  private shrineAt(place: { x: number; y: number }): Target {
+    const { blessings, room } = this;
+    return {
+      ...place,
+      get ready() {
+        return !blessings.isSilent(room.id);
+      },
+      use: () => {
+        blessings.offer(room.id);
+        return null;
+      },
+    };
+  }
+
+  /** Relíquia: mais vida, uma vez só e para sempre. */
+  private relicAt(place: { x: number; y: number }, flag: string): Target {
+    const { state, vitals, bus } = this;
+    return {
+      ...place,
+      get ready() {
+        return !state.hasFlag(flag);
+      },
+      use: () => {
+        state.setFlag(flag);
+        vitals.setBonus(state.bonusHealth);
+        vitals.rest();
+        bus.emit('relic:taken', { ...place, bonus: state.bonusHealth, health: vitals.health.max });
+        bus.emit('save:request');
+        return null;
+      },
+    };
   }
 
   private rest(): null {

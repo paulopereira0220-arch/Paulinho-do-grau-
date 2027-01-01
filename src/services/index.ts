@@ -1,4 +1,5 @@
 import type { InputManager } from '../input/InputManager';
+import type { Blessings } from '../blessings/Blessings';
 import type { Armory } from '../weapons/Armory';
 import type { AudioManager } from './AudioManager';
 import type { ErrorLog } from './ErrorLog';
@@ -16,6 +17,7 @@ export interface Services {
   readonly state: GameState;
   readonly save: SaveManager;
   readonly armory: Armory;
+  readonly blessings: Blessings;
   readonly vitals: Vitals;
   readonly router: RoomRouter;
   readonly pause: PauseController;

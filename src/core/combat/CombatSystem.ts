@@ -13,6 +13,10 @@ export interface Hit {
   strength: HitStrength;
   /** Lado para onde o golpe empurra. */
   direction: 1 | -1;
+  /** Dano extra, que não gasta a abertura do contra-ataque. */
+  plain?: boolean;
+  /** Tipo de quem bateu. */
+  from?: string | null;
 }
 
 /**
@@ -33,6 +37,10 @@ export interface Combatant {
   readonly isCounterOpen: boolean;
   /** Postura quebrada: pode ser executado. */
   readonly isExecutable: boolean;
+  /** Tipo de inimigo, para a sineira saber quem matou o Paulinho. */
+  readonly breed?: string | undefined;
+  /** Multiplica o dano que ele causa. */
+  readonly damageScale?: number;
   /** Já morreu e só está caindo. */
   readonly isDefeated?: boolean;
   takeHit(hit: Hit): HitOutcome;
@@ -68,6 +76,8 @@ export interface Swing {
   attack: AttackConfig;
   strength: HitStrength;
   critical: boolean;
+  /** Nunca é crítico. */
+  plain?: boolean;
   direction: 1 | -1;
   struck: Set<Combatant>;
   /** Chamado para cada um que o golpe machucou. */
@@ -102,10 +112,13 @@ export class CombatSystem {
     let damaged = 0;
     for (const target of this.fighters) {
       if (target.team === attacker.team || struck.has(target) || !overlaps(area, target.hurtbox)) continue;
-      const critical = swing.critical || target.isCounterOpen;
-      const amount = damageAmount(attack.damage, critical, this.criticalMultiplier);
+      const plain = swing.plain === true;
+      const critical = !plain && (swing.critical || target.isCounterOpen);
+      const base = attack.damage * (attacker.damageScale ?? 1);
+      const amount = damageAmount(base, critical, this.criticalMultiplier);
       const point = contactPoint(area, target.hurtbox);
-      const outcome = target.takeHit({ amount, posture: attack.posture, critical, strength, direction });
+      const from = attacker.breed ?? null;
+      const outcome = target.takeHit({ amount, posture: attack.posture, critical, strength, direction, plain, from });
       if (outcome === 'ignored') continue;
       struck.add(target);
       if (outcome === 'parried') {

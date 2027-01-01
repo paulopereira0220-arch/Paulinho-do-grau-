@@ -1,6 +1,7 @@
 // Ponto único de leitura dos números do jogo. Tudo é validado ao abrir.
 import { ACTIONS } from '../input/actions';
 import audioJson from './audio.json';
+import blessingsJson from './blessings.json';
 import cameraJson from './camera.json';
 import combatJson from './combat.json';
 import bellRingerJson from './enemies/bellRinger.json';
@@ -9,6 +10,7 @@ import impJson from './enemies/imp.json';
 import projectilesJson from './enemies/projectiles.json';
 import shieldBearerJson from './enemies/shieldBearer.json';
 import trainingDummyJson from './enemies/trainingDummy.json';
+import dialoguesJson from './dialogues.json';
 import effectsJson from './effects.json';
 import playerJson from './player.json';
 import playerViewJson from './playerView.json';
@@ -182,6 +184,8 @@ const combatSchema = obj({
   dimensional: obj({ cost: num(0), interruptRefund: num(0, 1), dashCancelFrom: num(0, 1), attack }),
   healing: obj({ flasks: num(0), amount: num(1), time: num(0.1) }),
   /** Espinhos tiram vida e devolvem ao último chão seguro. */
+  /** Vida máxima a mais, para sempre, de quem acha a relíquia da sala secreta. */
+  relic: obj({ health: num(0) }),
   spikes: obj({ damage: num(0) }),
   parry: obj({ window: num(0), recovery: num(0), safeTime: num(0), hitStop: num(0, 0.5) }),
   /** Agarrão. Os momentos (`cutAt`, `fallenAt`, `slams`, `time`) contam desde o começo da cena. */
@@ -552,6 +556,46 @@ export type EnemyConfig = Parsed<typeof enemyBaseSchema>;
 export type TouchConfig = Parsed<typeof touchSchema>;
 export type AudioConfig = Parsed<typeof audioSchema>;
 
+/** `amount` é o número da bênção: vida, fervor, parte do dano ou distância entre as almas do rastro. */
+const blessingsSchema = list(
+  obj({
+    id: oneOf(['toll', 'trail', 'mercy', 'agony', 'scar', 'harvest']),
+    name: str(),
+    text: str(),
+    /** O que ela deixa na sala. */
+    damage: num(0),
+    posture: num(0),
+    life: num(0),
+    width: num(1),
+    height: num(1),
+    speed: num(0),
+    amount: num(0),
+  }),
+);
+
+const dialogueLine = obj({ who: oneOf(['ringer', 'hero']), text: str() });
+/** Conversas da sineira, da mais importante à mais comum (ver world/dialogue.ts). */
+const dialoguesSchema = list(
+  obj({
+    id: str(),
+    /** Entre as do mesmo grupo, elas se revezam. */
+    group: str(),
+    /** Só uma vez na vida. */
+    once: bool(),
+    /** Marca que precisa existir, e marca que não pode existir. */
+    flag: nullable(str()),
+    unless: nullable(str()),
+    deaths: num(0),
+    /** Só logo depois de uma morte por este inimigo ("spikes" = espinhos). */
+    killer: nullable(str()),
+    lines: list(dialogueLine),
+  }),
+);
+
+export type BlessingConfig = Parsed<typeof blessingsSchema>[number];
+export type BlessingId = BlessingConfig['id'];
+export type DialogueConfig = Parsed<typeof dialoguesSchema>[number];
+export type DialogueLine = Parsed<typeof dialogueLine>;
 export type SwordConfig = Parsed<typeof swordsSchema>[number];
 export type WorldConfig = Parsed<typeof worldsSchema>[number];
 
@@ -559,6 +603,8 @@ export const playerConfig = playerSchema(playerJson, 'player');
 export const playerViewConfig = playerViewSchema(playerViewJson, 'playerView');
 export const effectsConfig = effectsSchema(effectsJson, 'effects');
 export const sceneryConfig = scenerySchema(sceneryJson, 'scenery');
+export const blessingsConfig = blessingsSchema(blessingsJson, 'blessings');
+export const dialoguesConfig = dialoguesSchema(dialoguesJson, 'dialogues');
 export const swordsConfig = swordsSchema(swordsJson, 'swords');
 export const combatConfig = combatSchema(combatJson, 'combat');
 export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');

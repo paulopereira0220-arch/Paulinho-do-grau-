@@ -1,0 +1,157 @@
+.medal {
+  display: block;
+  aspect-ratio: 1;
+  background-size: 600% 100%;
+}
+
+/* ---------- escolha da bênção ---------- */
+.blessing-screen {
+  z-index: 5;
+  align-items: center;
+  gap: 4px;
+  background: radial-gradient(ellipse at 50% 62%, #0f4a3a99, transparent 62%), linear-gradient(#05080af2, #07100eea);
+  animation: blessing-open 0.35s;
+}
+.blessing-screen .screen-heading {
+  color: #c9ffe8;
+  font-size: min(38px, 10.5vh);
+  text-shadow: 0 0 18px #3affb088;
+}
+.blessing-note {
+  color: #b5c9c0;
+  font-size: min(17px, 5vh);
+}
+.blessing-cards {
+  display: flex;
+  justify-content: center;
+  gap: min(18px, 2vw);
+  width: 100%;
+  margin-top: min(12px, 2.5vh);
+}
+.blessing-card {
+  position: relative;
+  display: flex;
+  flex: 0 1 220px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: min(232px, 62vh);
+  padding: min(10px, 2.4vh) 12px min(12px, 3vh);
+  border: 1px solid #6d5a37;
+  outline: 1px solid #0a0d0c;
+  outline-offset: -4px;
+  background:
+    radial-gradient(ellipse at 50% 30%, #1d4c3e, transparent 65%),
+    repeating-linear-gradient(97deg, #0000 0 5px, #ffffff05 5px 6px), linear-gradient(#171d1c, #0b0f0f);
+  box-shadow:
+    inset 0 0 26px #000,
+    0 8px 20px #000a;
+  color: var(--bone);
+  font: inherit;
+  text-align: center;
+  animation: blessing-rise 0.5s calc(var(--index) * 0.1s) backwards cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+.blessing-card .medal {
+  width: min(118px, 31vh);
+  filter: drop-shadow(0 0 10px #3affb055);
+  animation: medal-float 3.2s calc(var(--index) * -1s) ease-in-out infinite;
+}
+.blessing-name {
+  color: #ffe3a8;
+  font:
+    400 min(29px, 8.4vh) / 1 'Pirata One',
+    serif;
+}
+.blessing-text {
+  font-size: min(17px, 4.9vh);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.blessing-card:is(:focus-visible, :active) {
+  border-color: #a8ffd8;
+  box-shadow:
+    inset 0 0 26px #0c3a2c,
+    0 0 20px #3affb066;
+}
+.is-sealed .blessing-card:not(.is-chosen) {
+  opacity: 0;
+  transform: translateY(24px) scale(0.92);
+}
+.blessing-card.is-chosen {
+  border-color: #d8fff0;
+  animation: blessing-seal 0.85s forwards;
+}
+.blessing-card.is-chosen .medal {
+  animation: medal-seal 0.85s forwards;
+}
+@keyframes blessing-open {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes blessing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+@keyframes medal-float {
+  50% {
+    transform: translateY(-4px) rotate(2deg);
+    filter: drop-shadow(0 0 16px #3affb099);
+  }
+}
+@keyframes blessing-seal {
+  35% {
+    transform: scale(1.06);
+    box-shadow: 0 0 60px #6bffc8;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+    box-shadow: 0 0 10px #6bffc8;
+  }
+}
+@keyframes medal-seal {
+  35% {
+    transform: scale(1.3);
+    filter: brightness(2) drop-shadow(0 0 30px #a8ffd8);
+  }
+}
+
+/* ---------- bênçãos ativas, no alto à esquerda ---------- */
+.hud-blessings {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  left: calc(10px + var(--safe-left));
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 130px;
+}
+.hud-blessing {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+.hud-blessing .medal {
+  width: 100%;
+  filter: drop-shadow(0 1px 3px #000);
+}
+.hud-blessing.is-stirring .medal {
+  animation: medal-stir 0.5s;
+}
+@keyframes medal-stir {
+  30% {
+    transform: scale(1.35);
+    filter: brightness(1.9) drop-shadow(0 0 10px #a8ffd8);
+  }
+}

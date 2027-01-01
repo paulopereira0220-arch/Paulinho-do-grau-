@@ -1,7 +1,8 @@
+import { BlessingPowers, type Echo } from '../blessings/BlessingPowers';
 import type { Combatant, CombatSystem, Hit, HitOutcome } from '../core/combat/CombatSystem';
 import { bodyRect, type Rect } from '../core/geometry';
 import { StateMachine } from '../core/state-machine/StateMachine';
-import { swordsConfig, type CombatConfig, type PlayerConfig, type SwordConfig } from '../data';
+import { swordsConfig, type CombatConfig, type BlessingId, type PlayerConfig, type SwordConfig } from '../data';
 import type { InputManager } from '../input/InputManager';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
@@ -38,6 +39,8 @@ export interface PlayerParts {
   system: CombatSystem;
   /** Espada na mão. Sem isto, é a inicial. */
   sword?: () => SwordConfig;
+  /** Tem esta bênção agora? */
+  blessed?: (id: BlessingId) => boolean;
   solidAt?: (x: number, y: number) => boolean;
   random?: () => number;
 }
@@ -52,14 +55,23 @@ export class Player implements Combatant {
   private readonly combat: PlayerCombat;
   private readonly powers: SwordPowers;
   private readonly specials: Specials;
+  private readonly blessings: BlessingPowers;
+  /** Quem o feriu por último: tipo de inimigo ou "spikes". */
+  lastFoe: string | null = null;
   private readonly machine: StateMachine<PlayerContext, PlayerStateName>;
 
   constructor(private readonly parts: PlayerParts) {
     const { config, combatConfig, body, input, bus, abilities, vitals, system } = parts;
     this.motor = new PlayerMotor(config, body);
-    const { sword = () => swordsConfig[0]!, solidAt = (_x, y) => y >= 0, random = Math.random } = parts;
+    const {
+      sword = () => swordsConfig[0]!,
+      solidAt = (_x, y) => y >= 0,
+      blessed = () => false,
+      random = Math.random,
+    } = parts;
     this.powers = new SwordPowers(sword, this, system, vitals, bus, random);
     this.specials = new Specials(system, bus, solidAt, random);
+    this.blessings = new BlessingPowers(blessed, this, system, vitals, bus, solidAt);
     this.combat = new PlayerCombat(
       combatConfig,
       vitals,
@@ -71,6 +83,7 @@ export class Player implements Combatant {
       sword,
       this.powers,
       this.specials,
+      this.blessings,
     );
     system.add(this);
     this.machine = new StateMachine<PlayerContext, PlayerStateName>(
@@ -154,6 +167,15 @@ export class Player implements Combatant {
     return this.specials.strikes;
   }
 
+  /** O que as bênçãos deixaram na sala. */
+  get echoes(): readonly Echo[] {
+    return this.blessings.echoes;
+  }
+
+  get damageScale(): number {
+    return this.blessings.damageScale;
+  }
+
   get facing(): 1 | -1 {
     return this.motor.facing;
   }
@@ -177,6 +199,7 @@ export class Player implements Combatant {
     this.machine.update(dt);
     this.motor.apply(dt);
     if (this.state !== 'dead') this.powers.fixedUpdate(dt);
+    this.blessings.fixedUpdate(dt, this.state === 'dash', this.facing);
     this.specials.fixedUpdate(dt, this, (target, amount) => this.powers.touch(target, amount));
   }
 
@@ -184,15 +207,17 @@ export class Player implements Combatant {
     this.powers.destroy();
   }
 
-  takeHit({ amount, direction }: Hit): HitOutcome {
+  takeHit({ amount, direction, from }: Hit): HitOutcome {
     const { player, parry } = this.parts.combatConfig;
     if (this.state === 'dead' || this.isInvulnerable) return 'ignored';
     if (this.combat.isParrying) {
       this.motor.face(direction === 1 ? -1 : 1);
       this.combat.protect(parry.safeTime);
       this.machine.change('idle');
+      this.blessings.onParry();
       return 'parried';
     }
+    this.lastFoe = from ?? null;
     this.parts.vitals.damage(Math.max(1, Math.round(amount * this.powers.damageTaken)));
     this.combat.protect(player.hurtInvulnerability);
     this.motor.push(direction * player.hurtPush.x, player.hurtPush.y);
@@ -203,6 +228,7 @@ export class Player implements Combatant {
   /** Espinhos machucam sempre, mesmo no dash. Quem o leva de volta ao chão seguro é a sala. */
   touchSpikes(): void {
     const { combatConfig, vitals, bus } = this.parts;
+    this.lastFoe = 'spikes';
     if (!vitals.debugInvincible) vitals.damage(combatConfig.spikes.damage);
     this.combat.protect(combatConfig.player.hurtInvulnerability);
     this.motor.push(0, 0);

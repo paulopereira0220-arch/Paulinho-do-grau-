@@ -87,6 +87,9 @@
     "amount": 35,
     "time": 0.8
   },
+  "relic": {
+    "health": 20
+  },
   "spikes": {
     "damage": 15
   },

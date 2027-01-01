@@ -20,6 +20,11 @@ export class Vitals {
     this.flaskCount = config.healing.flasks;
   }
 
+  /** Vida máxima: a do começo mais a que os segredos deram. */
+  setBonus(bonus: number): void {
+    this.health.resize(this.config.player.maxHealth + bonus);
+  }
+
   damage(amount: number): void {
     this.health.damage(amount);
     this.announce();

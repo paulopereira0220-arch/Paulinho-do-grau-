@@ -65,6 +65,10 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
     parts.system.add(this);
   }
 
+  get breed(): string | undefined {
+    return this.parts.kind;
+  }
+
   get x(): number {
     return this.motor.body.x;
   }
@@ -131,7 +135,7 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
     if (this.blocks(hit)) return 'blocked';
     this.hitCount++;
     this.lastHitDirection = hit.direction;
-    this.counterOpen = false;
+    if (!hit.plain) this.counterOpen = false;
     this.health.damage(hit.amount);
     this.motor.velocityX = hit.direction * this.config.push * (hit.strength === 'light' ? 1 : 1.8);
     if (this.health.isEmpty) this.die();

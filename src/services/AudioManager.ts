@@ -116,6 +116,22 @@ export class AudioManager {
     bus.on('room:change', () => this.play('door'));
     bus.on('player:spiked', () => this.play('hurt'));
     bus.on('player:healed', () => this.play('heal'));
+    bus.on('blessing:offered', () => {
+      for (const sound of ['bell', 'bellHigh']) this.play(sound);
+    });
+    bus.on('blessing:chosen', () => {
+      for (const sound of ['bell', 'bellLow', 'altar']) this.play(sound);
+    });
+    bus.on('blessing:echo', ({ id }) => {
+      if (id === 'toll') this.play('bellHigh');
+    });
+    bus.on('blessing:burst', () => this.play('rift'));
+    bus.on('blessing:stirred', () => this.play('heal'));
+    bus.on('relic:taken', () => {
+      for (const sound of ['heartbeat', 'bellLow', 'altar', 'heal']) this.play(sound);
+    });
+    bus.on('npc:talk', () => this.play('bellHigh'));
+    bus.on('npc:voice', ({ who }) => this.play(who === 'hero' ? 'voiceHero' : 'voiceRinger'));
     bus.on('altar:used', () => this.play('altar'));
     bus.on('lever:pulled', () => this.play('lever'));
     bus.on('grab:cut', () => this.play('swordHeavy'));

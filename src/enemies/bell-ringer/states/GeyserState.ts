@@ -17,7 +17,7 @@ export const GeyserState: RingerState = {
       for (let i = 0; i < (ringer.isEnraged ? rageCount : count); i++) {
         // No meio, depois um de cada lado, cada vez mais longe.
         const side = i % 2 ? ringer.facing : -ringer.facing;
-        projectiles.erupt(player.x + side * Math.ceil(i / 2) * spacing, ringer.y, i * every);
+        projectiles.erupt(ringer, player.x + side * Math.ceil(i / 2) * spacing, ringer.y, i * every);
       }
     }
     return ringer.isAttackDone ? 'stalk' : null;

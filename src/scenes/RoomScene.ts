@@ -4,6 +4,7 @@ import { GameCamera } from '../core/GameCamera';
 import { CombatSystem } from '../core/combat/CombatSystem';
 import { cameraConfig, combatConfig, playerConfig } from '../data';
 import { AshMotes } from '../effects/AshMotes';
+import { BlessingsView } from '../effects/BlessingsView';
 import { CoinShower } from '../effects/CoinShower';
 import { CombatEffects } from '../effects/CombatEffects';
 import { Devouring } from '../effects/Devouring';
@@ -72,6 +73,7 @@ export class RoomScene extends Phaser.Scene {
   private motes!: AshMotes;
   private coins!: CoinShower;
   private specials!: SpecialsView;
+  private blessed!: BlessingsView;
   private canUse = false;
   private projectiles!: Projectiles;
   private projectilesView!: ProjectilesView;
@@ -100,7 +102,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { bus, input, router, state, vitals, armory } = this.services;
+    const { bus, input, router, state, vitals, armory, blessings } = this.services;
     const entry = router.currentEntry();
     this.room = entry.room;
     this.leaving = false;
@@ -110,8 +112,8 @@ export class RoomScene extends Phaser.Scene {
     this.camera = GameCamera.install(this);
     this.scenery = new LivingScenery(this, this.room, bus);
     const ground = buildRoom(this, this.room);
-    this.props = new RoomProps(this, this.room, state, bus);
-    this.exploration = new Exploration(this.room, entry, state, vitals, bus);
+    this.props = new RoomProps(this, this.room, state, bus, blessings);
+    this.exploration = new Exploration(this.room, entry, state, vitals, bus, blessings);
     this.canUse = false;
 
     const createBody = (x: number, y: number, width: number, height: number) => {
@@ -144,6 +146,7 @@ export class RoomScene extends Phaser.Scene {
       vitals,
       system,
       sword: () => armory.equipped,
+      blessed: (id) => blessings.has(id),
       solidAt,
     });
     this.projectiles = new Projectiles(system, bus, solidAt);
@@ -176,6 +179,7 @@ export class RoomScene extends Phaser.Scene {
     this.motes = new AshMotes(this, bus);
     this.coins = new CoinShower(this, bus, solidAt);
     this.specials = new SpecialsView(this, bus, () => this.player.strikes);
+    this.blessed = new BlessingsView(this, bus, this.player);
     this.hitStop = 0;
     this.devouring = null;
     this.skipCinema = false;
@@ -196,6 +200,7 @@ export class RoomScene extends Phaser.Scene {
     router.position = this.previous;
     bus.emit('ashes:changed', { amount: state.progress.ashes, gained: 0 });
     armory.announce();
+    blessings.announce();
     bus.emit('hint:show', { text: null });
     bus.emit('room:entered', { roomId: this.room.id, name: this.room.name });
   }
@@ -203,7 +208,7 @@ export class RoomScene extends Phaser.Scene {
   private addEnemy(data: RoomData['enemies'][number], horde = false): void {
     // Alterna entre os desenhos do mesmo tipo.
     const variant = this.enemies.filter(({ data: { kind } }) => kind === data.kind).length;
-    const parts = { ...this.enemyParts, ...tileToWorld(data) };
+    const parts = { ...this.enemyParts, ...tileToWorld(data), kind: data.kind };
     this.enemies.push({ data, horde, ...createEnemy(data.kind, this, parts, variant) });
   }
 
@@ -233,7 +238,8 @@ export class RoomScene extends Phaser.Scene {
     this.motes.render(actorDt, { x, y });
     this.coins.render(actorDt, { x, y });
     this.specials.render(actorDt, actorAlpha, { x, y, facing: this.player.facing }, actors);
-    this.props.render(dt);
+    this.blessed.render(actorDt, actorAlpha, { x, y });
+    this.props.render(dt, { x, y });
     this.aimCamera(x, y, dt);
     this.scenery.update({ x, y }, dt);
     this.announceBoss();
@@ -388,7 +394,7 @@ export class RoomScene extends Phaser.Scene {
       this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         const { state, vitals } = this.services;
-        if (this.room.map) state.die(this.exploration.safe);
+        if (this.room.map) state.die(this.exploration.safe, this.player.lastFoe);
         vitals.reset();
         this.scene.restart();
       });
@@ -457,6 +463,7 @@ export class RoomScene extends Phaser.Scene {
       this.motes.destroy();
       this.coins.destroy();
       this.specials.destroy();
+      this.blessed.destroy();
       this.player.destroy();
       this.props.destroy();
       this.summoning.destroy();

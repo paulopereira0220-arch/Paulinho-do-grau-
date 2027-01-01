@@ -36,7 +36,7 @@ export const LeapState: RingerState = {
       motor.velocityX = 0;
       ringer.slam();
       ringer.beginAttack(leap, 'heavy', 0);
-      if (ringer.isEnraged) ringer.parts.projectiles.quake(ringer.x, ringer.y);
+      if (ringer.isEnraged) ringer.parts.projectiles.quake(ringer, ringer.x, ringer.y);
     }
     if (ringer.attackPhase === 'active') ringer.strikeAround();
     return ringer.isAttackDone ? 'stalk' : null;

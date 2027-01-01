@@ -1,0 +1,74 @@
+[
+  {
+    "id": "toll",
+    "name": "Badalada",
+    "text": "O terceiro golpe solta uma onda que corre pelo chão.",
+    "damage": 12,
+    "posture": 14,
+    "life": 0.5,
+    "width": 30,
+    "height": 40,
+    "speed": 320,
+    "amount": 0
+  },
+  {
+    "id": "trail",
+    "name": "Procissão",
+    "text": "O dash deixa um rastro de almas que machuca quem encosta.",
+    "damage": 9,
+    "posture": 8,
+    "life": 0.7,
+    "width": 20,
+    "height": 34,
+    "speed": 0,
+    "amount": 16
+  },
+  {
+    "id": "mercy",
+    "name": "Penitência",
+    "text": "Aparar um golpe devolve 8 de vida.",
+    "damage": 0,
+    "posture": 0,
+    "life": 0,
+    "width": 1,
+    "height": 1,
+    "speed": 0,
+    "amount": 8
+  },
+  {
+    "id": "agony",
+    "name": "Última Hora",
+    "text": "Com menos de 40% de vida, você causa 25% mais dano.",
+    "damage": 0,
+    "posture": 0,
+    "life": 0,
+    "width": 1,
+    "height": 1,
+    "speed": 0,
+    "amount": 0.25
+  },
+  {
+    "id": "scar",
+    "name": "Ferida Aberta",
+    "text": "O Corte deixa uma fenda no ar. Logo depois, ela explode e causa 15 de dano.",
+    "damage": 15,
+    "posture": 10,
+    "life": 0.6,
+    "width": 130,
+    "height": 64,
+    "speed": 0,
+    "amount": 0
+  },
+  {
+    "id": "harvest",
+    "name": "Colheita",
+    "text": "Executar um inimigo devolve 30 de fervor.",
+    "damage": 0,
+    "posture": 0,
+    "life": 0,
+    "width": 1,
+    "height": 1,
+    "speed": 0,
+    "amount": 30
+  }
+]

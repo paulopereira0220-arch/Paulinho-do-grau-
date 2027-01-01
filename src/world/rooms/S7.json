@@ -30,6 +30,7 @@
     {"kind": "candles", "x": 6, "y": 61, "flag": null, "needs": null},
     {"kind": "skulls", "x": 34, "y": 61, "flag": null, "needs": null},
     {"kind": "candles", "x": 22, "y": 37, "flag": null, "needs": null},
+    {"kind": "shrine", "x": 33, "y": 7, "flag": null, "needs": null},
     {"kind": "candles", "x": 6, "y": 19, "flag": null, "needs": null}
   ],
   "hints": [],

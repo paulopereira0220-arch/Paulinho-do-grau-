@@ -23,6 +23,7 @@ export class Shockwave implements Projectile {
     public x: number,
     readonly y: number,
     direction: 1 | -1,
+    readonly breed: string | undefined,
   ) {
     const { damage, width, height, speed, life } = config;
     this.previous = { x, y };

@@ -10,7 +10,8 @@
   "enemies": [],
   "hordes": [],
   "props": [
-    {"kind": "statue", "x": 20, "y": 13, "flag": null, "needs": null},
+    {"kind": "relic", "x": 20, "y": 13, "flag": "relicario", "needs": null},
+    {"kind": "statue", "x": 5, "y": 17, "flag": null, "needs": null},
     {"kind": "candles", "x": 10, "y": 17, "flag": null, "needs": null},
     {"kind": "candles", "x": 30, "y": 17, "flag": null, "needs": null},
     {"kind": "skulls", "x": 34, "y": 17, "flag": null, "needs": null}

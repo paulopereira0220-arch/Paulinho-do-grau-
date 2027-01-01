@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import type { EventBus } from '../services/EventBus';
 import type { GameState } from '../services/GameState';
+import type { Blessings } from '../blessings/Blessings';
 import { PortalView } from './PortalView';
+import { RelicView, RingerView, ShrineView, type SacredView } from './SacredViews';
 import { TEXTURES } from './placeholderTextures';
 import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
 import { TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
@@ -17,6 +19,7 @@ export class RoomProps {
   private readonly glows: { image: Phaser.GameObjects.Image; phase: number; alpha: number }[] = [];
   private readonly water: Phaser.GameObjects.TileSprite[] = [];
   private readonly ashes: Phaser.GameObjects.Image[] = [];
+  private readonly sacred: SacredView[] = [];
   private portal: PortalView | null = null;
   private readonly stop: () => void;
   private time = 0;
@@ -26,6 +29,7 @@ export class RoomProps {
     private readonly room: RoomData,
     private readonly state: GameState,
     bus: EventBus,
+    blessings: Blessings,
   ) {
     for (const door of room.doors) {
       if (door.seal && !state.hasFlag(door.seal)) {
@@ -39,7 +43,12 @@ export class RoomProps {
       const place = tileToWorld(prop);
       if (prop.kind === 'portal') {
         if (!prop.needs || state.hasFlag(prop.needs)) this.portal = new PortalView(scene, place.x, place.y, false);
-      } else if (prop.kind === 'lever') this.addSwitch(place, prop.flag, 'lever-off', 'lever-on', 4);
+      } else if (prop.kind === 'oldRinger') this.sacred.push(new RingerView(scene, place, state));
+      else if (prop.kind === 'shrine')
+        this.sacred.push(new ShrineView(scene, place, () => blessings.isSilent(room.id)));
+      else if (prop.kind === 'relic')
+        this.sacred.push(new RelicView(scene, place, () => !prop.flag || state.hasFlag(prop.flag)));
+      else if (prop.kind === 'lever') this.addSwitch(place, prop.flag, 'lever-off', 'lever-on', 4);
       else {
         this.addImage(place, prop.kind, 4);
         this.light(place, prop.kind);
@@ -57,8 +66,10 @@ export class RoomProps {
     this.stop = () => cancel.forEach((off) => off());
   }
 
-  render(dt: number): void {
+  /** `hero` é onde o Paulinho está. */
+  render(dt: number, hero: { x: number; y: number }): void {
     this.time += dt;
+    for (const view of this.sacred) view.render(dt, hero);
     for (const { image, phase } of this.flames) image.setFrame(`${Math.floor(this.time * 9 + phase) % FLAME_FRAMES}`);
     for (const glow of this.glows) {
       const flicker = Math.sin(this.time * 7 + glow.phase) * 0.05 + Math.sin(this.time * 19 + glow.phase * 3) * 0.03;

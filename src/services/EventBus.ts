@@ -2,7 +2,7 @@ import type { AfflictionKind } from '../core/combat/Afflictions';
 import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
 
-import type { SwordId } from '../data';
+import type { BlessingConfig, BlessingId, DialogueLine, SwordId } from '../data';
 import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { Waits } from '../player/waits';
 
@@ -60,6 +60,20 @@ export interface GameEvents {
   'special:born': Place & { id: SwordId; index: number };
   'special:beat': Place & { id: SwordId; beat: number; facing: 1 | -1 };
   'special:spent': Place & { id: SwordId };
+  /** O sino ofereceu três bênçãos; uma foi escolhida; a lista das que valem mudou. */
+  'blessing:offered': { shrine: string | null; choices: BlessingConfig[] };
+  'blessing:chosen': { id: BlessingId; shrine: string | null };
+  'blessings:changed': { active: BlessingConfig[] };
+  /** Efeitos na luta: algo ficou na sala, a fenda explodiu, a bênção deu vida ou fervor. */
+  'blessing:echo': Place & { id: BlessingId };
+  'blessing:burst': Place & { id: BlessingId };
+  'blessing:stirred': Place & { id: BlessingId };
+  /** A sineira começou a falar. */
+  'npc:talk': { lines: DialogueLine[] };
+  /** Um pedacinho da fala: é a voz dela ou a dele. */
+  'npc:voice': { who: DialogueLine['who'] };
+  /** Pegou a relíquia. `health` é a nova vida máxima. */
+  'relic:taken': Place & { bonus: number; health: number };
   'altar:used': undefined;
   'lever:pulled': undefined;
   /** Tocou em um mundo fechado. */
