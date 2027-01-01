@@ -4,34 +4,22 @@ import { viewOf } from '../../core/GameCamera';
 import { sceneryConfig } from '../../data';
 import { SHOP_TEXTURES } from '../../weapons/swordArt';
 import { TEXTURES } from '../placeholderTextures';
-import { isSolid, TILE_SIZE, type RoomData } from '../roomData';
+import { isSolid, isValeTheme, TILE_SIZE, type RoomData, type RoomTheme } from '../roomData';
 import { planAmbience, type AmbienceKind, type AmbienceSpot } from './ambiencePlan';
+import { BEHIND, flicker, frameAt, SHINING, Swing, type Moment, type Ornament, type Point } from './ornament';
+import { valeOrnaments } from './valeOrnaments';
 import type { Wind } from './Wind';
 
-interface Point {
-  x: number;
-  y: number;
-}
-interface Moment {
-  wind: Wind;
-  /** Segundos desde que a sala abriu. */
-  time: number;
-  dt: number;
-  player: Point;
-  /** Velocidade do Paulinho, para as correntes balançarem quando ele passa. */
-  speed: number;
-}
-interface Ornament {
-  spot: AmbienceSpot;
-  images: (Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle)[];
-  update: (moment: Moment) => void;
-}
-
-const BEHIND = -2;
-/** Por cima do breu: o que brilha no escuro. */
-const SHINING = 8;
 const FIRE = 0xffa040;
 const ICE_FIRE = 0x66c8ff;
+/** O que pinga em cada lugar: sangue no salão e no Vale, cera na caverna. Nos outros, água. */
+const DRIPS: Partial<Record<RoomTheme, number>> = {
+  blood: 0xd01812,
+  swamp: 0xd01812,
+  waxcave: 0xe8d490,
+  titans: 0xd01812,
+};
+const ACID = 0x9cff3a;
 /** Ponta do braço do poste, em relação ao pé dele. */
 const POST_TIP = { x: 11, y: -68 };
 
@@ -146,6 +134,7 @@ export class Ambience {
       eyes: (spot) => this.eyes(spot),
       drip: (spot) => this.drip(spot),
       bubble: (spot) => this.bubble(spot),
+      ...valeOrnaments(this.scene),
     };
   }
 
@@ -379,7 +368,8 @@ export class Ambience {
   /** Gota que se solta do teto e estoura no chão. */
   private drip({ x, y, floor, seed }: AmbienceSpot) {
     const drop = this.sprite('drip-0', x, y, 6);
-    if (this.room.theme === 'blood') drop.setTint(0xd01812);
+    const tint = DRIPS[this.room.theme];
+    if (tint) drop.setTint(tint);
     const every = 1.8 + seed * 2.6;
     const fall = Math.sqrt((2 * (floor - y)) / 620);
     return {
@@ -396,9 +386,10 @@ export class Ambience {
     };
   }
 
-  /** O sangue do chão ferve no salão do demônio. */
+  /** O chão ferve: sangue no salão do demônio, enxofre no Vale. */
   private bubble({ x, y, seed }: AmbienceSpot) {
     const foam = this.sprite('bubble-0', x, y + 2, 6).setOrigin(0.5, 1);
+    if (isValeTheme(this.room.theme)) foam.setTint(ACID);
     const every = 1.4 + seed * 2.2;
     return {
       images: [foam],
@@ -412,25 +403,3 @@ export class Ambience {
     };
   }
 }
-
-/** Pêndulo simples, empurrado pelo vento e por quem passa. */
-class Swing {
-  private angle = 0;
-  private speed = 0;
-
-  constructor(private readonly force: number) {}
-
-  update({ wind, dt, player, speed }: Moment, x: number, y: number): number {
-    const touching = Math.abs(player.x - x) < 16 && Math.abs(player.y - 26 - y) < 46;
-    const push = touching ? Phaser.Math.Clamp(-speed * 1.6, -420, 420) : 0;
-    const rest = wind.sway(x, 1.4) * this.force;
-    this.speed += ((rest - this.angle) * 14 - this.speed * 0.9 + push) * dt;
-    this.angle = Phaser.Math.Clamp(this.angle + this.speed * dt, -38, 38);
-    return this.angle;
-  }
-}
-
-const frameAt = (value: number, count: number): number => Math.floor(value) % count;
-/** Tremor de chama, de -1 a 1. */
-const flicker = (time: number, seed: number): number =>
-  Math.sin(time * 11 + seed * 40) * 0.6 + Math.sin(time * 27 + seed * 90) * 0.4;

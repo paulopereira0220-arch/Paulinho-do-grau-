@@ -1,6 +1,7 @@
 import { PixelCanvas, type Point } from '../../art/PixelCanvas';
 import { grain, patches, random } from '../../art/noise';
 import { COLORS, mistTree } from '../graveyardArt';
+import type { RoomTheme } from '../roomData';
 
 // Partes do cemitério que se mexem. Cada desenho tem vários quadros prontos; em jogo só se troca o quadro.
 
@@ -27,15 +28,39 @@ export function drawTree(kind: number, frame: number): PixelCanvas {
 export const GRASS_FRAME = { width: 34, height: 26, originX: 17, originY: 24 } as const;
 export const GRASS_KINDS = 8;
 export const GRASS_SWAYS = 7;
-const GRASS_BRIGHT = ['#8a4c22', '#b76a2f', '#dd8d3d', '#f2b45c', '#ffdb8a'];
-const GRASS_DARK = ['#1c1516', '#352624', '#543327', '#7a4526', '#a8622e'];
+interface GrassLook {
+  bright: readonly string[];
+  dark: readonly string[];
+  /** Cores das florezinhas na ponta. Vazio = sem flores. */
+  flowers: readonly string[];
+}
+export const GRASS_LOOKS = {
+  graveyard: {
+    bright: ['#8a4c22', '#b76a2f', '#dd8d3d', '#f2b45c', '#ffdb8a'],
+    dark: ['#1c1516', '#352624', '#543327', '#7a4526', '#a8622e'],
+    flowers: [],
+  },
+  /** Verde com pontinhos laranja e sangue respingado. */
+  swamp: {
+    bright: ['#163a1e', '#24602c', '#3a8a3c', '#6cb44c', '#b8dc6a'],
+    dark: ['#08140c', '#10281a', '#1c4426', '#7a1210', '#3a7a3a'],
+    flowers: ['#ff9a3c', '#ffd070', '#d8281c'],
+  },
+  titans: {
+    bright: ['#26480c', '#427416', '#6a9e24', '#a4cc44', '#e4f48c'],
+    dark: ['#0c1808', '#1a3410', '#305a18', '#8a1612', '#5c8c28'],
+    flowers: ['#f4ffb0', '#d8281c'],
+  },
+} as const satisfies Partial<Record<RoomTheme, GrassLook>>;
+export type GrassTheme = keyof typeof GRASS_LOOKS;
 
 /** Moita de capim queimado. Os quatro primeiros tipos pegam luz; os outros ficam na sombra. */
-export function drawGrass(kind: number, frame: number): PixelCanvas {
+export function drawGrass(theme: GrassTheme, kind: number, frame: number): PixelCanvas {
+  const look: GrassLook = GRASS_LOOKS[theme];
   const canvas = new PixelCanvas(GRASS_FRAME.width, GRASS_FRAME.height, GRASS_FRAME.originX, GRASS_FRAME.originY);
   const sway = (frame / (GRASS_SWAYS - 1)) * 2 - 1;
   const next = random(kind * 97 + 13);
-  const colors = kind < 4 ? GRASS_BRIGHT : GRASS_DARK;
+  const colors = kind < 4 ? look.bright : look.dark;
   const blades = 20 + (kind % 4) * 5;
   for (let i = 0; i < blades; i++) {
     const t = i / blades;
@@ -49,6 +74,8 @@ export function drawGrass(kind: number, frame: number): PixelCanvas {
     const tip: Point = [x + lean, -height + Math.abs(lean) * 0.25];
     canvas.stroke(middle, tip, 1, 1, color);
     if (next() > 0.7) canvas.rect(tip[0] - 1, tip[1], 2, 1, colors[Math.min(4, Math.floor(t * 3) + 2)]!);
+    if (look.flowers.length > 0 && i % 6 === 2)
+      canvas.rect(tip[0] - 1, tip[1] - 1, 2, 2, look.flowers[(i + kind) % look.flowers.length]!);
   }
   return canvas;
 }

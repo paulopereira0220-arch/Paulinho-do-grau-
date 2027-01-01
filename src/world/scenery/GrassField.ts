@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
 import { patches } from '../../art/noise';
 import { sceneryConfig } from '../../data';
-import { TEXTURES } from '../placeholderTextures';
+import { grassTexture } from '../placeholderTextures';
 import { isSolid, tileToWorld, type RoomData } from '../roomData';
-import { GRASS_FRAME, GRASS_KINDS, GRASS_SWAYS, swayFrame } from './livingArt';
+import { GRASS_FRAME, GRASS_KINDS, GRASS_SWAYS, swayFrame, type GrassTheme } from './livingArt';
 import type { Wind } from './Wind';
 
 interface Tuft {
@@ -20,7 +20,7 @@ interface Tuft {
 export class GrassField {
   private readonly tufts: Tuft[] = [];
 
-  constructor(scene: Phaser.Scene, room: RoomData) {
+  constructor(scene: Phaser.Scene, room: RoomData, theme: GrassTheme) {
     room.tiles.forEach((row, ty) =>
       [...row].forEach((_, tx) => {
         if (isSolid(room, tx, ty) || !isSolid(room, tx, ty + 1)) return;
@@ -32,7 +32,7 @@ export class GrassField {
         const { x, y } = tileToWorld({ x: tx, y: ty });
         // Os tufos altos ficam atrás do personagem; os baixos, na frente dos pés.
         const image = scene.add
-          .image(x, y, TEXTURES.grass)
+          .image(x, y, grassTexture(theme))
           .setOrigin(GRASS_FRAME.originX / GRASS_FRAME.width, GRASS_FRAME.originY / GRASS_FRAME.height)
           .setDepth(6);
         this.tufts.push({ image, kind: pick, x, y, bent: 0, frame: -1 });

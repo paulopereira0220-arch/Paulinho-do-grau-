@@ -6,7 +6,7 @@ import { PortalView } from './PortalView';
 import { RelicView, RingerView, ShrineView, type SacredView } from './SacredViews';
 import { TEXTURES } from './placeholderTextures';
 import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
-import { TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
+import { isValeTheme, TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
 
 const CANDLE = 0xffd088;
 const MOTES = 3;
@@ -166,6 +166,7 @@ export class RoomProps {
             .tileSprite(start * TILE_SIZE, (y + 1) * TILE_SIZE - 9, (x - start + 1) * TILE_SIZE, 12, TEXTURES.water)
             .setOrigin(0)
             .setAlpha(0.72)
+            .setTint(isValeTheme(this.room.theme) ? 0xb4ff50 : 0xffffff)
             .setDepth(11),
         );
       }

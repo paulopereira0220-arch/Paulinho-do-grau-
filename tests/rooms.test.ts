@@ -69,6 +69,7 @@ describe('salas', () => {
     const base = {
       id: 'X',
       name: 'X',
+      world: null,
       theme: 'crypt',
       map: null,
       props: [],

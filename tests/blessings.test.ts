@@ -253,12 +253,12 @@ describe('relíquia', () => {
 });
 
 describe('save da versão 4', () => {
-  it('vira versão 5 sem perder nada, e uma morte antiga não gera comentário', () => {
-    const { blessings, shrines, heard, talks, toldDeaths, killer, ...old } = new GameState('S1').progress;
+  it('vira a versão atual sem perder nada, e uma morte antiga não gera comentário', () => {
+    const { blessings, shrines, heard, talks, toldDeaths, killer, camps: _, ...old } = new GameState('S1').progress;
     expect([blessings, shrines, heard, talks, toldDeaths, killer]).toEqual([[], [], [], 0, 0, null]);
     const progress = { ...old, coins: 777, deaths: 3 };
     const storage = memoryStorage({ 'paulinho-do-grau.save': JSON.stringify({ version: 4, progress }) });
     const loaded = new SaveManager(() => storage).load()!;
-    expect(loaded).toMatchObject({ ...progress, blessings: [], toldDeaths: 3 });
+    expect(loaded).toMatchObject({ ...progress, blessings: [], toldDeaths: 3, camps: [progress.altarRoomId] });
   });
 });

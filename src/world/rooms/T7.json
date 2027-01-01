@@ -2,7 +2,7 @@
   "id": "T7",
   "name": "Matadouro do vale",
   "world": null,
-  "theme": "crypt",
+  "theme": "swamp",
   "map": null,
   "spawn": {"x": 4, "y": 17},
   "doors": [

@@ -1,21 +1,24 @@
 import type Phaser from 'phaser';
 import { cameraConfig } from '../data';
 import { TEXTURES, tilesTexture } from './placeholderTextures';
-import { isSolid, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
+import { isSolid, isValeTheme, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
 import { edgeFrame, OPEN, TILE_FRAMES } from './tileArt';
+import { VALE_TILES, valePiece } from './vale/valeTiles';
 
 /** Monta a sala na cena: tiles com colisão e parede em volta. */
 export function buildRoom(scene: Phaser.Scene, room: RoomData): Phaser.Tilemaps.TilemapLayer {
   const size = roomPixelSize(room);
   paintSurroundings(scene, room, size);
 
-  const data = room.tiles.map((row, y) => [...row].map((_, x) => tileFrame(room, x, y)));
+  const pick = isValeTheme(room.theme) ? valeTile : tileFrame;
+  const data = room.tiles.map((row, y) => [...row].map((_, x) => pick(room, x, y)));
   const map = scene.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
   const stone = tilesTexture(room.theme);
   const tileset = map.addTilesetImage(stone, stone, TILE_SIZE, TILE_SIZE);
   const layer = tileset && map.createLayer(0, tileset, 0, 0);
   if (!layer) throw new Error(`Não foi possível montar a sala ${room.id}`);
   layer.setCollisionByExclusion([-1]);
+  if (isValeTheme(room.theme)) hangFringe(scene, room, stone);
   hangShadows(scene, room);
   return layer as Phaser.Tilemaps.TilemapLayer;
 }
@@ -36,6 +39,29 @@ function tileFrame(room: RoomData, x: number, y: number): number {
     (open(0, 1) ? OPEN.down : 0) |
     (open(-1, 0) ? OPEN.left : 0);
   return edgeFrame(mask, x * 7 + y * 13);
+}
+
+/** No Vale a pedra é um desenho grande cortado em tiles: por isso a textura continua de um para o outro. */
+function valeTile(room: RoomData, x: number, y: number): number {
+  const frame = tileFrame(room, x, y);
+  if (frame < 0) return frame;
+  const row =
+    frame === TILE_FRAMES.shade ? VALE_TILES.shade : frame === TILE_FRAMES.deep ? VALE_TILES.deep : frame % 16;
+  return row * VALE_TILES.columns + valePiece(x, y);
+}
+
+/** Musgo, cera e sangue que pendem debaixo das plataformas e do teto. */
+function hangFringe(scene: Phaser.Scene, room: RoomData, stone: string): void {
+  const data = room.tiles.map((row, y) =>
+    [...row].map((_, x) =>
+      y > 0 && !isSolid(room, x, y) && isSolid(room, x, y - 1)
+        ? VALE_TILES.fringe * VALE_TILES.columns + valePiece(x, y)
+        : -1,
+    ),
+  );
+  const map = scene.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
+  const tileset = map.addTilesetImage(stone, stone, TILE_SIZE, TILE_SIZE);
+  if (tileset) map.createLayer(0, tileset, 0, 0)?.setDepth(3.5);
 }
 
 /** Uma faixa de sombra debaixo de cada plataforma e do teto. */

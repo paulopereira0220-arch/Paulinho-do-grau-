@@ -114,6 +114,15 @@ const ambience = obj({
   eyes: spacing,
   drip: spacing,
   bubble: spacing,
+  corpse: spacing,
+  guts: spacing,
+  impaled: spacing,
+  tentacle: spacing,
+  gore: spacing,
+  skullpile: spacing,
+  mushroom: spacing,
+  waxskull: spacing,
+  eyestalk: spacing,
 });
 
 const scenerySchema = obj({
@@ -124,11 +133,19 @@ const scenerySchema = obj({
   wisps: num(0, 12),
   crows: obj({ perRoom: num(0, 8), scareDistance: num(1), flock: num(0, 12), flockEvery: num(1) }),
   bellEvery: num(1),
-  ambience: obj({ graveyard: ambience, crypt: ambience, frost: ambience, blood: ambience }),
+  ambience: obj({
+    graveyard: ambience,
+    crypt: ambience,
+    frost: ambience,
+    blood: ambience,
+    swamp: ambience,
+    waxcave: ambience,
+    titans: ambience,
+  }),
   /** Relâmpagos do cemitério: segundos entre eles e força do clarão. */
   storm: obj({ every: num(3), flash: num(0, 0.4) }),
   /** Breu que cerca o Paulinho: tamanho da luz e força da escuridão. */
-  gloom: obj({ scale: num(4, 16), strength: num(0, 1) }),
+  gloom: obj({ scale: num(4, 16), strength: num(0, 1), vale: num(0, 1) }),
 });
 
 const animation = obj({ fps: num(0.1), loop: bool() });

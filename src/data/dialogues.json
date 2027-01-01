@@ -76,7 +76,7 @@
       },
       {
         "who": "ringer",
-        "text": "As correntes de outro mundo caíram. Mas o frio daqui ainda tem dono, e ele mora atrás da torre."
+        "text": "As correntes do Vale do Enxofre caíram. Lá os mortos ainda sangram. Leve uma bênção com você."
       }
     ]
   },
@@ -103,7 +103,7 @@
       },
       {
         "who": "ringer",
-        "text": "Toque nele antes de seguir. O que espera depois não sangra. Ele congela."
+        "text": "Toque nele antes de seguir. Do outro lado do portal, tudo é pior."
       }
     ]
   },
@@ -403,6 +403,98 @@
       {
         "who": "hero",
         "text": "Eles me encararam primeiro."
+      }
+    ]
+  },
+  {
+    "id": "butcher1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "butcher",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Cheiro de carne aberta. O açougueiro do Vale fez um corte em você."
+      },
+      {
+        "who": "hero",
+        "text": "Um corte? Ele me separou em porções."
+      },
+      {
+        "who": "ringer",
+        "text": "O cutelo dele é pesado. Apare, ou passe por trás com o dash. E fique de olho na barra: quando ela dourar, agarre."
+      }
+    ]
+  },
+  {
+    "id": "hound1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "hound",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Você está coberto de piche. Foi o cão."
+      },
+      {
+        "who": "hero",
+        "text": "Cachorro feio. Nem balançou o rabo."
+      },
+      {
+        "who": "ringer",
+        "text": "Ele se abaixa antes de pular. Pule junto, e ele passa por baixo."
+      }
+    ]
+  },
+  {
+    "id": "bones1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "bones",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ouvi pernas de osso arrastando um túmulo. E depois ouvi você cair."
+      },
+      {
+        "who": "hero",
+        "text": "Achei que era enfeite. Enfeite não anda!"
+      },
+      {
+        "who": "ringer",
+        "text": "Se o túmulo respira, ele está vivo. Bata primeiro, e cuidado com as caveiras que ele solta."
+      }
+    ]
+  },
+  {
+    "id": "worm1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "worm",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "A terra tremeu antes do seu grito. Foi o verme da dama de ferro."
+      },
+      {
+        "who": "hero",
+        "text": "Ele sai do chão! Isso devia ser proibido."
+      },
+      {
+        "who": "ringer",
+        "text": "Quando o chão tremer debaixo de você, corra. Ele só morde onde você estava."
       }
     ]
   },

@@ -48,6 +48,7 @@ import {
   PROP_FRAME,
   PROP_FRAMES,
 } from './propArt';
+import { createValeTextures } from './vale/valeArt';
 import type { RoomTheme } from './roomData';
 import { CRYPT_STONE, FROST_STONE, GRAVEYARD_STONE, paintTiles } from './tileArt';
 import {
@@ -66,6 +67,8 @@ import {
   FRONT_SWAYS,
   GRASS_FRAME,
   GRASS_KINDS,
+  GRASS_LOOKS,
+  type GrassTheme,
   GRASS_SWAYS,
   paintClouds,
   TREE_FRAME,
@@ -103,7 +106,6 @@ export const TEXTURES = {
   flame: 'fx-flame',
   spikes: 'spikes',
   water: 'water',
-  grass: 'grass',
   sky: 'bg-sky',
   far: 'bg-far',
   middle: 'bg-middle',
@@ -125,6 +127,7 @@ export const TEXTURES = {
 } as const;
 
 /** Cada ambiente tem a sua pedra. */
+export const grassTexture = (theme: GrassTheme): string => `grass-${theme}`;
 export const tilesTexture = (theme: RoomTheme): string => `tiles-${theme}`;
 /** O inimigo cortado em pedaços, para o agarrão. */
 export const victimTexture = (id: string): string => `victim-${id}`;
@@ -218,6 +221,7 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   createSwordTextures(textures);
   createFiendTextures(textures);
   createShotTextures(textures);
+  createValeTextures(textures);
   for (const kind of Object.keys(FIEND_ART) as FiendKind[]) addParts(textures, victimTexture(kind), fiendParts(kind));
   addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
   addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
@@ -259,7 +263,13 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addPixels(textures, TEXTURES.puff, drawPuff);
   addSheet(textures, TEXTURES.tree, TREE_FRAME, grid(TREE_KINDS, TREE_SWAYS, drawTree), 6);
   addSheet(textures, TEXTURES.giant, GIANT_FRAME, strip(GIANTS, drawGiantTree));
-  addSheet(textures, TEXTURES.grass, GRASS_FRAME, grid(GRASS_KINDS, GRASS_SWAYS, drawGrass));
+  for (const theme of Object.keys(GRASS_LOOKS) as GrassTheme[])
+    addSheet(
+      textures,
+      grassTexture(theme),
+      GRASS_FRAME,
+      grid(GRASS_KINDS, GRASS_SWAYS, (kind, sway) => drawGrass(theme, kind, sway)),
+    );
   addSheet(textures, TEXTURES.wisp, WISP_FRAME, strip(WISP_FRAMES, drawWisp));
   addSheet(textures, TEXTURES.crow, CROW_FRAME, crowFrames());
   addSheet(textures, TEXTURES.front, FRONT_FRAME, frontFrames());

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AbilityId } from '../src/abilities/abilities';
 import { Blessings } from '../src/blessings/Blessings';
-import { combatConfig } from '../src/data';
+import { combatConfig, worldsConfig } from '../src/data';
 import { EventBus } from '../src/services/EventBus';
 import { GameState } from '../src/services/GameState';
 import { Vitals } from '../src/services/Vitals';
@@ -13,17 +13,26 @@ import { rooms, START_ROOM_ID } from '../src/world/roomRegistry';
 import { canReach, explore } from './reach';
 
 const phase = [...rooms.values()].filter((room) => room.map);
+const inWorld = (world: string) => phase.filter((room) => room.world === world);
+/** Portas de entrada de cada mundo: só elas não têm saída pela esquerda. */
+const STARTS: (string | null)[] = worldsConfig.map(({ start }) => start);
 const doorTile = ({ arrive }: DoorData) => `${arrive.x},${arrive.y}`;
 const room = (id: string): RoomData => rooms.get(id)!;
 /** Salas que foram feitas para o pulo duplo. */
-const LATE = ['S7', 'S8', 'S9', 'S10'];
+const LATE = ['S7', 'S8', 'S10', ...inWorld('sulfur').map(({ id }) => id)];
 
-describe('fase 1', () => {
-  it('tem as dez salas e começa na primeira', () => {
-    expect(phase.map(({ id }) => id).sort()).toEqual(
-      ['S1', 'S10', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'].sort(),
-    );
+describe('mundos', () => {
+  it('cada mundo tem as suas salas e começa na primeira', () => {
+    const ids = (world: string) => inWorld(world).map(({ id }) => id);
+    expect(ids('blood').sort()).toEqual(['S1', 'S10', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']);
+    expect(ids('sulfur').sort()).toEqual(['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8']);
     expect(START_ROOM_ID).toBe('S1');
+    for (const { id, start } of worldsConfig) if (start) expect(room(start).world).toBe(id);
+  });
+
+  it('nenhuma porta leva para outro mundo', () => {
+    for (const { id, world, doors } of phase)
+      for (const { to } of doors) expect(room(to.room).world, `${id} -> ${to.room}`).toBe(world);
   });
 
   it('segue sempre da esquerda para a direita', () => {
@@ -37,7 +46,7 @@ describe('fase 1', () => {
         // Quem sai pela direita aparece na esquerda da sala seguinte.
         expect(back.area.x === 0, `${from.id}.${door.id}`).toBe(side === 'right');
       }
-      if (from.id !== START_ROOM_ID) {
+      if (!STARTS.includes(from.id)) {
         expect(
           from.doors.some(({ area }) => area.x === 0),
           `${from.id} tem entrada à esquerda`,
@@ -46,7 +55,8 @@ describe('fase 1', () => {
     }
   });
 
-  it('cada sala ocupa um lugar só seu no mapa, encostada nas vizinhas', () => {
+  it.each(['blood', 'sulfur'])('%s: cada sala ocupa um lugar só seu no mapa, encostada nas vizinhas', (world) => {
+    const phase = inWorld(world);
     const cells = new Map<string, string>();
     for (const { id, map, tiles } of phase) {
       for (let x = 0; x < Math.floor(tiles[0]!.length / 40); x++) {

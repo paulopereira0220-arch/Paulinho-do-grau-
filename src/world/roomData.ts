@@ -19,8 +19,16 @@ export const ENEMY_KINDS = [
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
-export const ROOM_THEMES = ['graveyard', 'crypt', 'frost', 'blood'] as const;
+export const ROOM_THEMES = ['graveyard', 'crypt', 'frost', 'blood', 'swamp', 'waxcave', 'titans'] as const;
 export type RoomTheme = (typeof ROOM_THEMES)[number];
+/** Ambientes do Vale do Enxofre: floresta, caverna de cera e pântano dos gigantes. Desenhos em vale/. */
+export const VALE_THEMES = ['swamp', 'waxcave', 'titans'] as const satisfies readonly RoomTheme[];
+export type ValeTheme = (typeof VALE_THEMES)[number];
+export const isValeTheme = (theme: RoomTheme): theme is ValeTheme =>
+  (VALE_THEMES as readonly RoomTheme[]).includes(theme);
+/** Ambientes a céu aberto: o alto da sala é o céu, e há capim e silhuetas na frente. */
+export const isOutdoors = (theme: RoomTheme): boolean =>
+  theme === 'graveyard' || theme === 'swamp' || theme === 'titans';
 /** Altar, alavanca, portal, sineira, sino da bênção e relíquia se usam; o resto é enfeite. */
 export const PROP_KINDS = [
   'altar',

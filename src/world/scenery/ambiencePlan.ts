@@ -1,6 +1,7 @@
 import { random } from '../../art/noise';
 import { sceneryConfig } from '../../data';
 import { isSolid, TILE_SIZE, type RoomData } from '../roomData';
+import valeAtlas from '../vale/propsAtlas.json';
 import atlas from './livingAtlas.json';
 
 export type AmbienceKind = keyof (typeof sceneryConfig.ambience)['crypt'];
@@ -23,7 +24,7 @@ interface Box {
   bottom: number;
 }
 
-type Hold = 'floor' | 'ceiling' | 'wall';
+type Hold = 'floor' | 'ceiling' | 'wall' | 'water';
 interface Shape {
   hold: Hold;
   width: number;
@@ -42,6 +43,15 @@ const SHAPES: Partial<Record<AmbienceKind, Shape>> = {
   lantern: { hold: 'floor', ...size(atlas.post) },
   banner: { hold: 'ceiling', ...size(atlas.banner) },
   bannerBlue: { hold: 'ceiling', ...size(atlas.bannerBlue) },
+  corpse: { hold: 'ceiling', ...size(valeAtlas.body) },
+  impaled: { hold: 'floor', ...size(valeAtlas.impaled) },
+  guts: { hold: 'ceiling', ...size(valeAtlas.guts) },
+  tentacle: { hold: 'floor', ...size(valeAtlas.tentacle) },
+  gore: { hold: 'floor', ...size(valeAtlas.gore) },
+  waxskull: { hold: 'floor', ...size(valeAtlas.waxskull) },
+  skullpile: { hold: 'floor', ...size(valeAtlas.skullpile) },
+  eyestalk: { hold: 'floor', ...size(valeAtlas.eyestalk) },
+  mushroom: { hold: 'floor', ...size(valeAtlas.mushroom) },
   torch: { hold: 'wall', ...size(atlas.torch), up: 86 },
   torchBlue: { hold: 'wall', ...size(atlas.torchBlue), up: 86 },
   chain: { hold: 'ceiling', ...size(atlas.chain) },
@@ -65,12 +75,18 @@ export function planAmbience(room: RoomData): AmbienceSpot[] {
   const columns = room.tiles[0]!.length;
   const rows = room.tiles.length;
   const open = (x: number, y: number) => room.tiles[y]?.[x] === '.';
+  const wet = (x: number, y: number) => room.tiles[y]?.[x] === '~';
   const taken: Box[] = [
     ...room.doors.map(({ area }) => around(area.x, area.y, area.w, area.h, 1)),
     ...room.props.map(({ x, y }) => around(x - 1, y - 3, 3, 4, 1)),
   ];
 
-  const places: Record<Hold, { x: number; y: number; floor: number }[]> = { floor: [], ceiling: [], wall: [] };
+  const places: Record<Hold, { x: number; y: number; floor: number }[]> = {
+    floor: [],
+    ceiling: [],
+    wall: [],
+    water: [],
+  };
   for (let x = 1; x < columns - 1; x++) {
     for (let y = 0; y < rows; y++) {
       if (!open(x, y) || open(x, y - 1)) continue;
@@ -78,6 +94,7 @@ export function planAmbience(room: RoomData): AmbienceSpot[] {
       let end = y;
       while (open(x, end)) end++;
       const at = (x + 0.5) * TILE_SIZE;
+      if (wet(x, end)) places.water.push({ x: at, y: (end + 1) * TILE_SIZE, floor: (end + 1) * TILE_SIZE });
       if (isSolid(room, x, end)) {
         places.floor.push({ x: at, y: end * TILE_SIZE, floor: end * TILE_SIZE });
         places.wall.push({ x: at, y: end * TILE_SIZE, floor: end * TILE_SIZE });
@@ -90,7 +107,8 @@ export function planAmbience(room: RoomData): AmbienceSpot[] {
 
   const clear = (box: Box) => {
     for (let y = Math.floor(box.top / TILE_SIZE); y * TILE_SIZE < box.bottom; y++)
-      for (let x = Math.floor(box.left / TILE_SIZE); x * TILE_SIZE < box.right; x++) if (!open(x, y)) return false;
+      for (let x = Math.floor(box.left / TILE_SIZE); x * TILE_SIZE < box.right; x++)
+        if (!open(x, y) && !wet(x, y)) return false;
     return !taken.some((other) => overlaps(box, other));
   };
 
@@ -99,7 +117,9 @@ export function planAmbience(room: RoomData): AmbienceSpot[] {
     const kind = name as AmbienceKind;
     if (wanted[kind] === 0) continue;
     const same: AmbienceSpot[] = [];
-    const choices = places[shape.hold].map((place) => ({ place, order: next() })).sort((a, b) => a.order - b.order);
+    // Onde há poça, é nela que borbulha.
+    const hold = kind === 'bubble' && places.water.length > 0 ? 'water' : shape.hold;
+    const choices = places[hold].map((place) => ({ place, order: next() })).sort((a, b) => a.order - b.order);
     for (const { place } of choices) {
       const top = shape.hold === 'ceiling' ? place.y : place.y - (shape.up ?? shape.height);
       const box = {
