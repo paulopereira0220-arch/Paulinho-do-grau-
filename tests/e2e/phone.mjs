@@ -139,6 +139,14 @@ async function controls() {
   await phone.shot('3-pulo');
   await phone.up(2);
   await phone.up(1);
+  await phone.wait(500);
+  const beforeDash = await phone.stats();
+  await phone.down(2, ...(await phone.center('dash')));
+  await phone.wait(60);
+  await phone.shot('9-dash');
+  await phone.up(2);
+  const afterDash = await phone.stats();
+  check('o botão Dash avança', afterDash.x - beforeDash.x > 60, `${beforeDash.x} -> ${afterDash.x}`);
   check('soltar o dedo para o personagem', (await phone.stats()).state === 'idle');
 
   // ---------- Deslizar o dedo entre botões ----------
@@ -181,7 +189,7 @@ async function journey() {
   await phone.down(1, 120, 300);
   await phone.move(1, 165, 300);
   let crossed = false;
-  for (let i = 0; i < 60 && !crossed; i++) {
+  for (let i = 0; i < 110 && !crossed; i++) {
     await phone.down(2, ...jumpAt);
     await phone.wait(120);
     await phone.up(2);

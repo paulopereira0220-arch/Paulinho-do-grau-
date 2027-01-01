@@ -6,12 +6,13 @@ export interface GameEvents {
   'input:device': { device: InputDevice };
   'input:enabled': { actions: readonly Action[] };
   'pause:changed': { paused: boolean };
-  'player:jumped': undefined;
+  'player:jumped': { double: boolean };
+  'player:dashed': undefined;
   'player:landed': undefined;
   'room:change': { roomId: string; doorId: string };
   'room:entered': { roomId: string; name: string };
   'room:unknown': { roomId: string };
-  'debug:stats': { fps: number; state: string; x: number; y: number; room: string };
+  'debug:stats': { fps: number; state: string; invulnerable: boolean; x: number; y: number; room: string };
   'debug:hitboxes': { visible: boolean };
   'debug:all-buttons': { visible: boolean };
 }

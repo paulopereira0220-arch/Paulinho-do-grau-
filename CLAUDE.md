@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 1 (Fundação), aguardando aprovação.
+**Etapa atual:** 2 (Movimento), aguardando aprovação. Etapa 1 aprovada.
 
 ## Comandos
 
@@ -44,6 +44,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   **Toda regra de jogo entra no passo fixo.** `update()` serve só para desenho.
 - Lógica e desenho separados: `Player` (lógica, testável sem Phaser) e `PlayerView` (desenho).
 - Estados: um arquivo por estado, usando `core/state-machine/StateMachine.ts`.
+- Jogador: `PlayerMotor` cuida da velocidade e dos tempos (coyote, recarga); `states/transitions.ts` reúne as saídas comuns.
+- Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `heroArtist.ts` faz o Paulinho; `graveyardArt.ts` faz o cenário.
+- `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
 - Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio. As portas são de mão dupla.
 - Save: ao mudar o formato, aumente `SAVE_VERSION` e escreva a conversão em `MIGRATIONS`.
@@ -56,6 +59,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Folga de 2 px no pulo** (`jumpClearance`): 64 px exatos deixariam a borda de 4 tiles no limite.
 - **Pontos de bênção** voltam a funcionar depois de cada morte (Etapa 6), senão o chefe seria enfrentado sem bênçãos.
 - **Só aparecem botões de ações prontas.** A lista fica em `ENABLED_ACTIONS`, em `RoomScene.ts`.
+- **Recarga do dash** conta a partir do começo do dash. Pular interrompe o dash.
+- **Pulo duplo** já funciona, mas fica bloqueado até a Etapa 6. Para testar: `?debug=1` e "Liberar habilidades".
+- **Cenário da fase 1** é o cemitério diante do mosteiro, pela referência do dono. Ver `docs/ART_GUIDE.md`.
 - As salas `T1` e `T2` são de teste. A sala inicial é definida em `START_ROOM_ID`.
 
 ## Personagens (imagens oficiais)

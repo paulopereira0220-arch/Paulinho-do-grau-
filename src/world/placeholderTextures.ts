@@ -1,156 +1,139 @@
 import type Phaser from 'phaser';
+import { PixelCanvas } from '../art/PixelCanvas';
+import { drawHero, HERO_FRAME } from '../player/heroArtist';
+import { HERO_POSES, type HeroAnimation } from '../player/heroPoses';
+import { paintFar, paintFog, paintMiddle, paintNear, paintSky } from './graveyardArt';
 import { TILE_SIZE } from './roomData';
 
 // Arte provisória desenhada por código. Para usar um sprite final, basta carregar
 // uma imagem com a mesma chave; o resto do jogo não muda.
 export const TEXTURES = {
-  player: 'player-block',
+  player: 'player',
   tiles: 'tiles',
+  grass: 'grass',
   wall: 'wall',
   sky: 'bg-sky',
   far: 'bg-far',
+  middle: 'bg-middle',
   near: 'bg-near',
+  fog: 'bg-fog',
+  vignette: 'vignette',
 } as const;
 
 /** Posição de cada desenho na imagem de tiles. */
 export const TILE_FRAMES = { ground: 0, wall: 1 } as const;
+export const GRASS_VARIANTS = 6;
 
-const COLORS = {
-  skyTop: '#22304a',
-  skyBottom: '#5a7690',
-  moon: '#c9dbe6',
-  far: '#3f5871',
-  near: '#2c4059',
-  wall: '#121826',
-  wallMark: '#1b2436',
-  edge: '#7f9cb5',
-  edgeShade: '#3a4d66',
-  coat: '#15131a',
-  rim: '#9cc3dd',
-  chest: '#a01414',
-  skin: '#d9a866',
-  fur: '#4a4f45',
+/** Nome do quadro na folha do jogador. Exemplo: "run-3". */
+export const playerFrame = (animation: HeroAnimation, index: number): string => `${animation}-${index}`;
+
+const STONE = {
+  wall: '#15262b',
+  mark: '#20383d',
+  light: '#2b474b',
+  slab: '#4b6d6b',
+  slabShade: '#35524f',
+  edge: '#9dbcae',
+  grass: '#7c6638',
+  grassLight: '#b3954f',
 };
 
-function paint(
+function addTexture(
   textures: Phaser.Textures.TextureManager,
   key: string,
   width: number,
   height: number,
-  draw: (ctx: CanvasRenderingContext2D) => void,
+  draw: (ctx: CanvasRenderingContext2D, texture: Phaser.Textures.CanvasTexture) => void,
 ): void {
   if (textures.exists(key)) return; // Já criada, ou um sprite final carregado antes com a mesma chave.
   const texture = textures.createCanvas(key, width, height);
   if (!texture) throw new Error(`Não foi possível criar a textura ${key}`);
-  draw(texture.context);
+  draw(texture.context, texture);
   texture.refresh();
 }
 
-function rects(ctx: CanvasRenderingContext2D, color: string, list: [number, number, number, number][]): void {
-  ctx.fillStyle = color;
-  for (const [x, y, w, h] of list) ctx.fillRect(x, y, w, h);
+function addPixels(textures: Phaser.Textures.TextureManager, key: string, paint: () => PixelCanvas): void {
+  if (textures.exists(key)) return;
+  const canvas = paint();
+  addTexture(textures, key, canvas.width, canvas.height, (ctx) => canvas.drawTo(ctx, 0, 0));
 }
 
-/** Arco gótico vazado: recorta a passagem em uma parede já pintada. */
-function carveArch(ctx: CanvasRenderingContext2D, x: number, width: number, top: number, bottom: number): void {
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.beginPath();
-  ctx.moveTo(x, bottom);
-  ctx.lineTo(x, top + width * 0.8);
-  ctx.quadraticCurveTo(x + width * 0.06, top + width * 0.28, x + width / 2, top);
-  ctx.quadraticCurveTo(x + width * 0.94, top + width * 0.28, x + width, top + width * 0.8);
-  ctx.lineTo(x + width, bottom);
-  ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
+function paintWall(canvas: PixelCanvas, x: number): void {
+  canvas.rect(x, 0, TILE_SIZE, TILE_SIZE, STONE.wall);
+  for (const y of [7, 15]) canvas.rect(x, y, TILE_SIZE, 1, STONE.mark);
+  canvas.rect(x + 5, 0, 1, 7, STONE.mark);
+  canvas.rect(x + 12, 8, 1, 7, STONE.mark);
+  canvas.rect(x + 7, 1, 3, 1, STONE.light);
+  canvas.rect(x + 1, 9, 2, 1, STONE.light);
 }
 
-function paintWall(ctx: CanvasRenderingContext2D, x: number): void {
-  rects(ctx, COLORS.wall, [[x, 0, TILE_SIZE, TILE_SIZE]]);
-  rects(ctx, COLORS.wallMark, [
-    [x, 7, TILE_SIZE, 1],
-    [x, 15, TILE_SIZE, 1],
-    [x + 5, 0, 1, 7],
-    [x + 12, 8, 1, 7],
-  ]);
+function paintTiles(): PixelCanvas {
+  const canvas = new PixelCanvas(TILE_SIZE * 2, TILE_SIZE);
+  paintWall(canvas, 0);
+  canvas.rect(0, 0, TILE_SIZE, 5, STONE.slab);
+  canvas.rect(0, 5, TILE_SIZE, 1, STONE.slabShade);
+  canvas.rect(0, 0, TILE_SIZE, 1, STONE.edge);
+  canvas.rect(9, 1, 1, 4, STONE.slabShade);
+  paintWall(canvas, TILE_SIZE);
+  return canvas;
+}
+
+/** Tufos de capim para colocar sobre o chão. */
+function paintGrass(): PixelCanvas {
+  const canvas = new PixelCanvas(TILE_SIZE * GRASS_VARIANTS, TILE_SIZE);
+  for (let variant = 0; variant < GRASS_VARIANTS; variant++) {
+    for (let i = 0; i < 3 + variant; i++) {
+      const x = variant * TILE_SIZE + 2 + ((i * 5 + variant * 3) % 12);
+      const height = 2 + ((i * 7 + variant * 2) % 5);
+      const lean = ((i + variant) % 3) - 1;
+      canvas.stroke([x, 15], [x + lean, 15 - height], 1, 1, i % 2 ? STONE.grassLight : STONE.grass);
+    }
+  }
+  return canvas;
+}
+
+function addPlayer(textures: Phaser.Textures.TextureManager): void {
+  const frames = Object.entries(HERO_POSES).flatMap(([name, poses]) =>
+    poses.map((pose, index) => ({ name: playerFrame(name as HeroAnimation, index), pose })),
+  );
+  const { width, height } = HERO_FRAME;
+  const columns = 8;
+  addTexture(
+    textures,
+    TEXTURES.player,
+    width * columns,
+    height * Math.ceil(frames.length / columns),
+    (ctx, texture) => {
+      frames.forEach(({ name, pose }, i) => {
+        const x = (i % columns) * width;
+        const y = Math.floor(i / columns) * height;
+        drawHero(pose).drawTo(ctx, x, y);
+        texture.add(name, 0, x, y, width, height);
+      });
+    },
+  );
 }
 
 export function createPlaceholderTextures(textures: Phaser.Textures.TextureManager): void {
-  paint(textures, TEXTURES.wall, TILE_SIZE, TILE_SIZE, (ctx) => paintWall(ctx, 0));
-
-  paint(textures, TEXTURES.tiles, TILE_SIZE * 2, TILE_SIZE, (ctx) => {
-    paintWall(ctx, 0);
-    rects(ctx, COLORS.edgeShade, [[0, 0, TILE_SIZE, 4]]);
-    rects(ctx, COLORS.edge, [[0, 0, TILE_SIZE, 2]]);
-    paintWall(ctx, TILE_SIZE);
+  addPixels(textures, TEXTURES.wall, () => {
+    const canvas = new PixelCanvas(TILE_SIZE, TILE_SIZE);
+    paintWall(canvas, 0);
+    return canvas;
   });
-
-  paint(textures, TEXTURES.sky, 800, 360, (ctx) => {
-    const gradient = ctx.createLinearGradient(0, 0, 0, 360);
-    gradient.addColorStop(0, COLORS.skyTop);
-    gradient.addColorStop(1, COLORS.skyBottom);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 800, 360);
-    ctx.fillStyle = COLORS.moon;
-    ctx.globalAlpha = 0.14;
-    for (const radius of [74, 54]) {
-      ctx.beginPath();
-      ctx.arc(520, 110, radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 0.85;
-    ctx.beginPath();
-    ctx.arc(520, 110, 36, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  // As duas camadas se repetem lado a lado sem emenda.
-  paint(textures, TEXTURES.far, 400, 360, (ctx) => {
-    rects(ctx, COLORS.far, [[0, 130, 400, 230]]);
-    for (const [x, width, height] of [
-      [40, 34, 90],
-      [170, 46, 125],
-      [300, 30, 70],
-    ] as const) {
-      ctx.fillStyle = COLORS.far;
-      ctx.beginPath();
-      ctx.moveTo(x - 5, 132);
-      ctx.lineTo(x + width / 2, 132 - height);
-      ctx.lineTo(x + width + 5, 132);
-      ctx.fill();
-    }
-    for (let x = 12; x < 400; x += 50) carveArch(ctx, x, 26, 165, 260);
-  });
-  paint(textures, TEXTURES.near, 320, 360, (ctx) => {
-    rects(ctx, COLORS.near, [[0, 0, 320, 360]]);
-    for (let x = 22; x < 320; x += 160) carveArch(ctx, x, 116, 52, 360);
-    rects(ctx, COLORS.near, [[0, 250, 320, 5]]);
-    for (let x = 0; x < 320; x += 10) rects(ctx, COLORS.near, [[x, 255, 2, 105]]);
-  });
-
-  // O bloco da Etapa 1. O Paulinho de verdade entra na Etapa 2.
-  paint(textures, TEXTURES.player, 30, 54, (ctx) => {
-    for (const side of [-1, 1]) {
-      ctx.strokeStyle = COLORS.rim;
-      ctx.lineWidth = 5;
-      const horn = () => {
-        ctx.beginPath();
-        ctx.moveTo(15 + side * 5, 16);
-        ctx.quadraticCurveTo(15 + side * 13, 11, 15 + side * 9, 2);
-        ctx.stroke();
-      };
-      horn();
-      ctx.strokeStyle = COLORS.coat;
-      ctx.lineWidth = 3;
-      horn();
-    }
-    rects(ctx, COLORS.rim, [[3, 13, 24, 41]]);
-    rects(ctx, COLORS.coat, [[4, 14, 22, 40]]);
-    rects(ctx, COLORS.skin, [[11, 18, 13, 7]]);
-    rects(ctx, COLORS.coat, [
-      [14, 20, 2, 3],
-      [20, 20, 2, 3],
-    ]);
-    rects(ctx, COLORS.fur, [[4, 27, 22, 5]]);
-    rects(ctx, COLORS.chest, [[11, 32, 10, 11]]);
+  addPixels(textures, TEXTURES.tiles, paintTiles);
+  addPixels(textures, TEXTURES.grass, paintGrass);
+  addPixels(textures, TEXTURES.sky, paintSky);
+  addPixels(textures, TEXTURES.far, paintFar);
+  addPixels(textures, TEXTURES.middle, paintMiddle);
+  addPixels(textures, TEXTURES.near, paintNear);
+  addPixels(textures, TEXTURES.fog, paintFog);
+  addPlayer(textures);
+  // Cantos escuros, para o olhar ir para o centro.
+  addTexture(textures, TEXTURES.vignette, 200, 90, (ctx) => {
+    const glow = ctx.createRadialGradient(100, 45, 30, 100, 45, 112);
+    glow.addColorStop(0, '#08141800');
+    glow.addColorStop(1, '#081418c0');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 200, 90);
   });
 }

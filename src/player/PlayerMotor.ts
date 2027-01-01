@@ -8,13 +8,24 @@ export interface PhysicsBody {
   setVelocity(x: number, y: number): void;
 }
 
-/** Cuida da velocidade do jogador. Não sabe nada de botões nem de desenho. */
+/** Empurrão mínimo para baixo no dash pelo chão, para a física continuar sentindo o piso. */
+const FLOOR_CONTACT_SPEED = 12;
+
+/** Cuida da velocidade do jogador e do que ele ainda pode fazer no ar. Não sabe nada de botões nem de desenho. */
 export class PlayerMotor {
   velocityX = 0;
   velocityY = 0;
   facing: 1 | -1 = 1;
   private readonly gravity: number;
   private readonly jumpSpeed: number;
+  private readonly doubleJumpSpeed: number;
+  private timeOffFloor = Infinity;
+  private timeRising = 0;
+  private dashRemaining = 0;
+  private dashCooldown = 0;
+  private invulnerability = 0;
+  private airDashReady = true;
+  private airJumpReady = true;
 
   constructor(
     private readonly config: PlayerConfig,
@@ -22,10 +33,32 @@ export class PlayerMotor {
   ) {
     const height = config.jumpHeight + config.jumpClearance;
     ({ gravity: this.gravity, jumpSpeed: this.jumpSpeed } = jumpPhysics(height, config.timeToApex));
+    this.doubleJumpSpeed = Math.sqrt(2 * this.gravity * config.doubleJumpHeight);
   }
 
   get onFloor(): boolean {
     return this.body.onFloor && this.velocityY >= 0;
+  }
+
+  /** No chão, ou acabou de sair da borda (coyote time). */
+  get canGroundJump(): boolean {
+    return this.timeOffFloor <= this.config.coyoteTime;
+  }
+
+  get canAirJump(): boolean {
+    return this.airJumpReady;
+  }
+
+  get canDash(): boolean {
+    return this.dashCooldown <= 0 && (this.onFloor || this.airDashReady);
+  }
+
+  get isDashing(): boolean {
+    return this.dashRemaining > 0;
+  }
+
+  get isInvulnerable(): boolean {
+    return this.invulnerability > 0;
   }
 
   /** Vale no passo em que toca o chão, antes de a velocidade zerar. */
@@ -33,17 +66,74 @@ export class PlayerMotor {
     return this.velocityY > this.config.softLandingSpeed;
   }
 
-  run(direction: -1 | 0 | 1): void {
-    this.velocityX = direction * this.config.runSpeed;
+  /** Primeiro passo da lógica: atualiza os tempos e recarrega o que o chão devolve. */
+  sense(dt: number): void {
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    this.invulnerability = Math.max(0, this.invulnerability - dt);
+    this.timeRising += dt;
+    if (this.onFloor) {
+      this.timeOffFloor = 0;
+      this.airDashReady = true;
+      this.airJumpReady = true;
+    } else {
+      this.timeOffFloor += dt;
+    }
+  }
+
+  run(direction: -1 | 0 | 1, dt: number): void {
+    const target = direction * this.config.runSpeed;
+    const change = (this.onFloor ? this.config.groundAcceleration : this.config.airAcceleration) * dt;
+    this.velocityX += Math.min(change, Math.max(-change, target - this.velocityX));
     if (direction !== 0) this.facing = direction;
   }
 
   jump(): void {
-    this.velocityY = -this.jumpSpeed;
+    this.rise(this.jumpSpeed);
   }
 
-  /** Último passo da lógica: aplica a gravidade e entrega a velocidade para a física. */
+  airJump(): void {
+    this.airJumpReady = false;
+    this.rise(this.doubleJumpSpeed);
+  }
+
+  /** Soltou o botão no meio da subida: o pulo fica mais baixo. Devolve true quando o corte acontece. */
+  cutJump(): boolean {
+    if (this.timeRising < this.config.minJumpTime) return false;
+    this.velocityY *= this.config.jumpCutMultiplier;
+    return true;
+  }
+
+  startDash(direction: -1 | 0 | 1): void {
+    const { duration, invulnerability, cooldown } = this.config.dash;
+    if (direction !== 0) this.facing = direction;
+    if (!this.onFloor) this.airDashReady = false;
+    this.dashRemaining = duration;
+    this.invulnerability = invulnerability;
+    this.dashCooldown = cooldown;
+    this.velocityY = 0;
+  }
+
+  endDash(): void {
+    this.dashRemaining = 0;
+    this.velocityX = this.facing * this.config.runSpeed;
+  }
+
+  /** Último passo da lógica: entrega a velocidade para a física. */
   apply(dt: number): void {
+    if (this.isDashing) this.applyDash(dt);
+    else this.applyGravity(dt);
+  }
+
+  private applyDash(dt: number): void {
+    const { distance, duration } = this.config.dash;
+    // No último passo usa só o tempo que falta, para a distância ser exata.
+    const part = Math.min(1, this.dashRemaining / dt);
+    this.dashRemaining = Math.max(0, this.dashRemaining - dt);
+    this.velocityX = (this.facing * distance * part) / duration;
+    this.body.setVelocity(this.velocityX, this.onFloor ? FLOOR_CONTACT_SPEED : 0);
+  }
+
+  private applyGravity(dt: number): void {
     if (this.body.onCeiling && this.velocityY < 0) this.velocityY = 0;
     if (this.onFloor) this.velocityY = 0;
     const before = this.velocityY;
@@ -51,5 +141,11 @@ export class PlayerMotor {
     this.velocityY = Math.min(before + gravity * dt, this.config.maxFallSpeed);
     // A média entre antes e depois faz o pulo ter exatamente a altura pedida.
     this.body.setVelocity(this.velocityX, (before + this.velocityY) / 2);
+  }
+
+  private rise(speed: number): void {
+    this.velocityY = -speed;
+    this.timeRising = 0;
+    this.timeOffFloor = Infinity;
   }
 }

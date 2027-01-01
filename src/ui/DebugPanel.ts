@@ -12,12 +12,13 @@ export class DebugPanel {
     private readonly services: Services,
     onTeleport: (roomId: string) => void,
   ) {
-    const { bus, router } = services;
+    const { bus, router, state } = services;
     const body = el(
       'div',
       'debug-body',
       this.toggle('Mostrar caixas de colisão', (visible) => bus.emit('debug:hitboxes', { visible })),
       this.toggle('Mostrar todos os botões', (visible) => bus.emit('debug:all-buttons', { visible })),
+      this.toggle('Liberar habilidades', (on) => (state.debugAllAbilities = on)),
       el('div', 'debug-row', 'Ir para:', ...router.roomIds.map((id) => this.button(id, () => onTeleport(id)))),
       this.button('Copiar último erro', () => void this.copyError()),
       this.output,
@@ -34,11 +35,11 @@ export class DebugPanel {
       ),
       body,
     );
-    bus.on('debug:stats', ({ fps, state, x, y, room }) => {
+    bus.on('debug:stats', ({ fps, state, invulnerable, x, y, room }) => {
       // Atualizar o texto a cada quadro custaria desempenho e seria ilegível.
       if (performance.now() < this.nextRefresh) return;
       this.nextRefresh = performance.now() + 150;
-      this.stats.textContent = `${Math.round(fps)} qps · ${room} · ${state} · ${Math.round(x)},${Math.round(y)}`;
+      this.stats.textContent = `${Math.round(fps)} qps · ${room} · ${state}${invulnerable ? '*' : ''} · ${Math.round(x)},${Math.round(y)}`;
     });
   }
 

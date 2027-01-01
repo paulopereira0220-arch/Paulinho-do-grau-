@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STEP_SECONDS } from '../src/core/FixedStepper';
 import { touchConfig } from '../src/data';
 import { ACTIONS } from '../src/input/actions';
 import { InputManager } from '../src/input/InputManager';
@@ -12,9 +13,9 @@ describe('InputManager', () => {
     const input = create();
     input.press('jump', 'a');
     input.release('jump', 'a');
-    input.tick();
+    input.tick(STEP_SECONDS);
     expect(input.justPressed('jump')).toBe(true);
-    input.tick();
+    input.tick(STEP_SECONDS);
     expect([input.justPressed('jump'), input.justReleased('jump'), input.isHeld('jump')]).toEqual([false, true, false]);
   });
 
@@ -23,17 +24,17 @@ describe('InputManager', () => {
     input.press('attack', 'a');
     input.press('attack', 'b');
     input.release('attack', 'a');
-    input.tick();
+    input.tick(STEP_SECONDS);
     expect(input.isHeld('attack')).toBe(true);
     input.release('attack', 'b');
-    input.tick();
+    input.tick(STEP_SECONDS);
     expect(input.isHeld('attack')).toBe(false);
   });
 
   it('aceita correr, pular e atacar juntos', () => {
     const input = create();
     for (const action of ['right', 'jump', 'attack'] as const) input.press(action, action);
-    input.tick();
+    input.tick(STEP_SECONDS);
     expect([input.moveX, input.isHeld('jump'), input.isHeld('attack')]).toEqual([1, true, true]);
   });
 
@@ -41,10 +42,10 @@ describe('InputManager', () => {
     const input = create();
     input.press('left', 'a');
     input.press('right', 'b');
-    input.tick();
+    input.tick(STEP_SECONDS);
     expect(input.moveX).toBe(0);
     input.releaseAll();
-    input.tick();
+    input.tick(STEP_SECONDS);
     expect(input.isHeld('left')).toBe(false);
   });
 });

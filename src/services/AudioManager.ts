@@ -16,7 +16,8 @@ export class AudioManager {
     bus: EventBus,
   ) {
     this.sounds = new Map(config.sounds.map((sound) => [sound.id, sound]));
-    bus.on('player:jumped', () => this.play('jump'));
+    bus.on('player:jumped', ({ double }) => this.play(double ? 'doubleJump' : 'jump'));
+    bus.on('player:dashed', () => this.play('dash'));
     bus.on('player:landed', () => this.play('land'));
     bus.on('room:change', () => this.play('door'));
   }

@@ -1,11 +1,14 @@
 import { STEP_SECONDS } from '../src/core/FixedStepper';
+import { playerConfig } from '../src/data';
 import type { PhysicsBody } from '../src/player/PlayerMotor';
 import type { SaveStorage } from '../src/services/SaveManager';
+import { isSolid, TILE_SIZE, type RoomData } from '../src/world/roomData';
 
-/** Corpo falso sobre um chão plano em y = 0. Move igual ao Phaser: posição += velocidade * tempo. */
+/** Corpo falso sobre um chão plano (mude `floor` para Infinity para tirar o chão). Move igual ao Phaser: posição += velocidade * tempo. */
 export class FakeBody implements PhysicsBody {
   x = 0;
   y = 0;
+  floor = 0;
   onFloor = true;
   onCeiling = false;
   private vx = 0;
@@ -19,8 +22,8 @@ export class FakeBody implements PhysicsBody {
   step(): void {
     this.x += this.vx * STEP_SECONDS;
     this.y += this.vy * STEP_SECONDS;
-    this.onFloor = this.y >= 0;
-    if (this.onFloor) this.y = 0;
+    this.onFloor = this.y >= this.floor;
+    if (this.onFloor) this.y = this.floor;
   }
 }
 
@@ -36,4 +39,51 @@ export function memoryStorage(initial: Record<string, string> = {}): SaveStorage
       delete data[key];
     },
   };
+}
+
+/** Corpo com a colisão de uma sala de verdade. `x` é o centro e `y` são os pés, em pixels. */
+export class RoomBody implements PhysicsBody {
+  onFloor = false;
+  onCeiling = false;
+  private vx = 0;
+  private vy = 0;
+
+  constructor(
+    private readonly room: RoomData,
+    public x: number,
+    public y: number,
+  ) {}
+
+  setVelocity(x: number, y: number): void {
+    this.vx = x;
+    this.vy = y;
+  }
+
+  step(): void {
+    const { width, height } = playerConfig.body;
+    const dx = this.vx * STEP_SECONDS;
+    if (!this.hits(this.x + dx, this.y)) this.x += dx;
+    else if (dx > 0) this.x = Math.ceil((this.x + width / 2) / TILE_SIZE) * TILE_SIZE - width / 2;
+    else this.x = Math.floor((this.x - width / 2) / TILE_SIZE) * TILE_SIZE + width / 2;
+
+    const dy = this.vy * STEP_SECONDS;
+    const blocked = this.hits(this.x, this.y + dy);
+    this.onFloor = blocked && dy > 0;
+    this.onCeiling = blocked && dy < 0;
+    if (!blocked) this.y += dy;
+    else if (dy > 0) this.y = Math.floor((this.y + dy) / TILE_SIZE) * TILE_SIZE;
+    else this.y = Math.ceil((this.y + dy - height) / TILE_SIZE) * TILE_SIZE + height;
+  }
+
+  private hits(x: number, y: number): boolean {
+    const { width, height } = playerConfig.body;
+    const edge = 0.001;
+    for (let ty = Math.floor((y - height + edge) / TILE_SIZE); ty <= Math.floor((y - edge) / TILE_SIZE); ty++) {
+      const from = Math.floor((x - width / 2 + edge) / TILE_SIZE);
+      for (let tx = from; tx <= Math.floor((x + width / 2 - edge) / TILE_SIZE); tx++) {
+        if (isSolid(this.room, tx, ty)) return true;
+      }
+    }
+    return false;
+  }
 }

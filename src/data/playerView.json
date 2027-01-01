@@ -1,0 +1,14 @@
+{
+  "animations": {
+    "idle": { "fps": 6 },
+    "run": { "fps": 14 },
+    "jump": { "fps": 1 },
+    "doubleJump": { "fps": 12 },
+    "fall": { "fps": 8 },
+    "dash": { "fps": 16 }
+  },
+  "squashTime": 0.07,
+  "jumpStretch": 1.14,
+  "landSquash": 0.84,
+  "trail": { "interval": 0.03, "life": 0.22, "count": 6, "alpha": 0.55 }
+}

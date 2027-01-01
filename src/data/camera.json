@@ -1,6 +1,8 @@
 {
   "followTime": 0.12,
-  "focusOffsetY": -24,
+  "lookAhead": 56,
+  "lookAheadTime": 0.35,
+  "focusOffsetY": -8,
   "bottomMargin": 40,
   "minViewWidth": 640,
   "maxViewWidth": 800,

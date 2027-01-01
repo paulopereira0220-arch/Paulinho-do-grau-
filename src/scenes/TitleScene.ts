@@ -6,7 +6,7 @@ import { createPlaceholderTextures } from '../world/placeholderTextures';
 export class TitleScene extends Phaser.Scene {
   static readonly KEY = 'title';
   private backdrop!: Backdrop;
-  private drift = 0;
+  private scroll = 0;
 
   constructor() {
     super(TitleScene.KEY);
@@ -21,7 +21,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
-    this.drift += delta * 0.02;
-    this.backdrop.update(this.drift);
+    this.scroll += delta * 0.02;
+    this.backdrop.update(this.scroll, delta / 1000);
   }
 }

@@ -9,6 +9,8 @@ interface ActionState {
   held: boolean;
   pressed: boolean;
   released: boolean;
+  /** Segundos desde o último aperto. Infinito = nunca, ou já aproveitado. */
+  age: number;
 }
 
 /** Único lugar que o jogo consulta para saber o que o jogador está apertando. */
@@ -16,7 +18,7 @@ export class InputManager {
   private readonly states = new Map<Action, ActionState>(
     ACTIONS.map((action) => [
       action,
-      { holders: new Set<string>(), pending: false, held: false, pressed: false, released: false },
+      { holders: new Set<string>(), pending: false, held: false, pressed: false, released: false, age: Infinity },
     ]),
   );
   private currentDevice: InputDevice;
@@ -60,14 +62,16 @@ export class InputManager {
       state.held = false;
       state.pressed = false;
       state.released = false;
+      state.age = Infinity;
     }
   }
 
   /** Chamado uma vez por passo fixo do jogo, antes da lógica. */
-  tick(): void {
+  tick(dt: number): void {
     for (const state of this.states.values()) {
       const held = state.holders.size > 0 || state.pending;
       state.pressed = state.pending;
+      state.age = state.pending ? 0 : state.age + dt;
       state.released = state.held && !held;
       state.held = held;
       state.pending = false;
@@ -80,6 +84,16 @@ export class InputManager {
 
   justPressed(action: Action): boolean {
     return this.state(action).pressed;
+  }
+
+  /** Apertou há pouco? Serve para aceitar comandos dados um instante antes da hora. */
+  wasPressedWithin(action: Action, seconds: number): boolean {
+    return this.state(action).age <= seconds;
+  }
+
+  /** Marca o aperto como já usado, para não valer duas vezes. */
+  consume(action: Action): void {
+    this.state(action).age = Infinity;
   }
 
   justReleased(action: Action): boolean {

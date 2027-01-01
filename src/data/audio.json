@@ -2,6 +2,8 @@
   "masterVolume": 0.7,
   "sounds": [
     { "id": "jump", "file": null, "wave": "triangle", "from": 190, "to": 420, "duration": 0.13, "gain": 0.22 },
+    { "id": "doubleJump", "file": null, "wave": "triangle", "from": 300, "to": 640, "duration": 0.15, "gain": 0.22 },
+    { "id": "dash", "file": null, "wave": "sawtooth", "from": 520, "to": 90, "duration": 0.16, "gain": 0.12 },
     { "id": "land", "file": null, "wave": "sine", "from": 120, "to": 45, "duration": 0.12, "gain": 0.4 },
     { "id": "door", "file": null, "wave": "sine", "from": 220, "to": 110, "duration": 0.35, "gain": 0.2 },
     { "id": "ui", "file": null, "wave": "square", "from": 330, "to": 440, "duration": 0.06, "gain": 0.08 }

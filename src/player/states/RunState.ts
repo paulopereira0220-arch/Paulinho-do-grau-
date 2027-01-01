@@ -1,11 +1,11 @@
+import { settle, tryDash, tryJump } from './transitions';
 import type { PlayerState } from './types';
 
 export const RunState: PlayerState = {
   name: 'run',
-  update({ input, motor }) {
-    motor.run(input.moveX);
-    if (!motor.onFloor) return 'fall';
-    if (input.justPressed('jump')) return 'jump';
-    return input.moveX === 0 ? 'idle' : null;
+  update(context, dt) {
+    context.motor.run(context.input.moveX, dt);
+    const next = tryDash(context) ?? tryJump(context) ?? settle(context);
+    return next === 'run' ? null : next;
   },
 };

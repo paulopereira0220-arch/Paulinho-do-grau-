@@ -1,3 +1,5 @@
+import type { AbilityId } from '../abilities/abilities';
+
 /** Progresso do jogador: tudo o que precisa sobreviver quando o jogo fecha. */
 export interface Progress {
   roomId: string;
@@ -11,6 +13,8 @@ export interface Progress {
 }
 
 export class GameState {
+  /** Ligado só pelo menu de debug; nunca vai para o save. */
+  debugAllAbilities = false;
   private current: Progress;
 
   constructor(private readonly startRoomId: string) {
@@ -35,7 +39,11 @@ export class GameState {
     this.addOnce(this.current.visitedRooms, roomId);
   }
 
-  unlockAbility(id: string): void {
+  hasAbility(id: AbilityId): boolean {
+    return this.debugAllAbilities || this.current.abilities.includes(id);
+  }
+
+  unlockAbility(id: AbilityId): void {
     this.addOnce(this.current.abilities, id);
   }
 

@@ -14,7 +14,7 @@ import { buildRoom } from '../world/RoomView';
 
 const FADE_MS = 160;
 /** Ações que já fazem alguma coisa. A tela só mostra botões que funcionam. */
-const ENABLED_ACTIONS: readonly Action[] = ['left', 'right', 'jump', 'pause'];
+const ENABLED_ACTIONS: readonly Action[] = ['left', 'right', 'jump', 'dash', 'pause'];
 
 /** A sala em que o jogador está. Trocar de sala reinicia esta cena com outros dados. */
 export class RoomScene extends Phaser.Scene {
@@ -36,7 +36,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { bus, input, router } = this.services;
+    const { bus, input, router, state } = this.services;
     const entry = router.currentEntry();
     this.room = entry.room;
     this.leaving = false;
@@ -52,13 +52,13 @@ export class RoomScene extends Phaser.Scene {
     this.body.setAllowGravity(false);
     this.physics.add.collider(zone, ground);
 
-    this.player = new Player(playerConfig, this.adaptBody(this.body), input, bus);
+    this.player = new Player(playerConfig, this.adaptBody(this.body), input, bus, state);
     this.playerView = new PlayerView(this, this.player, bus);
     this.previous = this.feet();
 
     const size = roomPixelSize(this.room);
     this.rig = new CameraRig(this.cameras.main, size);
-    this.rig.snapTo(this.previous.x, this.previous.y);
+    this.rig.snapTo(this.previous.x, this.previous.y, this.player.facing);
     this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
 
     this.physics.world.createDebugGraphic();
@@ -77,11 +77,12 @@ export class RoomScene extends Phaser.Scene {
     const x = Phaser.Math.Linear(this.previous.x, now.x, alpha);
     const y = Phaser.Math.Linear(this.previous.y, now.y, alpha);
     this.playerView.render(x, y, dt);
-    this.rig.follow(x, y, dt);
-    this.backdrop.update(this.cameras.main.scrollX);
+    this.rig.follow(x, y, this.player.facing, dt);
+    this.backdrop.update(this.cameras.main.scrollX, dt);
     this.services.bus.emit('debug:stats', {
       fps: this.game.loop.actualFps,
       state: this.player.state,
+      invulnerable: this.player.isInvulnerable,
       x: now.x,
       y: now.y,
       room: this.room.id,
@@ -92,7 +93,7 @@ export class RoomScene extends Phaser.Scene {
   private step(): void {
     if (this.leaving) return;
     this.previous = this.feet();
-    this.services.input.tick();
+    this.services.input.tick(STEP_SECONDS);
     this.player.fixedUpdate(STEP_SECONDS);
     this.physics.world.update(0, STEP_SECONDS * 1000);
     this.physics.world.postUpdate();
@@ -133,8 +134,8 @@ export class RoomScene extends Phaser.Scene {
       this.backdrop.destroy();
       this.backdrop = new Backdrop(this);
       const { x, y } = this.feet();
-      this.rig.snapTo(x, y);
-      this.backdrop.update(this.cameras.main.scrollX);
+      this.rig.snapTo(x, y, this.player.facing);
+      this.backdrop.update(this.cameras.main.scrollX, 0);
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, resize);
     const cancel = [

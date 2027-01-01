@@ -61,10 +61,10 @@ describe('GameState', () => {
     const state = new GameState('T1');
     for (let i = 0; i < 2; i++) {
       state.enterRoom('T1', null);
-      state.unlockAbility('dash');
+      state.unlockAbility('doubleJump');
       state.setFlag('chefe');
     }
-    expect(state.progress).toMatchObject({ visitedRooms: ['T1'], abilities: ['dash'], flags: ['chefe'] });
+    expect(state.progress).toMatchObject({ visitedRooms: ['T1'], abilities: ['doubleJump'], flags: ['chefe'] });
   });
 });
 
