@@ -141,6 +141,18 @@ describe('garras', () => {
   });
 });
 
+describe('pulo durante a garra', () => {
+  it('apertado no começo do golpe, sai assim que o golpe acerta', () => {
+    const { tap, step, player, until, damage } = arena();
+    tap('attack');
+    tap('jump');
+    expect(player.state).toBe('attack');
+    until(() => player.state === 'jump', 20);
+    expect(damage()).toEqual([8]);
+    step();
+  });
+});
+
 describe('Corte Dimensional', () => {
   it('gasta 40, causa sempre 60 e é crítico', () => {
     const { vitals, tap, until, hits } = arena({ distance: 110 });
@@ -220,6 +232,16 @@ describe('aparo', () => {
     tap('attack');
     until(() => hits.length > 1);
     expect(hits[1]!.critical).toBe(false);
+  });
+
+  it('o boneco armado espera você se posicionar antes de atacar', () => {
+    const { dummy, body, step } = arena({ armed: true, distance: 300 });
+    step(200);
+    body.x = 270;
+    step(Math.round(trainingDummyConfig.attackDelay / STEP_SECONDS) - 3);
+    expect(dummy.state).toBe('idle');
+    step(6);
+    expect(dummy.state).toBe('attack');
   });
 
   it('cedo demais deixa vulnerável', () => {

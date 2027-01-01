@@ -9,6 +9,10 @@ import type { TrainingDummy } from './TrainingDummy';
 
 const WOBBLE_SPEED = 26;
 const WOBBLE_FADE = 7;
+/** Ritmo do pisca laranja que avisa do golpe. */
+const WARNING_SPEED = 32;
+/** Altura das barrinhas, acima da maça erguida. */
+const BARS_HEIGHT = 80;
 
 export class TrainingDummyView implements EnemyView {
   private readonly image: Phaser.GameObjects.Image;
@@ -46,8 +50,9 @@ export class TrainingDummyView implements EnemyView {
       .setScale(dummy.facing, 1)
       .setAngle(Math.cos(this.time * WOBBLE_SPEED) * this.wobble);
     if (this.flash.isOn) this.image.setTintFill(0xffffff);
+    else if (dummy.attackPhase === 'windup' && Math.sin(this.time * WARNING_SPEED) > 0) this.image.setTint(0xffa050);
     else this.image.clearTint();
-    this.bars.draw(dummy.x, dummy.y - 62, dummy, dummy.state !== 'fallen', dt);
+    this.bars.draw(dummy.x, dummy.y - BARS_HEIGHT, dummy, dummy.state !== 'fallen', dt);
   }
 
   destroy(): void {

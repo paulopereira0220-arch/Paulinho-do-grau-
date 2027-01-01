@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** 2 (Movimento), aguardando aprovação. Etapa 1 aprovada.
+**Etapa atual:** 3 (Combate), aguardando aprovação. Etapas 1 e 2 aprovadas.
 
 ## Comandos
 
@@ -45,6 +45,10 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - Lógica e desenho separados: `Player` (lógica, testável sem Phaser) e `PlayerView` (desenho).
 - Estados: um arquivo por estado, usando `core/state-machine/StateMachine.ts`.
 - Jogador: `PlayerMotor` cuida da velocidade e dos tempos (coyote, recarga); `states/transitions.ts` reúne as saídas comuns.
+- Combate: `core/combat/CombatSystem.ts` resolve quem acerta quem; `AttackTimeline` conta preparação, acerto e recuperação;
+  `PlayerCombat` guarda o golpe atual. Números em `combat.json`. Vida e fervor ficam em `services/Vitals.ts`, fora da sala.
+- Inimigos: uma pasta por tipo em `src/enemies/` (lógica, estados, desenho). Registrar em `createEnemy.ts` e em `ENEMY_KINDS`.
+- Efeitos: `src/effects/CombatEffects.ts` só escuta eventos. Nenhuma regra de jogo entra ali.
 - Arte provisória: `src/art/PixelCanvas.ts` desenha pixels; `heroArtist.ts` faz o Paulinho; `graveyardArt.ts` faz o cenário.
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
@@ -62,7 +66,12 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Recarga do dash** conta a partir do começo do dash. Pular interrompe o dash.
 - **Pulo duplo** já funciona, mas fica bloqueado até a Etapa 6. Para testar: `?debug=1` e "Liberar habilidades".
 - **Cenário da fase 1** é o cemitério diante do mosteiro, pela referência do dono. Ver `docs/ART_GUIDE.md`.
-- As salas `T1` e `T2` são de teste. A sala inicial é definida em `START_ROOM_ID`.
+- **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
+- **Crítico** é sempre x2 e nunca se acumula: o Corte Dimensional causa 60 mesmo em inimigo atordoado.
+- **Pulo cancela a recuperação da garra**, como o dash. Sem isso, o botão Pular parecia falhar durante os golpes.
+- **Morrer** na Etapa 3 só recomeça a sala com a vida cheia. Frascos de cura e altar entram na Etapa 5.
+- **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
+- As salas `T1`, `T2` e `T3` são de teste; `T3` é a sala de treino. A sala inicial é definida em `START_ROOM_ID`.
 
 ## Personagens (imagens oficiais)
 

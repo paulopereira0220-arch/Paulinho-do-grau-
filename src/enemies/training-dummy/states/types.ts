@@ -9,6 +9,8 @@ export interface DummyContext {
   /** false = boneco parado; true = boneco que bate, para treinar o aparo. */
   readonly attacks: boolean;
   timeline: AttackTimeline | null;
+  /** Há quanto tempo o jogador está ao alcance. */
+  nearTime: number;
   timeInState(): number;
   playerDistance(): number;
   facePlayer(): void;

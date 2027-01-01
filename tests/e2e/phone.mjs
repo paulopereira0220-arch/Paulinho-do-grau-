@@ -1,5 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -153,6 +154,9 @@ async function controls() {
   check('soltar o dedo para o personagem', (await phone.stats()).state === 'idle');
 
   // ---------- Deslizar o dedo entre botões ----------
+  // Volta ao começo da sala: depois do dash ele para embaixo de uma plataforma e bateria a cabeça.
+  await phone.page.goto(`${url}?room=T1&debug=1`);
+  await phone.wait(900);
   await phone.page.getByRole('button', { name: 'Debug' }).tap();
   await phone.page.getByRole('button', { name: /todos os botões/ }).tap();
   await phone.page.getByRole('button', { name: 'Debug' }).tap();
@@ -163,7 +167,8 @@ async function controls() {
   check('botão acende ao tocar', (await pressed()).join() === 'attack');
   await phone.move(3, ...(await phone.center('jump')));
   check('deslizar de um botão para outro funciona', (await pressed()).join() === 'jump');
-  check('e o pulo acontece', ['jump', 'fall'].includes((await phone.stats()).state));
+  const sliding = await phone.stats();
+  check('e o pulo acontece', ['jump', 'fall'].includes(sliding.state), JSON.stringify(sliding));
   await phone.up(3);
 
   // ---------- Pausa ----------
@@ -289,7 +294,8 @@ async function fight() {
     await phone.move(1, 165, 300);
     for (let i = 0; i < 120; i++) {
       const text = await phone.page.locator('.debug-stats').textContent();
-      if (Number(text.split(' · ').at(-1).split(',')[0]) >= x) break;
+      // Quem cai não anda mais: não adianta insistir.
+      if (text.includes('· dead') || Number(text.split(' · ').at(-1).split(',')[0]) >= x) break;
       await phone.wait(25);
     }
     await phone.up(1);
@@ -314,29 +320,43 @@ async function fight() {
   check('o Corte Dimensional gasta 40', before - (await bar('fervor')) === 40, `${before}% -> ${await bar('fervor')}%`);
 
   await walkTo(440);
-  for (let i = 0; i < 60 && (await bar('health')) === 100; i++) {
-    await phone.wait(60);
-    if (i === 14) await phone.shot('11-aviso');
-  }
+  await phone.wait(800);
+  await phone.shot('11-aviso');
+  for (let i = 0; i < 60 && (await bar('health')) === 100; i++) await phone.wait(60);
   check('o boneco armado machuca', (await bar('health')) < 100, `vida ${await bar('health')}%`);
   await phone.shot('12-dano');
+  // Fica perto do boneco, voltando a cada empurrão, até cair.
   let died = false;
-  for (let i = 0; i < 120 && !died; i++) {
-    await phone.wait(200);
+  const limit = Date.now() + 45_000;
+  while (!died && Date.now() < limit) {
     died = (await bar('health')) === 0;
-    if (!died && !(await phone.stats()).state.startsWith('hurt')) await walkTo(440);
-    if (i > 40) break;
+    const { state, x } = await phone.stats();
+    if (!died && state === 'idle' && x < 436) await walkTo(440);
   }
+  check('o boneco derruba o Paulinho', died, `vida ${await bar('health')}%`);
+  await phone.shot('13-queda');
   await phone.wait(2000);
   const again = await phone.stats();
   check(
     'ao morrer, recomeça a sala com a vida cheia',
-    died && again.x === 104 && (await bar('health')) === 100,
+    again.x === 104 && (await bar('health')) === 100,
     JSON.stringify(again),
   );
 }
 
-await Promise.all([controls(), journey(), keyboard(), fight()]);
+const scenarios = { controls, journey, keyboard, fight };
+const chosen = process.argv.slice(2);
+await Promise.all(
+  (chosen.length ? chosen : Object.keys(scenarios)).map(async (name) => {
+    const started = Date.now();
+    try {
+      await scenarios[name]();
+      console.log(`      ${name}: ${Math.round((Date.now() - started) / 1000)} s`);
+    } catch (error) {
+      check(`cenário ${name} terminou`, false, String(error));
+    }
+  }),
+);
 check('nenhum erro no navegador', problems.length === 0, problems.join(' | '));
 await browser.close();
 server.close();

@@ -43,6 +43,7 @@ export class TrainingDummy implements Enemy {
       config,
       attacks,
       timeline: null,
+      nearTime: 0,
       timeInState: () => this.machine.elapsed,
       playerDistance: () => Math.abs(parts.player.x - this.x),
       facePlayer: () => (this.facing = parts.player.x < this.x ? -1 : 1),

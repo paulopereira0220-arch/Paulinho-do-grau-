@@ -9,8 +9,11 @@ export function tryDash({ config, input, motor }: PlayerContext): PlayerStateNam
   return 'dash';
 }
 
-export function tryJump({ config, input, motor, abilities }: PlayerContext): PlayerStateName | null {
-  if (!input.wasPressedWithin('jump', config.inputBuffer)) return null;
+export function tryJump(
+  { config, input, motor, abilities }: PlayerContext,
+  buffer = config.inputBuffer,
+): PlayerStateName | null {
+  if (!input.wasPressedWithin('jump', buffer)) return null;
   const next = motor.canGroundJump
     ? 'jump'
     : motor.canAirJump && abilities.hasAbility('doubleJump')

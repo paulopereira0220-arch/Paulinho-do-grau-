@@ -2,9 +2,17 @@ import type { DummyState } from './types';
 
 export const IdleState: DummyState = {
   name: 'idle',
-  update(dummy) {
-    if (!dummy.attacks || dummy.playerDistance() > dummy.config.attackDistance) return null;
+  enter(dummy) {
+    dummy.nearTime = 0;
+  },
+  update(dummy, dt) {
+    if (!dummy.attacks || dummy.playerDistance() > dummy.config.attackDistance) {
+      dummy.nearTime = 0;
+      return null;
+    }
     dummy.facePlayer();
-    return dummy.timeInState() >= dummy.config.attackDelay ? 'attack' : null;
+    // A espera só conta com o jogador por perto, para dar tempo de ele se posicionar.
+    dummy.nearTime += dt;
+    return dummy.nearTime >= dummy.config.attackDelay ? 'attack' : null;
   },
 };

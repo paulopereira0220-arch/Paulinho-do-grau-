@@ -36,7 +36,7 @@ export const DUMMY_POSES = {
   'still-stunned': { ...still, lean: -4, slump: 2 },
   'still-broken': { ...still, lean: 7, slump: 8 },
   'armed-idle': armed,
-  'armed-windup': { ...armed, lean: -4, mace: [-12, -58], glow: true },
+  'armed-windup': { ...armed, lean: -4, mace: [-14, -54], glow: true },
   'armed-active': { ...armed, lean: 7, mace: [38, -24] },
   'armed-recovery': { ...armed, lean: 5, mace: [30, -6] },
   'armed-stunned': { ...armed, lean: -8, mace: [-18, -14], slump: 2 },
@@ -82,10 +82,12 @@ function drawMace(canvas: PixelCanvas, chest: Point, tip: Point, glow: boolean):
     [5, -5],
     [-5, 5],
   ] as const) {
-    canvas.stroke(tip, [tip[0] + dx, tip[1] + dy], 2, 1, glow ? C.danger : C.ironLight);
+    // No aviso a maça cresce e fica laranja, para dar para ver em tela pequena.
+    const reach = glow ? 1.45 : 1;
+    canvas.stroke(tip, [tip[0] + dx * reach, tip[1] + dy * reach], glow ? 3 : 2, 1, glow ? C.danger : C.ironLight);
   }
-  canvas.ellipse(tip[0], tip[1], 4, 4, glow ? C.danger : C.iron);
-  canvas.ellipse(tip[0] - 1, tip[1] - 1, 2, 2, glow ? C.dangerLight : C.ironLight);
+  canvas.ellipse(tip[0], tip[1], glow ? 7 : 4, glow ? 7 : 4, glow ? C.danger : C.iron);
+  canvas.ellipse(tip[0] - 1, tip[1] - 1, glow ? 4 : 2, glow ? 4 : 2, glow ? C.dangerLight : C.ironLight);
 }
 
 export function drawDummy(frame: DummyFrame): PixelCanvas {
