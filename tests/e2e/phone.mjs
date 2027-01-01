@@ -747,7 +747,8 @@ async function slay(room, names) {
     // O verme some debaixo da terra e vem até ele: melhor esperar no lugar, batendo para os dois lados.
     waiting = room === 'T8' && left === 1 && now.x > 480;
     if (waiting) toward = toward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
-    else if (Math.abs(now.x - last) < 6 || now.x > 670 || now.x < 130) toward = now.x > 360 ? 'ArrowLeft' : 'ArrowRight';
+    else if (Math.abs(now.x - last) < 6 || now.x > 670 || now.x < 130)
+      toward = now.x > 360 ? 'ArrowLeft' : 'ArrowRight';
     last = now.x;
   }
   check(`${room}: dá para matar todos`, left === 0, `sobraram ${left}, ${grabs} agarrões`);
