@@ -1,0 +1,21 @@
+{
+  "opacity": 0.5,
+  "hitAreaScale": 1.35,
+  "stick": {
+    "restX": 104,
+    "restY": 66,
+    "radius": 48,
+    "knobSize": 52,
+    "deadZone": 12,
+    "zoneWidthPercent": 45
+  },
+  "buttons": [
+    { "action": "jump", "label": "Pular", "right": 56, "bottom": 60, "size": 76 },
+    { "action": "attack", "label": "Atacar", "right": 142, "bottom": 48, "size": 76 },
+    { "action": "dash", "label": "Dash", "right": 54, "bottom": 142, "size": 60 },
+    { "action": "parry", "label": "Aparar", "right": 128, "bottom": 128, "size": 60 },
+    { "action": "dimensional", "label": "Corte", "right": 212, "bottom": 100, "size": 60 },
+    { "action": "heal", "label": "Curar", "right": 52, "bottom": 208, "size": 48 },
+    { "action": "interact", "label": "Usar", "right": 124, "bottom": 198, "size": 48 }
+  ]
+}

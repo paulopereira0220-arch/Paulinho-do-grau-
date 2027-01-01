@@ -1,0 +1,329 @@
+@font-face {
+  font-family: 'Pirata One';
+  src: url('/assets/fonts/pirata-one-latin-400-normal.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 500;
+  src: url('/assets/fonts/alegreya-sans-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 700;
+  src: url('/assets/fonts/alegreya-sans-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  --night: #0b0e16;
+  --stone: #1b2436;
+  --fog: #9cc3dd;
+  --bone: #e8edf2;
+  --blood: #a01414;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Nada de zoom, rolagem, seleção ou menu de toque longo durante o jogo. */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: var(--night);
+  color: var(--bone);
+  font:
+    500 18px/1.35 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+}
+[hidden] {
+  display: none !important;
+}
+#game {
+  position: fixed;
+  inset: 0;
+}
+#game canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#ui button {
+  font: inherit;
+  color: inherit;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+/* ---------- telas ---------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(12px + var(--safe-top)) calc(28px + var(--safe-right)) calc(12px + var(--safe-bottom))
+    calc(28px + var(--safe-left));
+  pointer-events: auto;
+}
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(300px, 44vw);
+}
+.menu-button {
+  min-height: 52px;
+  padding: 8px 20px;
+  border: 1px solid #7f9cb588;
+  border-left: 4px solid var(--blood);
+  border-radius: 2px;
+  background: #0b0e16e0;
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  text-align: left;
+}
+.menu-button:active {
+  background: var(--blood);
+}
+.menu-button:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 2px;
+}
+
+.title {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: linear-gradient(90deg, #0b0e16d0, #0b0e1630 60%, #0b0e1690);
+}
+.title-name {
+  font:
+    400 min(92px, 25vh, 12vw) / 0.86 'Pirata One',
+    serif;
+  color: var(--bone);
+  text-shadow:
+    0 3px 0 var(--blood),
+    0 0 28px #0b0e16;
+}
+.title-small {
+  display: block;
+  padding-left: 1.1em;
+  font-size: 0.52em;
+  line-height: 1;
+}
+.version {
+  position: absolute;
+  left: calc(28px + var(--safe-left));
+  bottom: calc(10px + var(--safe-bottom));
+  font-size: 16px;
+}
+
+.pause {
+  align-items: center;
+  gap: 14px;
+  background: #0b0e16cc;
+}
+.screen-heading {
+  font:
+    400 44px/1 'Pirata One',
+    serif;
+}
+.pause-button {
+  position: absolute;
+  top: calc(8px + var(--safe-top));
+  right: calc(10px + var(--safe-right));
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #e8edf266;
+  border-radius: 50%;
+  background: #0b0e1680;
+}
+.pause-button i {
+  width: 5px;
+  height: 18px;
+  background: var(--bone);
+}
+
+.toast {
+  position: absolute;
+  top: calc(14px + var(--safe-top));
+  left: 50%;
+  padding: 6px 20px;
+  background: #0b0e16cc;
+  font-size: 19px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.25s;
+}
+.toast.is-visible {
+  opacity: 1;
+}
+
+.rotate {
+  display: none;
+  align-items: center;
+  gap: 24px;
+  background: var(--night);
+  text-align: center;
+}
+.rotate-text {
+  font-size: 24px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.rotate-phone {
+  width: 54px;
+  height: 96px;
+  border: 4px solid var(--fog);
+  border-radius: 10px;
+  animation: turn 2.4s ease-in-out infinite;
+}
+@keyframes turn {
+  0%,
+  25% {
+    transform: rotate(0);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+@media (orientation: portrait) {
+  .rotate {
+    display: flex;
+    z-index: 10;
+  }
+}
+
+/* ---------- botões de toque ---------- */
+.touch {
+  position: absolute;
+  inset: 0;
+  /* O respiro guarda a área do entalhe; o código lê estes valores. */
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  visibility: hidden;
+  touch-action: none;
+}
+.touch.is-visible {
+  visibility: visible;
+  pointer-events: auto;
+}
+.touch-stick,
+.touch-knob,
+.touch-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  opacity: var(--touch-opacity);
+  pointer-events: none;
+}
+.touch-stick {
+  border: 2px solid var(--bone);
+  background: #0b0e1666;
+}
+.touch-stick i {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border: solid var(--bone);
+  border-width: 0 0 3px 3px;
+  transform: translateY(-50%) rotate(45deg);
+  left: 9px;
+}
+.touch-stick i + i {
+  left: auto;
+  right: 9px;
+  transform: translateY(-50%) rotate(-135deg);
+}
+.touch-knob {
+  background: var(--bone);
+}
+.touch-button {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--bone);
+  background: #0b0e1699;
+  font-size: 15px;
+  font-weight: 700;
+}
+.touch-button.is-down,
+.touch-stick.is-down {
+  opacity: 0.85;
+}
+.touch-button.is-down {
+  background: var(--blood);
+}
+
+/* ---------- debug ---------- */
+.debug {
+  position: absolute;
+  top: calc(8px + var(--safe-top));
+  left: calc(10px + var(--safe-left));
+  z-index: 4;
+  font-size: 15px;
+}
+.debug-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.debug-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 300px;
+  margin-top: 6px;
+  padding: 8px;
+  background: #0b0e16e6;
+  pointer-events: auto;
+}
+.debug-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid #7f9cb5;
+  border-radius: 2px;
+  background: var(--stone);
+}
+.debug-stats {
+  padding: 2px 8px;
+  background: #0b0e16cc;
+  font-variant-numeric: tabular-nums;
+}
+.debug-output {
+  max-height: 90px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: pan-y;
+}

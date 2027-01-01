@@ -1,0 +1,10 @@
+{
+  "runSpeed": 150,
+  "jumpHeight": 64,
+  "jumpClearance": 2,
+  "timeToApex": 0.36,
+  "fallGravityMultiplier": 1.5,
+  "maxFallSpeed": 480,
+  "softLandingSpeed": 60,
+  "body": { "width": 14, "height": 36 }
+}

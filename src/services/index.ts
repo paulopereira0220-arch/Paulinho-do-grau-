@@ -1,0 +1,20 @@
+import type { InputManager } from '../input/InputManager';
+import type { AudioManager } from './AudioManager';
+import type { ErrorLog } from './ErrorLog';
+import type { EventBus } from './EventBus';
+import type { GameState } from './GameState';
+import type { PauseController } from './PauseController';
+import type { RoomRouter } from './RoomRouter';
+import type { SaveManager } from './SaveManager';
+
+/** Tudo o que as cenas e a interface recebem. Montado uma única vez em App.ts. */
+export interface Services {
+  readonly bus: EventBus;
+  readonly input: InputManager;
+  readonly state: GameState;
+  readonly save: SaveManager;
+  readonly router: RoomRouter;
+  readonly pause: PauseController;
+  readonly audio: AudioManager;
+  readonly errors: ErrorLog;
+}

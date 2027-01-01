@@ -1,0 +1,188 @@
+import Phaser from 'phaser';
+import { STEPS_PER_SECOND } from './core/FixedStepper';
+import { viewSize } from './core/viewSize';
+import { audioConfig, touchConfig } from './data';
+import { GamepadSource } from './input/GamepadSource';
+import { InputManager } from './input/InputManager';
+import { KeyboardSource } from './input/KeyboardSource';
+import { TouchSource } from './input/TouchSource';
+import { RoomScene } from './scenes/RoomScene';
+import { TitleScene } from './scenes/TitleScene';
+import type { Services } from './services';
+import { AudioManager } from './services/AudioManager';
+import type { ErrorLog } from './services/ErrorLog';
+import { EventBus } from './services/EventBus';
+import { GameState } from './services/GameState';
+import { PauseController } from './services/PauseController';
+import { RoomRouter } from './services/RoomRouter';
+import { SaveManager } from './services/SaveManager';
+import { UiRoot } from './ui/UiRoot';
+import { rooms, START_ROOM_ID } from './world/roomRegistry';
+
+/** Monta todas as peças e controla o caminho título -> jogo -> título. */
+export class App {
+  private readonly services: Services;
+  private readonly game: Phaser.Game;
+  private readonly touch: TouchSource;
+  private readonly ui: UiRoot;
+  private playing = false;
+  /** Salas abertas pelo link ou pelo debug são só para teste e não mexem no save. */
+  private savingEnabled = true;
+
+  constructor(
+    private readonly gameElement: HTMLElement,
+    uiElement: HTMLElement,
+    params: URLSearchParams,
+    errors: ErrorLog,
+  ) {
+    const bus = new EventBus();
+    const input = new InputManager(bus, navigator.maxTouchPoints > 0 ? 'touch' : 'keyboard');
+    const state = new GameState(START_ROOM_ID);
+    this.services = {
+      bus,
+      input,
+      state,
+      errors,
+      save: new SaveManager(() => window.localStorage),
+      router: new RoomRouter(rooms, state, bus),
+      pause: new PauseController(bus, input),
+      audio: new AudioManager(audioConfig, bus),
+    };
+
+    // A camada de toque entra antes da interface, para os menus ficarem por cima.
+    this.touch = new TouchSource(uiElement, touchConfig, input, bus);
+    new KeyboardSource(input);
+    const gamepad = new GamepadSource(input);
+    this.services.audio.unlockOnFirstTouch(window);
+    this.ui = new UiRoot(
+      uiElement,
+      this.services,
+      {
+        hasSave: () => this.loadSave() !== null,
+        onContinue: () => this.continueGame(),
+        onNewGame: () => this.newGame(),
+        onQuit: () => this.showTitle(),
+        onTeleport: (roomId) => this.openTestRoom(roomId),
+      },
+      params.get('debug') === '1',
+    );
+
+    bus.on('room:entered', () => {
+      if (this.savingEnabled) this.services.save.save(state.progress);
+    });
+
+    this.game = this.createGame();
+    this.game.events.on(Phaser.Core.Events.STEP, () => gamepad.poll());
+    this.watchScreen();
+    this.game.events.once(Phaser.Core.Events.READY, () => {
+      const requested = params.get('room');
+      if (requested && this.services.router.has(requested)) {
+        this.openTestRoom(requested);
+        return;
+      }
+      this.showTitle();
+      if (requested) bus.emit('room:unknown', { roomId: requested });
+    });
+  }
+
+  private createGame(): Phaser.Game {
+    return new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: this.gameElement,
+      ...this.viewSize(),
+      backgroundColor: '#0b0e16',
+      pixelArt: true,
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      // A cena chama a física passo a passo (ver RoomScene.step), sempre a 60 por segundo.
+      physics: {
+        default: 'arcade',
+        arcade: { customUpdate: true, fixedStep: false, fps: STEPS_PER_SECOND, gravity: { x: 0, y: 0 } },
+      },
+      fps: { smoothStep: false },
+      // Comandos e som são cuidados por InputManager e AudioManager.
+      input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+      audio: { noAudio: true },
+      banner: false,
+      // O Phaser abre sozinho só a primeira cena da lista.
+      scene: [new TitleScene(), new RoomScene(this.services)],
+    });
+  }
+
+  private loadSave() {
+    const progress = this.services.save.load();
+    // Um save de uma sala que saiu do jogo não pode travar o "Continuar".
+    return progress && this.services.router.has(progress.roomId) ? progress : null;
+  }
+
+  private continueGame(): void {
+    const progress = this.loadSave();
+    if (!progress) return this.newGame();
+    this.services.state.restore(progress);
+    this.savingEnabled = true;
+    this.startRoom();
+  }
+
+  private newGame(): void {
+    this.services.save.clear();
+    this.services.state.reset();
+    this.savingEnabled = true;
+    this.startRoom();
+  }
+
+  private openTestRoom(roomId: string): void {
+    this.savingEnabled = false;
+    this.services.state.enterRoom(roomId, null);
+    this.startRoom();
+  }
+
+  private startRoom(): void {
+    const { state, pause, input } = this.services;
+    state.enterRoom(state.progress.roomId, state.progress.doorId);
+    pause.set('menu', false);
+    input.releaseAll();
+    this.playing = true;
+    this.game.scene.stop(TitleScene.KEY);
+    this.game.scene.stop(RoomScene.KEY);
+    this.game.scene.start(RoomScene.KEY);
+    this.touch.setActive(true);
+    this.ui.show('game');
+  }
+
+  private showTitle(): void {
+    this.playing = false;
+    this.services.pause.set('menu', false);
+    this.touch.setActive(false);
+    this.game.scene.stop(RoomScene.KEY);
+    this.game.scene.start(TitleScene.KEY);
+    this.ui.show('title');
+  }
+
+  private viewSize(): { width: number; height: number } {
+    return viewSize(this.gameElement.clientWidth, this.gameElement.clientHeight);
+  }
+
+  /** Reage a girar o celular, mudar o tamanho da tela e trocar de aplicativo. */
+  private watchScreen(): void {
+    const { pause, input, audio } = this.services;
+    new ResizeObserver(() => {
+      const { width, height } = this.viewSize();
+      if (width !== this.game.scale.width) this.game.scale.setGameSize(width, height);
+      this.game.scale.refresh();
+    }).observe(this.gameElement);
+
+    const portrait = window.matchMedia('(orientation: portrait)');
+    const checkOrientation = () => pause.set('portrait', portrait.matches);
+    portrait.addEventListener('change', checkOrientation);
+    checkOrientation();
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (this.playing) pause.set('menu', true);
+        audio.suspend();
+      } else {
+        audio.resume();
+      }
+    });
+    window.addEventListener('blur', () => input.releaseAll());
+  }
+}
