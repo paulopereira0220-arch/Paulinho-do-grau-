@@ -9,11 +9,15 @@ import butcher from './images/butcher.json';
 import butcherSheet from './images/butcher.webp';
 import hound from './images/hound.json';
 import houndSheet from './images/hound.webp';
+import werewolf from './images/werewolf.json';
+import werewolfSheet from './images/werewolf.webp';
 import worm from './images/worm.json';
 import wormSheet from './images/worm.webp';
 
 // Monstros do Vale do Enxofre, pintados por nós a partir da ideia das imagens do dono.
 // Cada folha tem todos os quadros, na ordem do JSON: nome da animação -> [primeiro quadro, quantos].
+// Os do Vômito do Belzebu são os GIFs do dono, pixel por pixel: não repintar. Na folha deles os quadros vão
+// recortados (`cells`), e cada animação é a lista dos recortes que usa.
 
 /** Esquerda, topo, direita e base, em pontos do quadro. */
 type Box = readonly [number, number, number, number];
@@ -26,11 +30,15 @@ interface FiendArt {
     originX: number;
     originY: number;
     anims: Record<string, number[]>;
+    /** Lugar na folha (x, y, largura, altura) e lugar dentro do quadro inteiro (esquerda, topo). */
+    cells?: number[][];
   };
   /** Onde cortar o primeiro quadro em pedaços, para o agarrão e a morte. O que sobra é o tronco. */
   cuts: Partial<Record<VictimPart, Box>>;
   hip: { x: number; y: number };
   barsHeight: number;
+  /** Cor da luz por trás do corpo, para um bicho preto não sumir no escuro. O desenho em si não muda. */
+  backlight?: number;
 }
 
 export const FIEND_ART: Record<FiendKind, FiendArt> = {
@@ -82,6 +90,20 @@ export const FIEND_ART: Record<FiendKind, FiendArt> = {
     hip: { x: 92, y: 118 },
     barsHeight: 124,
   },
+  // GIFs do dono: references/lobisomem-*.gif.
+  werewolf: {
+    url: werewolfSheet,
+    atlas: werewolf,
+    cuts: {
+      held: [103, 104, 122, 126],
+      head: [88, 80, 110, 111],
+      legBack: [36, 127, 74, 153],
+      legFront: [75, 127, 110, 153],
+    },
+    hip: { x: 76, y: 116 },
+    barsHeight: 92,
+    backlight: 0xb0584a,
+  },
 };
 
 const images = new Map<FiendKind, HTMLImageElement>();
@@ -100,18 +122,31 @@ export async function loadFiendArt(): Promise<void> {
 
 export const fiendTexture = (kind: FiendKind): string => `fiend-${kind}`;
 
+export const hasAnimation = (kind: FiendKind, name: string): boolean => name in FIEND_ART[kind].atlas.anims;
+
 /** Quadro da animação `name`. `progress` vai de 0 a 1; acima de 1 ele recomeça. */
 export function fiendFrame(kind: FiendKind, name: string, progress: number): string {
-  const count = FIEND_ART[kind].atlas.anims[name]![1]!;
+  const count = fiendFrames(kind, name);
   return `${name}-${Math.floor(progress * count + 1e-6) % count}`;
 }
-export const fiendFrames = (kind: FiendKind, name: string): number => FIEND_ART[kind].atlas.anims[name]![1]!;
+export function fiendFrames(kind: FiendKind, name: string): number {
+  const { anims, cells } = FIEND_ART[kind].atlas;
+  return cells ? anims[name]!.length : anims[name]![1]!;
+}
 
 export function createFiendTextures(textures: Phaser.Textures.TextureManager): void {
   for (const [kind, image] of images) {
     if (textures.exists(fiendTexture(kind))) continue;
-    const { width, height, columns, anims } = FIEND_ART[kind].atlas;
+    const { width, height, columns, anims, cells } = FIEND_ART[kind].atlas;
     const texture = textures.addImage(fiendTexture(kind), image)!;
+    if (cells) {
+      for (const [name, list] of Object.entries(anims))
+        list.forEach((index, i) => {
+          const [x, y, w, h, left, top] = cells[index] as [number, number, number, number, number, number];
+          texture.add(`${name}-${i}`, 0, x, y, w, h)!.setTrim(width, height, left, top, w, h);
+        });
+      continue;
+    }
     for (const [name, [start, count]] of Object.entries(anims)) {
       for (let i = 0; i < count!; i++) {
         const at = start! + i;
@@ -129,14 +164,14 @@ export function fiendParts(kind: FiendKind): BodyPart[] {
   let parts = victims.get(kind);
   if (!parts) {
     const { cuts, atlas } = FIEND_ART[kind];
-    const { width, height } = atlas;
+    const { width, height, cells } = atlas;
+    const [x, y, w, h, left, top] = cells?.[atlas.anims.idle![0]!] ?? [0, 0, width, height, 0, 0];
     const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!;
-    context.drawImage(images.get(kind)!, 0, 0, width, height, 0, 0, width, height);
+    context.drawImage(images.get(kind)!, x!, y!, w!, h!, left!, top!, w!, h!);
     const pixels = new Uint32Array(context.getImageData(0, 0, width, height).data.buffer);
     const pieces = new Map(VICTIM_PARTS.map((name) => [name, new PixelCanvas(width, height)]));
     pixels.forEach((value, i) => {
-      const [x, y] = [i % width, Math.floor(i / width)];
-      const name = VICTIM_PARTS.find((part) => inside(cuts[part], x, y)) ?? 'torso';
+      const name = VICTIM_PARTS.find((part) => inside(cuts[part], i % width, Math.floor(i / width))) ?? 'torso';
       pieces.get(name)!.data[i] = value;
     });
     parts = [...pieces].map(([name, canvas]) => bodyPart(name, canvas));

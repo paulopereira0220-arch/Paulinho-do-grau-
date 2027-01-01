@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fiendConfigs, projectilesConfig, type FiendKind } from '../src/data';
+import { combatConfig, fiendConfigs, projectilesConfig, type FiendKind } from '../src/data';
 import type { EnemyParts } from '../src/enemies/Enemy';
 import { Fiend } from '../src/enemies/fiend/Fiend';
+import werewolf from '../src/enemies/fiend/images/werewolf.json';
 import { RUMBLE_TIME } from '../src/enemies/fiend/states/BurrowState';
 import { arena, FLOOR } from './arena';
 
@@ -20,7 +21,7 @@ function face(kind: FiendKind, distance: number, only?: string, random = 0.5) {
 const blow = (amount: number, strength: 'light' | 'dimensional' = 'light') =>
   ({ amount, posture: 5, critical: false, strength, direction: 1 }) as const;
 
-describe('monstros do Vale do Enxofre', () => {
+describe('monstros do Vale do Enxofre e do Vômito do Belzebu', () => {
   it.each(Object.entries(fiendConfigs))('%s: é muito mais forte que os do primeiro mundo', (_, config) => {
     expect(config.maxHealth).toBeGreaterThanOrEqual(80);
     expect(config.coins).toBe(10);
@@ -56,11 +57,27 @@ describe('monstros do Vale do Enxofre', () => {
     expect(fiend.isCounterOpen).toBe(true);
   });
 
-  it('só podem ser agarrados com metade da vida', () => {
-    const { fiend } = face('bones', 60);
-    expect(fiend.canBeGrabbed(fiend.y)).toBe(false);
-    fiend.takeHit(blow(fiend.health.max * 0.6));
-    expect(fiend.isWeak).toBe(true);
+  it.each(Object.keys(fiendConfigs) as FiendKind[])(
+    '%s: uma sequência de três golpes enche a barra amarela, sem matar',
+    (kind) => {
+      const { fiend } = face(kind, 60);
+      expect(fiend.grabReady).toBe(0);
+      expect(fiend.canBeGrabbed(fiend.y)).toBe(false);
+      const [first, second, third] = combatConfig.sword.combo;
+      for (const { damage } of [first!, second!]) fiend.takeHit(blow(damage));
+      expect(fiend.grabReady).toBeGreaterThan(0.5);
+      expect(fiend.canBeGrabbed(fiend.y)).toBe(false);
+      fiend.takeHit(blow(third!.damage));
+      expect(fiend.grabReady).toBe(1);
+      expect(fiend.canBeGrabbed(fiend.y)).toBe(true);
+      expect(fiend.health.current).toBeGreaterThan(fiend.health.max / 3);
+    },
+  );
+
+  it('quebrar a postura também enche a barra amarela', () => {
+    const { fiend } = face('worm', 60);
+    fiend.takeHit({ ...blow(1), posture: 999 });
+    expect(fiend.state).toBe('broken');
     expect(fiend.canBeGrabbed(fiend.y)).toBe(true);
   });
 
@@ -103,6 +120,43 @@ describe('monstros do Vale do Enxofre', () => {
     expect(worm.isAsleep).toBe(false);
     expect(worm.shell).toEqual({ x: 600, y: FLOOR });
     expect(log).toEqual([]);
+  });
+
+  it('o lobisomem dá duas garradas seguidas', () => {
+    const { fiend, until, step, vitals } = face('werewolf', 70, 'claw');
+    until(() => fiend.attackPhase === 'active', 3);
+    expect(fiend.step).toBe(1);
+    until(() => fiend.step === 2, 1);
+    step(20);
+    expect(vitals.health.current).toBeLessThan(vitals.health.max);
+  });
+
+  it('o salto do lobisomem só machuca na descida, e ele cai com as garras no alvo', () => {
+    const { fiend, until, vitals, player } = face('werewolf', 170, 'leap');
+    until(() => fiend.isAirborne, 3);
+    let top = fiend.y;
+    until(() => {
+      top = Math.min(top, fiend.y);
+      return vitals.health.current < vitals.health.max;
+    }, 2);
+    // Já passou do alto do salto, que tem a altura do GIF do dono.
+    expect(fiend.motor.velocityY).toBeGreaterThan(0);
+    expect(FLOOR - top).toBeGreaterThan(50);
+    expect(FLOOR - top).toBeLessThan(58);
+    until(() => !fiend.isAirborne, 2);
+    expect(Math.abs(fiend.x - player.x)).toBeGreaterThan(40);
+  });
+
+  it('os quadros do lobisomem cabem na folha e no quadro inteiro', () => {
+    const { width, height, cells, anims } = werewolf;
+    for (const [x, y, w, h, left, top] of cells as [number, number, number, number, number, number][]) {
+      expect(Math.min(x, y, left, top)).toBeGreaterThanOrEqual(0);
+      expect(left + w).toBeLessThanOrEqual(width);
+      expect(top + h).toBeLessThanOrEqual(height);
+    }
+    for (const list of Object.values(anims)) for (const index of list) expect(cells[index]).toBeDefined();
+    // Todos os quadros da morte e da corrida do GIF.
+    expect([anims.death.length, anims.walk.length]).toEqual([39, 18]);
   });
 
   it('no máximo dois atacam ao mesmo tempo', () => {

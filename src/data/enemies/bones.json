@@ -1,5 +1,5 @@
 {
-  "maxHealth": 140,
+  "maxHealth": 110,
   "maxPosture": 110,
   "postureRecovery": 8,
   "postureDelay": 2.5,
@@ -25,7 +25,7 @@
   "steady": true,
   "dormant": null,
   "grab": {
-    "below": 0.5,
+    "below": 0.7,
     "head": {
       "x": 30,
       "y": 6
@@ -67,7 +67,8 @@
       "shots": null,
       "spout": null,
       "speed": 0,
-      "time": 0
+      "time": 0,
+      "strikesAt": 0
     },
     {
       "name": "claw",
@@ -101,7 +102,8 @@
       "shots": null,
       "spout": null,
       "speed": 0,
-      "time": 0
+      "time": 0,
+      "strikesAt": 0
     },
     {
       "name": "skull",
@@ -138,7 +140,8 @@
       },
       "spout": null,
       "speed": 0,
-      "time": 0
+      "time": 0,
+      "strikesAt": 0
     }
   ]
 }

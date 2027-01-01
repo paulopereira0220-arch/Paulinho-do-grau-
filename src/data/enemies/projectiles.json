@@ -5,7 +5,7 @@
     "size": 10,
     "life": 6,
     "returnSpeed": 240,
-    "returnDamage": 24
+    "returnDamage": 45
   },
   "geyser": {
     "damage": 16,

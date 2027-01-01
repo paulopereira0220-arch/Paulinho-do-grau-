@@ -25,7 +25,7 @@
   "steady": false,
   "dormant": null,
   "grab": {
-    "below": 0.5,
+    "below": 0.7,
     "head": {
       "x": 50,
       "y": -18
@@ -68,7 +68,8 @@
       "shots": null,
       "spout": null,
       "speed": 0,
-      "time": 0
+      "time": 0,
+      "strikesAt": 0
     },
     {
       "name": "pounce",
@@ -99,7 +100,8 @@
       "shots": null,
       "spout": null,
       "speed": 330,
-      "time": 0.56
+      "time": 0.56,
+      "strikesAt": 0
     },
     {
       "name": "spew",
@@ -136,7 +138,8 @@
         "damage": 14
       },
       "speed": 0,
-      "time": 0
+      "time": 0,
+      "strikesAt": 0
     }
   ]
 }

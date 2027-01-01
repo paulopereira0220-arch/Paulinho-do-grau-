@@ -438,6 +438,29 @@
     ]
   },
   {
+    "id": "werewolf1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "werewolf",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Pelo molhado e garras. Foi um lobisomem do Vômito do Belzebu."
+      },
+      {
+        "who": "hero",
+        "text": "Ele podia ter pedido carinho. Preferiu o meu pescoço."
+      },
+      {
+        "who": "ringer",
+        "text": "Ele arranha duas vezes seguidas. Quando se abaixar, vai saltar: passe por baixo com o dash e bata nas costas."
+      }
+    ]
+  },
+  {
     "id": "butcher1",
     "group": "killer",
     "once": false,
@@ -456,7 +479,7 @@
       },
       {
         "who": "ringer",
-        "text": "O cutelo dele é pesado. Apare, ou passe por trás com o dash. E fique de olho na barra: quando ela dourar, agarre."
+        "text": "O cutelo dele é pesado. Apare, ou passe por trás com o dash. E fique de olho na barra amarela: quando ela encher, agarre."
       }
     ]
   },

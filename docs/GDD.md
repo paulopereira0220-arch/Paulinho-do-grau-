@@ -5,7 +5,7 @@
 > - O **Azhariel foi descartado**. A seção 7 e a sala S9 não existem mais. Quem fecha a fase 1 é o Demônio de Chifres, e o portal dele abre o próximo mundo.
 > - O jogo tem quatro mundos. O segundo, **Vale do Enxofre**, tem as salas V1 a V9, três ambientes (floresta, caverna de cera e pântano dos gigantes) e quatro monstros mais fortes: açougueiro, cão de piche, carregador de túmulo e verme da dama de ferro.
 > - Chefe do Vale: a **Viúva do Enxofre**, exatamente igual ao GIF do dono, na sala V9. Dez golpes, com ácido, cabelo e veias de ouro; com metade da vida ela ruge e ganha mais dois. Quem morre para ela derrete até sobrarem os ossos. Vencê-la abre o portal para o Vômito do Belzebu.
-> - O terceiro mundo, **Vômito do Belzebu**, tem as salas B1 a B8 e três ambientes: o adro sob a lua podre, o campanário e o salão da fonte dos três mortos. Por enquanto é só cenário; os inimigos e o chefe ainda vão entrar.
+> - O terceiro mundo, **Vômito do Belzebu**, tem as salas B1 a B8 e três ambientes: o adro sob a lua podre, o campanário e o salão da fonte dos três mortos. Primeiro inimigo: o **lobisomem**, igual aos GIFs do dono, nas salas B1 a B3: corre de quatro, dá duas garradas e salta com as duas garras. Os outros inimigos e o chefe ainda vão entrar.
 
 Você é o programador principal e game designer técnico deste projeto. Vamos construir a base de um Metroidvania 2D de ação, com a primeira fase jogável do início ao chefe. O código precisa ser organizado para eu acrescentar fases, inimigos, armas e habilidades depois, sem reescrever o que já existe.
 
@@ -248,9 +248,9 @@ Todo ataque tem aviso visual claro antes de acertar. Nenhum inimigo ataca de for
 
 | Inimigo | Vida | Dano | Comportamento | O que ensina |
 |---|---|---|---|---|
-| Diabrete no chão | 24 | Murro 6, fogo 8 | Anda, dá murros de perto e cospe bola de fogo de longe | Combo e distância |
-| Diabrete voador | 24 | Murro 6, fogo 8 | Plana, atira do alto e mergulha para dar um murro | Pulo e ataque aéreo |
-| Portador de escudo | 50 | 15 | Bloqueia pela frente | Aparo, dash por trás e Corte Dimensional |
+| Diabrete no chão | 45 | Murro 6, fogo 8 | Anda, dá murros de perto e cospe bola de fogo de longe | Combo e distância |
+| Diabrete voador | 40 | Murro 6, fogo 8 | Plana, atira do alto e mergulha para dar um murro | Pulo e ataque aéreo |
+| Portador de escudo | 60 | 15 | Bloqueia pela frente | Aparo, dash por trás e Corte Dimensional |
 | Sineiro caído (minichefe) | 180 | 20 | Martelada, investida e onda no chão | Tudo junto |
 
 **Detalhes do Diabrete de Cinza**
@@ -260,8 +260,8 @@ Todo ataque tem aviso visual claro antes de acertar. Nenhum inimigo ataca de for
 - **Bola de fogo:** aviso de 0,60 s com a boca brilhando, projétil a 110 px/s em linha reta, que some ao tocar o cenário. Intervalo mínimo de 2,5 s entre disparos.
 - **Mergulho com murro (só voando):** aviso de 0,50 s e investida em diagonal. Se errar, fica 0,8 s atordoado no chão.
 - **Altura de voo:** no máximo 56 px acima do chão mais próximo, para as garras alcançarem com um pulo simples.
-- **Bola de fogo interage:** as garras a destroem; o aparo a devolve e causa 24 de dano, o suficiente para matar um diabrete; o Corte Dimensional atravessa e apaga.
-- **Fraqueza:** morre com o combo de 3 garras ou com um Corte Dimensional. Um golpe no ar derruba o voador.
+- **Bola de fogo interage:** as garras a destroem; o aparo a devolve e causa 45 de dano, o suficiente para matar um diabrete; o Corte Dimensional atravessa e apaga.
+- **Fraqueza:** aguenta um combo de 3 golpes, e aí dá para agarrar ou bater mais uma vez; morre com um Corte Dimensional. Um golpe no ar derruba o voador.
 - **Golpes extras (versão 0.5.5):** o brutamontes salta e esmaga (10) ou gira a arma avançando (8); o herege atira três bolas em leque ou ergue três colunas de sangue (10); o portador de escudo dá estocada dupla ou investe com o escudo (12).
 - **Hordas (versão 0.5.5):** ondas que saem do chão em S2, S4, S5 e S7. Vencer uma horda devolve um frasco.
 - **Em grupo:** de 2 a 4 por combate (nas hordas, mais). No máximo 2 atacam ao mesmo tempo e só 1 atira por vez; os outros rondam e provocam.

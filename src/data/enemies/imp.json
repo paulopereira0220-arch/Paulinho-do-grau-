@@ -1,5 +1,5 @@
 {
-  "maxHealth": 24,
+  "maxHealth": 45,
   "maxPosture": 45,
   "postureRecovery": 10,
   "postureDelay": 1.5,

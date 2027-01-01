@@ -28,7 +28,7 @@ const SAME_FLOOR = 70;
 const LEVEL = 24;
 
 /**
- * Monstro do Vale do Enxofre. Um código só para os quatro: os golpes de cada um são uma lista no seu arquivo
+ * Monstros do Vale do Enxofre e do Vômito do Belzebu. Um código só para todos: os golpes de cada um são uma lista no seu arquivo
  * (data/enemies), e cada golpe usa um dos estados em `states/`.
  */
 export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements PackMember {
@@ -77,9 +77,17 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
     return this.config.grab;
   }
 
-  /** Só cede à mão do Paulinho quando já está fraco. */
+  /** Barra amarela, de 0 a 1: cheia, ele cede à mão do Paulinho. Quebrar a postura também enche. null = nunca cede. */
+  get grabReady(): number | null {
+    const { below } = this.config.grab;
+    if (below === 0) return null;
+    if (this.state === 'broken') return 1;
+    const { current, max } = this.health;
+    return current <= max * below ? 1 : (max - current) / (max * (1 - below));
+  }
+
   get isWeak(): boolean {
-    return this.health.current <= this.health.max * this.config.grab.below;
+    return this.grabReady === 1;
   }
 
   get isAsleep(): boolean {

@@ -8,6 +8,7 @@ import bonesJson from './enemies/bones.json';
 import butcherJson from './enemies/butcher.json';
 import houndJson from './enemies/hound.json';
 import widowJson from './enemies/widow.json';
+import werewolfJson from './enemies/werewolf.json';
 import wormJson from './enemies/worm.json';
 import bellRingerJson from './enemies/bellRinger.json';
 import hereticJson from './enemies/heretic.json';
@@ -398,6 +399,8 @@ const fiendMoveShape = {
   speed: num(0),
   /** Salto: tempo no ar. Investida: tempo tonto na parede. Debaixo da terra: tempo de perseguição. */
   time: num(0),
+  /** Salto: parte do voo em que as garras descem e começam a machucar. 0 = o voo inteiro. */
+  strikesAt: num(0, 1),
 };
 const fiendMove = obj(fiendMoveShape);
 
@@ -409,7 +412,7 @@ const fiendShape = {
   steady: bool(),
   /** Começa trancado e acorda a esta distância. */
   dormant: nullable(obj({ distance: num(1), time: num(0.1) })),
-  /** Agarrão: parte da vida em que ele cede, e as medidas do corpo para a cena (core/combat/grabScript.ts). */
+  /** Agarrão: parte da vida em que a barra amarela enche e ele cede, e as medidas do corpo para a cena (core/combat/grabScript.ts). */
   grab: obj({
     below: num(0, 1),
     head: obj({ x: num(), y: num() }),
@@ -743,6 +746,7 @@ export const fiendConfigs = {
   hound: fiendSchema(houndJson, 'enemies/hound'),
   bones: fiendSchema(bonesJson, 'enemies/bones'),
   worm: fiendSchema(wormJson, 'enemies/worm'),
+  werewolf: fiendSchema(werewolfJson, 'enemies/werewolf'),
 } as const;
 export const widowConfig = widowSchema(widowJson, 'enemies/widow');
 export type FiendKind = keyof typeof fiendConfigs;

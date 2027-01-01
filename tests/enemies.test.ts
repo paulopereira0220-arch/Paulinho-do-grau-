@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP_SECONDS } from '../src/core/FixedStepper';
 import {
   bellRingerConfig,
+  combatConfig,
   hereticConfig,
   impConfig,
   projectilesConfig,
@@ -44,6 +45,13 @@ const alwaysSpit = {
   ring: { near: 120, far: 190 },
   rest: { min: 2.6, max: 2.6 },
 };
+
+describe('vida dos monstros comuns do primeiro mundo', () => {
+  it('aguentam uma sequência inteira da espada, para dar tempo de agarrar', () => {
+    const combo = combatConfig.sword.combo.reduce((sum, { damage }) => sum + damage, 0);
+    for (const { maxHealth } of [impConfig, shieldBearerConfig]) expect(maxHealth).toBeGreaterThan(combo);
+  });
+});
 
 describe('diabrete de cinza', () => {
   it('avisa por 0,40 s antes do murro e causa 6', () => {
@@ -90,13 +98,18 @@ describe('diabrete de cinza', () => {
     }
   });
 
-  it('morre com a sequência de três golpes', () => {
+  it('aguenta a sequência de três golpes e morre no quarto', () => {
     const { imp, tap, step } = oneImp({ x: 226, changes: { rest: { min: 9, max: 9 } } });
     for (let i = 0; i < 3; i++) {
       tap('attack');
       step(16);
     }
     step(20);
+    expect(imp.health.isEmpty).toBe(false);
+    for (let i = 0; i < 3 && !imp.health.isEmpty; i++) {
+      tap('attack');
+      step(40);
+    }
     expect(imp.health.isEmpty).toBe(true);
     step(60);
     expect(imp.isGone).toBe(true);
@@ -340,7 +353,7 @@ describe('portador de escudo', () => {
     tap('attack');
     step(20);
     expect(log).toEqual(['bloqueio']);
-    expect(bearer.health.current).toBe(50);
+    expect(bearer.health.current).toBe(bearer.health.max);
   });
 
   it('leva dano pelas costas', () => {
@@ -351,7 +364,7 @@ describe('portador de escudo', () => {
     tap('left');
     tap('attack');
     step(20);
-    expect(bearer.health.current).toBeLessThan(50);
+    expect(bearer.health.current).toBeLessThan(bearer.health.max);
   });
 
   it('o Corte Dimensional ignora o escudo', () => {

@@ -2,7 +2,7 @@ import type { FiendState } from './types';
 
 const READY = 0;
 const FLYING = 1;
-const LANDED = 2;
+export const LANDED = 2;
 
 /** Salta em cima do Paulinho de boca aberta. A resposta é passar por baixo ou aparar. */
 export const PounceState: FiendState = {
@@ -20,12 +20,17 @@ export const PounceState: FiendState = {
       motor.walk(0, dt);
       if (!released) return null;
       fiend.facePlayer();
-      motor.launch(Math.max(-speed, Math.min(speed, fiend.playerDx / time)), (-config.gravity * time) / 2);
+      // Quem só bate na descida cai com as garras no alvo; os outros, com o corpo.
+      const short = fiend.move.strikesAt > 0 ? attack.range : 0;
+      const reach = Math.max(0, fiend.playerDistance - short) / time;
+      motor.launch(fiend.facing * Math.min(speed, reach), (-config.gravity * time) / 2);
       fiend.step = FLYING;
+      fiend.clock = 0;
       return null;
     }
     if (fiend.step === FLYING) {
-      fiend.strike();
+      fiend.clock += dt;
+      if (fiend.clock >= fiend.move.strikesAt * time) fiend.strike();
       // No primeiro passo o corpo ainda encosta no chão, mas a velocidade já é para cima.
       if (!motor.onFloor) return null;
       fiend.step = LANDED;

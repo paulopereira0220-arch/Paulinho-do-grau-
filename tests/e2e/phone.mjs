@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, melted)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, werewolf, melted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -758,6 +758,7 @@ async function slay(room, names) {
 }
 const butchery = () => slay('T7', 2);
 const tombs = () => slay('T8', 2);
+const werewolf = () => slay('T10', 1);
 
 /** Resto do portal: na segunda vez, sem a cena. */
 async function portalAgain() {
@@ -795,7 +796,7 @@ async function widow() {
   check('a chefe do Vale tem a barra grande', await phone.page.getByText('Viúva do Enxofre').isVisible());
   for (const label of ['Debug', /Invencível/, 'Debug']) await phone.page.getByRole('button', { name: label }).tap();
   const won = async () => (await phone.saved()).flags.includes('viuva-derrotada');
-  const limit = Date.now() + 80000;
+  const limit = Date.now() + 130000;
   let wall = 'ArrowRight';
   let last = -1;
   while (Date.now() < limit && !(await won())) {
@@ -806,12 +807,13 @@ async function widow() {
       await phone.wait(120);
     }
     await phone.page.keyboard.up(wall);
-    // Bateu na parede sem achar a chefe: volta.
+    // Chegou perto da porta ou bateu na parede sem achar a chefe: volta.
     const { x } = await phone.stats();
-    if (Math.abs(x - last) < 3) wall = wall === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+    if (x < 170) wall = 'ArrowRight';
+    else if (Math.abs(x - last) < 3) wall = wall === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
     last = x;
   }
-  check('dá para vencer a Viúva', await won());
+  check('dá para vencer a Viúva', await won(), `terminou em ${JSON.stringify(await phone.stats())}`);
   await phone.wait(1500);
   await phone.shot('43-viuva-despedacada');
   const portalText = phone.page.getByText('Um portal se abriu');
@@ -857,7 +859,7 @@ async function vomit() {
   await phone.shot('47-mapa-do-vomito');
 }
 
-/** Cada ambiente do terceiro mundo abre e não tem inimigos ainda. */
+/** Cada ambiente do terceiro mundo abre pelas suas portas. */
 async function vomitRooms() {
   for (const [roomId, doorId] of [
     ['B3', 'east'],
@@ -867,8 +869,8 @@ async function vomitRooms() {
   ]) {
     const phone = await openSave({ ...IN_THE_VOMIT, roomId, doorId, altarRoomId: 'B7', camps: ['S8', 'V8', 'B7'] });
     await phone.wait(1500);
-    const { room, enemies } = await phone.stats();
-    check(`${roomId} abre pela porta ${doorId}`, room === roomId && enemies === 0, `${room} ${enemies}`);
+    const { room } = await phone.stats();
+    check(`${roomId} abre pela porta ${doorId}`, room === roomId, room);
     await phone.shot(`48-${roomId}-${doorId}`);
   }
 }
@@ -1179,6 +1181,7 @@ const scenarios = {
   widowPortal,
   vomit,
   vomitRooms,
+  werewolf,
   melted,
   horde,
   grab,

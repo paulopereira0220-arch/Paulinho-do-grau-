@@ -9,7 +9,11 @@
     {"id": "west", "area": {"x": 0, "y": 32, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 35}, "to": {"room": "B2", "door": "east"}, "gate": null, "seal": null, "needs": null},
     {"id": "east", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "B4", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
-  "enemies": [],
+  "enemies": [
+    {"kind": "werewolf", "x": 47, "y": 30, "once": null},
+    {"kind": "werewolf", "x": 54, "y": 18, "once": null},
+    {"kind": "werewolf", "x": 72, "y": 28, "once": null}
+  ],
   "hordes": [],
   "props": [
     {"kind": "candles", "x": 12, "y": 35, "flag": null, "needs": null},

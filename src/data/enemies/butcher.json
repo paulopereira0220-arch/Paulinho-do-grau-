@@ -1,5 +1,5 @@
 {
-  "maxHealth": 125,
+  "maxHealth": 100,
   "maxPosture": 95,
   "postureRecovery": 8,
   "postureDelay": 2.5,
@@ -25,7 +25,7 @@
   "steady": true,
   "dormant": null,
   "grab": {
-    "below": 0.5,
+    "below": 0.7,
     "head": {
       "x": 14,
       "y": 43
@@ -67,7 +67,8 @@
       "shots": null,
       "spout": null,
       "speed": 0,
-      "time": 0
+      "time": 0,
+      "strikesAt": 0
     },
     {
       "name": "cleave",
@@ -101,7 +102,8 @@
       "shots": null,
       "spout": null,
       "speed": 0,
-      "time": 0
+      "time": 0,
+      "strikesAt": 0
     },
     {
       "name": "rush",
@@ -132,7 +134,8 @@
       "shots": null,
       "spout": null,
       "speed": 255,
-      "time": 1.1
+      "time": 1.1,
+      "strikesAt": 0
     }
   ]
 }
