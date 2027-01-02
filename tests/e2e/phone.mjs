@@ -899,7 +899,10 @@ const IN_HELL = {
 
 /** O último mundo: entrar pela escolha de mundo, descansar no altar, atravessar o portão e ver o mapa. */
 async function inferno() {
-  const phone = await openSave({ ...IN_HELL, roomId: 'I1', altarRoomId: 'I1', camps: ['S8', 'V8', 'B7'] });
+  // Tudo já visitado, para o mapa mostrar o mundo inteiro.
+  const visitedRooms = Array.from({ length: 12 }, (_, i) => `I${i + 1}`);
+  const save = { ...IN_HELL, visitedRooms, roomId: 'I1', altarRoomId: 'I1', camps: ['S8', 'V8', 'B7'] };
+  const phone = await openSave(save);
   check('o Inferno Absoluto abre na primeira sala', (await phone.stats()).room === 'I1');
   await phone.shot('60-portao');
   check('há um altar na entrada', await phone.reach(216));

@@ -6,6 +6,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** Uma tela do jogo no mapa: bem mais larga do que alta, como na tela de verdade. */
 const CELL = { x: 40, y: 22 };
 const MARGIN = 14;
+/** Largura que cabe na tela sem as salas ficarem miúdas. Mundo maior do que isso rola para o lado. */
+const WIDEST = 720;
 
 function shape(tag: string, attributes: Record<string, string | number>): SVGElement {
   const element = document.createElementNS(SVG, tag);
@@ -17,7 +19,7 @@ const legend = (kind: string, text: string) => el('span', 'map-key', el('i', `ma
 
 /** Mapa da fase. É refeito cada vez que abre. */
 export class MapScreen {
-  private readonly drawing = el('div', 'map-drawing');
+  private readonly drawing = el('div', 'map-drawing scrolls');
   private readonly place = el('p', 'map-place');
   readonly element: HTMLElement;
 
@@ -44,6 +46,7 @@ export class MapScreen {
     );
   }
 
+  /** Chame com o mapa já à mostra: ele se abre onde o Paulinho está. */
   refresh(): void {
     const { router, state } = this.services;
     const model = buildMap(router.all, state, router.position);
@@ -61,6 +64,7 @@ export class MapScreen {
     const svg = shape('svg', {
       viewBox: `${left - (width - right + left) / 2} ${top - (height - bottom + top) / 2} ${width} ${height}`,
     });
+    svg.style.width = `${Math.max(1, width / WIDEST) * 100}%`;
     for (const room of model.rooms) {
       svg.append(
         shape('rect', {
@@ -104,5 +108,10 @@ export class MapScreen {
       svg.append(shape('circle', { class: 'map-player', cx: x * CELL.x, cy: y * CELL.y, r: 3.2 }));
     }
     this.drawing.replaceChildren(svg);
+    const { scrollWidth, clientWidth } = this.drawing;
+    if (current && scrollWidth > clientWidth) {
+      const middle = ((current.x + current.width / 2) * CELL.x - left) / width;
+      this.drawing.scrollLeft = middle * scrollWidth - clientWidth / 2;
+    }
   }
 }

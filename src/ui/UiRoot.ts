@@ -228,8 +228,8 @@ export class UiRoot {
       !playing || pause.has('menu') || pause.has('map') || this.hero.isOpen || this.blessing.isOpen || this.talk.isOpen;
     this.pauseButton.hidden = this.mapButton.hidden = this.bagButton.hidden = covered;
     this.hint.hidden = this.fallen.hidden = covered;
-    if (pause.has('map')) this.map.refresh();
     this.map.element.hidden = !(playing && pause.has('map'));
+    if (!this.map.element.hidden) this.map.refresh();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 }

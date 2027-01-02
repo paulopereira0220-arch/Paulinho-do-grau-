@@ -1222,10 +1222,14 @@ body {
 .map-drawing {
   flex: 1;
   min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  scrollbar-color: #8fb0b4 transparent;
 }
 .map-drawing svg {
   display: block;
-  width: 100%;
   height: 100%;
 }
 .map-room {
