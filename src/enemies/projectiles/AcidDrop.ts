@@ -6,6 +6,7 @@ import type { DropLook, Projectile } from './Projectile';
 
 /** Gota de ácido ou de sangue que cai do teto. O chão brilha onde ela vai cair: a resposta é sair dali. */
 export class AcidDrop implements Projectile {
+  readonly isShot = true;
   readonly kind = 'drop';
   readonly team = 'enemy';
   readonly bleeds = false;

@@ -40,6 +40,8 @@ export interface Combatant {
   readonly isExecutable: boolean;
   /** Tipo de inimigo, para a sineira saber quem matou o Paulinho. */
   readonly breed?: string | undefined;
+  /** É um tiro, uma poça ou uma onda, e não uma criatura: o arco não mira nele. */
+  readonly isShot?: boolean;
   /** Multiplica o dano que ele causa. */
   readonly damageScale?: number;
   /** Já morreu e só está caindo. */

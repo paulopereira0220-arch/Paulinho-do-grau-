@@ -1,0 +1,5 @@
+[
+  { "id": "horned", "world": "blood", "flag": "demonio-derrotado", "boss": "Demônio de Chifres", "name": "Olho do Chifrudo", "text": "O mesmo olho que ele tinha nos ombros. Ainda segue quem passa.", "hunt": "Mate o Demônio de Chifres para arrancar este anel dele.", "tone": "#ff3020" },
+  { "id": "widow", "world": "sulfur", "flag": "viuva-derrotada", "boss": "Viúva do Enxofre", "name": "Lágrima de Enxofre", "text": "Ácido endurecido, preso nas raízes de ouro que ela cuspia.", "hunt": "Mate a Viúva do Enxofre para arrancar este anel dela.", "tone": "#ffb030" },
+  { "id": "beelzebub", "world": "vomit", "flag": "belzebu-derrotado", "boss": "Belzebu", "name": "Asa do Senhor das Moscas", "text": "Bate as asas sozinho quando sente cheiro de podre.", "hunt": "Mate o Belzebu para arrancar este anel dele.", "tone": "#ff9a30" }
+]

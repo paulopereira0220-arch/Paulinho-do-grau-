@@ -8,10 +8,12 @@ import {
   type HitStrength,
   type Swing,
 } from '../core/combat/CombatSystem';
-import type { AttackConfig, CombatConfig, PlayerConfig, SwordConfig } from '../data';
+import type { ArtifactPowers } from '../artifacts/ArtifactPowers';
+import type { AttackConfig, BowConfig, CombatConfig, PlayerConfig, SwordConfig } from '../data';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
 import type { BlessingPowers } from '../blessings/BlessingPowers';
+import type { Arrows } from '../weapons/Arrows';
 import type { Specials } from '../weapons/Specials';
 import type { SwordPowers } from '../weapons/SwordPowers';
 import type { PlayerMotor } from './PlayerMotor';
@@ -19,7 +21,7 @@ import { NO_WAIT, type Wait } from './waits';
 
 export type PlayerAttackName = 'attack1' | 'attack2' | 'attack3' | 'airAttack' | 'dimensional' | 'execute';
 /** O que o desenho mostra enquanto uma ação acontece. */
-export type PlayerActionName = PlayerAttackName | 'parry';
+export type PlayerActionName = PlayerAttackName | 'parry' | 'shoot';
 
 export interface PlayerAction {
   name: PlayerActionName;
@@ -54,6 +56,9 @@ export class PlayerCombat {
   private safeTime = 0;
   private grabbing: Grab | null = null;
   private grabCooldown = 0;
+  private shotCooldown = 0;
+  /** Para onde a flecha vai sair, em radianos: negativo sobe. */
+  aim = 0;
   /** Espada da loja cujo golpe especial está sendo preparado. */
   private casting: SwordConfig | null = null;
 
@@ -69,6 +74,9 @@ export class PlayerCombat {
     private readonly powers: SwordPowers,
     private readonly specials: Specials,
     private readonly blessings: BlessingPowers,
+    private readonly artifacts: ArtifactPowers,
+    private readonly bow: () => BowConfig | null,
+    private readonly arrows: Arrows,
   ) {}
 
   get action(): PlayerAction | null {
@@ -117,8 +125,16 @@ export class PlayerCombat {
 
   /** Durante a cena a espera fica cheia; depois ela corre. */
   get grabWait(): Wait {
-    const { cooldown } = this.config.grab;
+    const cooldown = this.config.grab.cooldown * this.artifacts.grabPace;
     return { left: this.grabbing?.captive ? cooldown : this.grabCooldown, total: cooldown };
+  }
+
+  get canShoot(): boolean {
+    return this.bow() !== null && this.shotCooldown <= 0;
+  }
+
+  get shotWait(): Wait {
+    return { left: this.shotCooldown, total: this.bow()?.cooldown ?? 1 };
   }
 
   get canContinueCombo(): boolean {
@@ -128,6 +144,7 @@ export class PlayerCombat {
   sense(dt: number): void {
     this.safeTime = Math.max(0, this.safeTime - dt);
     this.grabCooldown = Math.max(0, this.grabCooldown - dt);
+    this.shotCooldown = Math.max(0, this.shotCooldown - dt);
     // O tempo do combo só corre quando nenhum golpe está em andamento.
     if (this.timeline) return;
     this.comboTimer = Math.max(0, this.comboTimer - dt);
@@ -176,6 +193,26 @@ export class PlayerCombat {
     const { window, recovery } = this.config.parry;
     this.actionName = 'parry';
     this.timeline = new AttackTimeline({ windup: 0, active: window, recovery });
+  }
+
+  beginShot(): void {
+    const { windup, active, recovery } = this.config.bow;
+    this.actionName = 'shoot';
+    this.timeline = new AttackTimeline({ windup, active, recovery });
+    this.takeAim();
+  }
+
+  private takeAim(): void {
+    this.aim = this.arrows.aim(this.owner.x, this.owner.y - this.config.bow.height, this.motor.facing);
+  }
+
+  private loose(): void {
+    const bow = this.bow();
+    if (!bow) return;
+    this.takeAim();
+    // Sai do meio do corpo: assim pega quem está colado, e a mão não atira de dentro da parede.
+    this.arrows.shoot(bow, this.owner.x, this.owner.y - this.config.bow.height, this.motor.facing, this.aim);
+    this.shotCooldown = bow.cooldown;
   }
 
   findExecutable(): Combatant | null {
@@ -227,7 +264,7 @@ export class PlayerCombat {
     this.grabbing = null;
     if (!captive) return;
     captive.finish(this.motor.facing);
-    this.grabCooldown = this.config.grab.cooldown;
+    this.grabCooldown = this.config.grab.cooldown * this.artifacts.grabPace;
   }
 
   /** Avança o golpe e machuca quem estiver na frente. Devolve true no passo em que o golpe sai. */
@@ -237,6 +274,11 @@ export class PlayerCombat {
     this.timeline.advance(dt);
     const released = before === 'windup' && this.timeline.phase === 'active';
     if (released && this.casting) this.specials.cast(this.casting, this.owner, this.motor.facing);
+    if (this.actionName === 'shoot') {
+      if (released) this.loose();
+      else if (before === 'windup') this.takeAim();
+      return released;
+    }
     if (released) this.stirBlessings();
     if (this.swing && this.timeline.phase === 'active') {
       const { x, y } = this.owner;
@@ -248,7 +290,9 @@ export class PlayerCombat {
       const damaged = this.system.strike(this.swing, area);
       const usedSword = this.swing.strength === 'light' || this.swing.strength === 'heavy';
       if (damaged > 0 && usedSword)
-        this.vitals.gainFervor(damaged * this.config.sword.fervorPerHit * this.powers.fervorScale);
+        this.vitals.gainFervor(
+          damaged * this.config.sword.fervorPerHit * this.powers.fervorScale * this.artifacts.fervorScale,
+        );
       if (damaged > 0 && this.swing.strength === 'execution') this.blessings.onExecute();
     }
     return released;

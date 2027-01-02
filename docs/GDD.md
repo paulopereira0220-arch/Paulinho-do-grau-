@@ -21,6 +21,9 @@ Fale comigo em português do Brasil, com linguagem simples. Código e nomes de a
 > **Mudança do dono (versão 0.5.7):** cada inimigo dá 10 moedas e o chefe, 2.000. As moedas compram 13 espadas na loja, cada uma com
 > um poder e um golpe especial próprios. As espadas ficam no arsenal, na página de perfil.
 
+> **Mudança do dono (versão 0.11.0):** a loja também vende **poção de vida** (10 moedas), **arcos** e **artefatos mágicos**. Cada chefe
+> deixa um **anel de conquista**, que fica exposto na aba Conquistas. São 40 anéis na imagem do dono, para os mundos que ainda virão.
+
 ## 1. Visão do jogo
 
 **Nome do jogo:** [NOME DO JOGO] (padrão provisório: Paulinho do Grau)

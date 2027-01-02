@@ -41,6 +41,7 @@ import {
 } from '../enemies/widow/widowArt';
 import { createShotTextures } from '../enemies/projectiles/shotArt';
 import type { FiendKind } from '../data';
+import { createLootTextures } from '../weapons/lootArt';
 import { createSwordTextures } from '../weapons/swordArt';
 import type { BodyPart } from '../effects/bodyPart';
 import { heroArm, heroParts } from '../player/heroParts';
@@ -231,6 +232,7 @@ const digitFrames = () =>
 /** O que serve em qualquer mundo: o Paulinho, as espadas, os efeitos e os objetos das salas. */
 function createCommonTextures(textures: Phaser.Textures.TextureManager): void {
   createSwordTextures(textures);
+  createLootTextures(textures);
   createValeProps(textures);
   createShotTextures(textures);
   addSheet(

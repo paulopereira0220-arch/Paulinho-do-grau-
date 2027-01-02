@@ -1,7 +1,9 @@
 // Ponto único de leitura dos números do jogo. Tudo é validado ao abrir.
 import { ACTIONS } from '../input/actions';
+import artifactsJson from './artifacts.json';
 import audioJson from './audio.json';
 import blessingsJson from './blessings.json';
+import bowsJson from './bows.json';
 import cameraJson from './camera.json';
 import combatJson from './combat.json';
 import bonesJson from './enemies/bones.json';
@@ -26,6 +28,7 @@ import playerJson from './player.json';
 import playerViewJson from './playerView.json';
 import { bool, list, nullable, num, obj, oneOf, str, type Parsed } from './schema';
 import sceneryJson from './scenery.json';
+import ringsJson from './rings.json';
 import swordsJson from './swords.json';
 import titleJson from './title.json';
 import touchJson from './touch.json';
@@ -223,6 +226,26 @@ const combatSchema = obj({
   }),
   dimensional: obj({ cost: num(0), interruptRefund: num(0, 1), dashCancelFrom: num(0, 1), attack }),
   healing: obj({ flasks: num(0), amount: num(1), time: num(0.1) }),
+  bow: obj({
+    windup: num(0),
+    active: num(0.01),
+    recovery: num(0),
+    /** Altura de onde a flecha sai, a partir dos pés. */
+    height: num(1),
+    /** A mira procura sozinha até esta distância e este ângulo, em radianos. */
+    aimRange: num(1),
+    aimAngle: num(0, 1.5),
+    /** Abertura entre as flechas em leque, em radianos. */
+    fan: num(0),
+    size: num(1),
+    life: num(0.1),
+    /** Depois disto a flecha começa a cair. */
+    dropAfter: num(0),
+    gravity: num(0),
+    /** Tempo cravada na pedra. */
+    stuckTime: num(0),
+    blastRadius: num(1),
+  }),
   /** Espinhos tiram vida e devolvem ao último chão seguro. */
   /** Vida máxima a mais, para sempre, de quem acha a relíquia da sala secreta. */
   relic: obj({ health: num(0) }),
@@ -615,6 +638,85 @@ export const SWORD_IDS = [
 ] as const;
 export type SwordId = (typeof SWORD_IDS)[number];
 
+export const BOW_IDS = [
+  'ebony',
+  'fangs',
+  'greed',
+  'forge',
+  'glass',
+  'ancient',
+  'night',
+  'frost',
+  'fire',
+  'undead',
+] as const;
+export type BowId = (typeof BOW_IDS)[number];
+
+const bowsSchema = list(
+  obj({
+    id: oneOf(BOW_IDS),
+    name: str(),
+    text: str(),
+    price: num(1),
+    colors: obj({ dark: str(), main: str(), light: str() }),
+    damage: num(1),
+    posture: num(0),
+    /** Segundos entre uma flecha e outra. */
+    cooldown: num(0.1),
+    speed: num(1),
+    arrows: num(1, 7),
+    /** Quantos corpos a flecha atravessa. */
+    pierce: num(0, 9),
+    /** O que `amount` e `time` querem dizer depende do poder (ver weapons/Arrows.ts). */
+    power: obj({
+      kind: oneOf(['crit', 'pierce', 'greed', 'blast', 'split', 'root', 'poison', 'chill', 'burn', 'haunt']),
+      name: str(),
+      text: str(),
+      amount: num(0),
+      time: num(0),
+    }),
+  }),
+);
+
+export const ARTIFACT_IDS = ['heart', 'miser', 'feather', 'claw', 'chalice', 'fang', 'candle', 'crown'] as const;
+export type ArtifactId = (typeof ARTIFACT_IDS)[number];
+
+const artifactsSchema = obj({
+  /** Quantos dá para usar ao mesmo tempo. */
+  limit: num(1, 4),
+  items: list(
+    obj({
+      id: oneOf(ARTIFACT_IDS),
+      name: str(),
+      text: str(),
+      effect: str(),
+      price: num(1),
+      tone: str(),
+      amount: num(0),
+    }),
+  ),
+  /** Cura o mesmo que um frasco (`healing.amount`, em combat.json). `carry` é quantas cabem na bolsa. */
+  potion: obj({ name: str(), text: str(), effect: str(), price: num(1), carry: num(1), tone: str() }),
+});
+
+export const RING_IDS = ['horned', 'widow', 'beelzebub'] as const;
+export type RingId = (typeof RING_IDS)[number];
+
+/** Anéis de conquista. Tem o anel quem tem a marca `flag` do chefe no save. */
+const ringsSchema = list(
+  obj({
+    id: oneOf(RING_IDS),
+    world: str(),
+    flag: str(),
+    boss: str(),
+    name: str(),
+    text: str(),
+    /** O que aparece enquanto ele não tem o anel. */
+    hunt: str(),
+    tone: str(),
+  }),
+);
+
 const swordsSchema = list(
   obj({
     id: oneOf(SWORD_IDS),
@@ -797,6 +899,9 @@ export type DialogueConfig = Parsed<typeof dialoguesSchema>[number];
 export type BossScene = Parsed<typeof bossTalksSchema>[number]['scene'];
 export type DialogueLine = Parsed<typeof dialogueLine>;
 export type SwordConfig = Parsed<typeof swordsSchema>[number];
+export type BowConfig = Parsed<typeof bowsSchema>[number];
+export type ArtifactConfig = Parsed<typeof artifactsSchema>['items'][number];
+export type RingConfig = Parsed<typeof ringsSchema>[number];
 export type WorldConfig = Parsed<typeof worldsSchema>[number];
 
 export const playerConfig = playerSchema(playerJson, 'player');
@@ -807,6 +912,9 @@ export const blessingsConfig = blessingsSchema(blessingsJson, 'blessings');
 export const dialoguesConfig = dialoguesSchema(dialoguesJson, 'dialogues');
 export const bossTalksConfig = bossTalksSchema(bossTalksJson, 'bossTalks');
 export const swordsConfig = swordsSchema(swordsJson, 'swords');
+export const bowsConfig = bowsSchema(bowsJson, 'bows');
+export const artifactsConfig = artifactsSchema(artifactsJson, 'artifacts');
+export const ringsConfig = ringsSchema(ringsJson, 'rings');
 export const combatConfig = combatSchema(combatJson, 'combat');
 export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');
 export const impConfig = impSchema(impJson, 'enemies/imp');

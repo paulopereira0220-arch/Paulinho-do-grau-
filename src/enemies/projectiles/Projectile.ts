@@ -7,6 +7,7 @@ export type GeyserLook = 'blood' | 'acid' | 'gold';
 
 /** Algo que voa ou corre pela sala e machuca. */
 export interface Projectile extends Combatant {
+  readonly isShot: true;
   readonly kind: ShotLook | 'shockwave' | 'geyser' | 'puddle' | 'drop';
   readonly velocityX: number;
   readonly velocityY?: number;

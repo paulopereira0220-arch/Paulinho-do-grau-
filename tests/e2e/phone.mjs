@@ -827,6 +827,12 @@ async function widow() {
   const portalText = phone.page.getByText('Um portal se abriu');
   check('e o portal se abre', await phone.waitFor(() => portalText.isVisible(), 14000));
   check('ela vale 2.000 moedas', (await phone.saved()).coins >= 2000);
+  check(
+    'e deixa o anel dela',
+    await phone.waitFor(() => phone.page.locator('.ring-won.is-visible', { hasText: 'Lágrima' }).isVisible(), 9000),
+  );
+  await phone.wait(600);
+  await phone.shot('44-anel');
 }
 
 /** O portal da Viúva solta o terceiro mundo, e dá para entrar nele. */
@@ -1201,6 +1207,59 @@ async function shop() {
   check('e a troca fica guardada', sword === 'shadow' && roomId === 'S2');
 }
 
+/** Poção, arco, artefato e anéis: compra, usa na luta e confere o save. */
+async function loot() {
+  const hero = { version: 6, kills: 0, coins: 1000, swords: ['shadow'], sword: 'shadow', blessings: [], shrines: [] };
+  const talk = { heard: [], talks: 0, toldDeaths: 0, killer: null, camps: ['S3'] };
+  const flags = ['demonio-derrotado'];
+  const phone = await openSave({ ...hero, ...talk, flags, roomId: 'S2', health: 60, flasks: 0 });
+  const { page } = phone;
+  const arrow = page.locator('.touch-shoot');
+  check('sem arco não há botão Flecha', !(await arrow.isVisible()));
+  await page.getByRole('button', { name: 'Perfil e espadas' }).tap();
+  await page.locator('.hero-tab', { hasText: 'Loja' }).tap();
+  const section = (name) => page.locator('.shop .section-tab', { hasText: name }).tap();
+  const act = page.locator('.shop-act');
+  await section('Poção');
+  await act.tap();
+  await act.tap();
+  const potions = await phone.saved();
+  check('a poção custa 10 moedas', potions.potions === 2 && potions.coins === 980);
+  await page.locator('.shop-card', { hasText: 'Pena do Corvo' }).tap();
+  await act.tap();
+  await act.tap();
+  check('o artefato comprado pode ser usado', (await phone.saved()).worn.join() === 'feather');
+  await section('Arcos');
+  await act.tap();
+  await act.tap();
+  const armed = await phone.saved();
+  check('e o arco fica equipado', armed.bow === 'ebony' && armed.coins === 280, JSON.stringify(armed.coins));
+  await phone.wait(700);
+  await phone.shot('37-arcos');
+  await page.locator('.hero-tab', { hasText: 'Conquistas' }).tap();
+  await phone.wait(900);
+  check('o anel do demônio já é dele', (await page.locator('.ring-shrine.is-won').count()) === 1);
+  check('com o nome', (await page.locator('.ring-title').textContent()) === 'Olho do Chifrudo');
+  await phone.shot('38-aneis');
+  await page.getByRole('button', { name: 'Fechar' }).tap();
+
+  check('o botão Flecha aparece', await arrow.isVisible());
+  await phone.tap('heal');
+  check('a poção cura sem frasco', await phone.waitFor(async () => (await phone.health()) > 80, 4000));
+  const coins = () => page.locator('.hud-coins b').textContent();
+  const before = await coins();
+  const limit = Date.now() + 25000;
+  await page.keyboard.down('ArrowRight');
+  await phone.wait(900);
+  await page.keyboard.up('ArrowRight');
+  while (Date.now() < limit && (await coins()) === before) {
+    await phone.tap('shoot');
+    await phone.wait(450);
+  }
+  await phone.shot('39-flecha');
+  check('a flecha mata um inimigo', (await coins()) !== before);
+}
+
 /** Cada espada da loja solta o golpe dela. */
 async function specials() {
   const ids = ['candle', 'wood', 'crystal', 'corn', 'shell', 'spider', 'water', 'floral', 'witch', 'ember'];
@@ -1364,6 +1423,7 @@ const scenarios = {
   devour,
   tower,
   shop,
+  loot,
   specials,
 };
 const chosen = process.argv.slice(2);

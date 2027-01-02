@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** chefe do Vômito do Belzebu e cutscenes dos três chefes, versão 0.10.1. O cenário (B1 a B8) e os inimigos comuns (lobisomem, morcego e minotauro) estão prontos.
-Aguardando aprovação: **Belzebu**, o primeiro chefe com **duas formas** e o primeiro que **fala** (plano e GIFs do dono). Depois dele, o dono escolhe o próximo passo.
+**Etapa atual:** loja maior (poção, arcos e artefatos) e anéis de conquista, versão 0.11.0. Os três mundos, com chefes e cutscenes, estão prontos.
+Aguardando aprovação: **arcos, artefatos, poção e anéis**. Depois deles vem o cenário do Inferno Absoluto.
 Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
@@ -92,6 +92,14 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Espadas:** `data/swords.json` (preço, números, poder e especial) e `src/weapons/`. `Armory` cuida de moedas, compra e troca; `SwordPowers`, dos poderes;
   `Specials`, dos golpes especiais (só regra); `effects/SpecialsView.ts` desenha cada um. Fogo, veneno e frio ficam em `core/combat/Afflictions.ts`.
   O `hero.png` não muda: em jogo, `swordArt.ts` faz uma cópia sem a espada (`blade-mask.png`) e `HeldSword` desenha a equipada no punho (`bladeGrip.json`).
+- **Loja e mochila:** `ui/hero/shopItems.ts` descreve tudo o que se compra (`ShopItem`); `ShopPage` e `ProfilePage` só mostram. Coisa nova na loja = mais um item lá.
+- **Arcos:** `data/bows.json` e `weapons/Arrows.ts` (mira sozinho, voo e poder; só regra). `ShootState` é o estado, `player/HeldBow.ts` desenha o arco na mão e `effects/ArrowsView.ts`, as flechas.
+  A pose são os quadros 30 e 31 do `hero.png`, sem a espada. Tiro, poça e onda têm `isShot`, para o arco não mirar neles. O botão Flecha só aparece com um arco equipado.
+- **Artefatos:** `data/artifacts.json` (texto, preço, número e quantos ao mesmo tempo) e `src/artifacts/ArtifactPowers.ts`. Os de moeda e de vida máxima ficam em `Armory` e `GameState`.
+- **Poções:** ficam no save (`potions`), cabem cinco e são usadas depois dos frascos (`PotionBag`, em `Vitals`).
+- **Desenhos da loja:** `bows`, `arrows` e `relics.webp`, em `weapons/images`, com seis quadros por linha, na ordem de `BOW_IDS` e `ARTIFACT_IDS` (a poção é a última linha). Carregados por `lootArt.ts`.
+- **Anéis de conquista:** `data/rings.json`. Tem o anel quem tem a marca do chefe (`flag`) no save; nada mais é gravado. `effects/RingDrop.ts` é a cena da queda; `ui/rings/`, a aba e o aviso.
+  Os anéis são recortes da imagem do dono (`references/aneis.jpg`, 40 anéis). **Não repintar.** Chefe novo: recorte o anel, ponha em `ui/rings/images`, na folha `weapons/images/rings.webp` e no JSON.
 - **Espada nova:** uma linha em `swords.webp` na ordem de `SWORD_IDS`, um item em `swords.json`, um caso em `SpecialsView` e um em `specialPicture.ts`.
 - **Perfil e loja:** `src/ui/hero/`. `HeroScreen` tem as duas abas; abre no título, na pausa e no botão das espadas. No título usa as moedas e as espadas do save.
   Salas de teste usam as espadas do save, mas não gravam nada. Listas que rolam precisam da classe `scrolls`.
@@ -190,6 +198,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Moedas** (pedido do dono): 10 por inimigo e 2.000 pelo chefe (`coins` em cada inimigo). Não se perdem ao morrer; as cinzas, sim. Boneco de treino não dá nada.
   Quem já tinha vencido o demônio recebeu as 2.000 na conversão do save. Novo jogo recomeça sem espadas compradas.
 - **Loja:** 13 espadas de 150 a 3.500 moedas, cada uma com um poder e um golpe especial só dela, no botão Corte (mesmo custo de fervor). A Espadona Sombria continua igual.
+- **Arcos** (pedido do dono): 10, de 300 a 2.800 moedas, sem gastar flecha, mais fracos que a espada e com recarga. Não enchem fervor. Pintados por nós a partir da imagem dele, que é arte assinada.
+- **Artefatos:** 8, de 400 a 1.800 moedas, dois ao mesmo tempo. Ideias e desenhos nossos ("liberdade artística").
+- **Anéis:** olho vermelho para o Demônio de Chifres, pedra âmbar para a Viúva e mariposa para o Belzebu. O do olho em chamas (primeira fileira, quinto) fica guardado para o Inferno Absoluto. São só troféus, sem efeito na luta.
 - **Arte das espadas e da moeda:** pintada por nós a partir das referências do dono, na versão tenebrosa que ele pediu. Não copiar as referências para o projeto.
 - **Perfil:** só mostra coisas que existem no jogo; nada de enfeite sem função.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
@@ -215,6 +226,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/minotauro-*.gif`: o minotauro (machadada, salto e morte), para usar **exatamente** como está.
 - `references/belzebu-*.gif`: o Belzebu, chefe do terceiro mundo, para usar **exatamente** como está (`1` = primeira forma, `2` = a mosca, com a morte). Cada pixel do desenho tem 3 x 3 no GIF.
 - `references/chefe-fase1-cutscene.mp4` e `chefe-vale-cutscene.mp4`: cutscenes de entrada do Demônio de Chifres e da Viúva.
+- `references/aneis.jpg`: os 40 anéis de conquista, para usar **exatamente** como estão.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.
 - As imagens mandam sobre o texto do GDD.

@@ -57,6 +57,13 @@ export function tryGrab(
   return combat.canGrab ? 'grab' : null;
 }
 
+/** Sem arco, ou com a corda ainda voltando, o toque não faz nada. */
+export function tryShoot({ config, input, combat }: PlayerContext): PlayerStateName | null {
+  if (!input.wasPressedWithin('shoot', config.inputBuffer) || !combat.canShoot) return null;
+  input.consume('shoot');
+  return 'shoot';
+}
+
 /** Tudo o que se pode fazer a partir de um estado livre (parado, correndo, pulando ou caindo). */
 export function tryActions(context: PlayerContext): PlayerStateName | null {
   return (
@@ -66,6 +73,7 @@ export function tryActions(context: PlayerContext): PlayerStateName | null {
     tryDimensional(context) ??
     tryGrab(context) ??
     tryAttack(context) ??
+    tryShoot(context) ??
     tryHeal(context)
   );
 }

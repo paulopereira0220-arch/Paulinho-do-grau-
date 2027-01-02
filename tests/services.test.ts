@@ -21,7 +21,7 @@ describe('SaveManager', () => {
     const storage = memoryStorage();
     new SaveManager(() => storage).save(progressSample());
     expect(new SaveManager(() => storage).load()).toEqual(progressSample());
-    expect(JSON.parse(storage.data[KEY]!)).toHaveProperty('version', 6);
+    expect(JSON.parse(storage.data[KEY]!)).toHaveProperty('version', 7);
   });
 
   it('save antigo, das salas de teste, recomeça na primeira sala da fase', () => {

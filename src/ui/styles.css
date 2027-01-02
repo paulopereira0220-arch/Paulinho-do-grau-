@@ -1145,7 +1145,8 @@ body {
   }
 }
 .touch-heal.is-empty,
-.touch-grab.is-empty {
+.touch-grab.is-empty,
+.touch-shoot.is-empty {
   opacity: 0.22;
 }
 .touch-interact {

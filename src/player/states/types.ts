@@ -19,6 +19,7 @@ export type PlayerStateName =
   | 'parry'
   | 'execute'
   | 'grab'
+  | 'shoot'
   | 'heal'
   | 'hurt'
   | 'dead';

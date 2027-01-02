@@ -54,6 +54,8 @@ export const HERO_ACTIONS: Record<PlayerActionName, HeroActionArt> = {
   // Abaixa, junta força com a espada para trás e rasga o espaço em um salto.
   dimensional: { windup: [42, 43], active: [45, 46], recovery: [47, 48, 49, 50, 57] },
   execute: { windup: [51, 52], active: [53], recovery: [54, 55, 56, 57] },
+  // De lado, com um braço apontado e o outro puxando a corda. O arco é desenhado à parte (HeldBow).
+  shoot: { windup: [30, 31], active: [31], recovery: [31, 30] },
   // Espada atravessada na frente do corpo.
   parry: { windup: [41], active: [40], recovery: [41, 57] },
 };

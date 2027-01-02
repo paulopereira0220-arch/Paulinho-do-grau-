@@ -3,7 +3,7 @@ import type { AfflictionKind } from '../core/combat/Afflictions';
 import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
 
-import type { BlessingConfig, BlessingId, BossScene, DialogueLine, SwordId } from '../data';
+import type { ArtifactId, BlessingConfig, BlessingId, BossScene, BowId, DialogueLine, RingId, SwordId } from '../data';
 import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { Waits } from '../player/waits';
 
@@ -40,6 +40,8 @@ export interface GameEvents {
     maxFervor: number;
     dimensionalCost: number;
     flasks: number;
+    /** Poções compradas, usadas depois dos frascos. */
+    potions: number;
     maxFlasks: number;
   };
   /** Espera de cada habilidade. Sai a cada passo do jogo. */
@@ -54,6 +56,21 @@ export interface GameEvents {
   'coins:changed': { amount: number; gained: number };
   'sword:bought': { id: SwordId };
   'sword:equipped': { id: SwordId };
+  'bow:bought': { id: BowId };
+  /** null = guardou o arco. */
+  'bow:equipped': { id: BowId | null };
+  'artifact:bought': { id: ArtifactId };
+  'artifact:worn': { id: ArtifactId; on: boolean };
+  /** Um artefato acabou de agir. */
+  'artifact:stirred': Place & { id: ArtifactId };
+  'potion:bought': { count: number };
+  'arrow:shot': Place & { bow: BowId; facing: 1 | -1 };
+  'arrow:hit': Place & { bow: BowId };
+  'arrow:stuck': Place & { bow: BowId };
+  'arrow:blast': Place & { bow: BowId };
+  /** O chefe deixou cair o anel dele; `won` é quando o anel chega à mão do Paulinho. */
+  'ring:dropped': Place & { id: RingId; side: 1 | -1 };
+  'ring:won': { id: RingId };
   /** Faltam moedas. */
   'shop:refused': undefined;
   /** Poderes das espadas: o morto explodiu; o Paulinho recuperou vida. */

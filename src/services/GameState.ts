@@ -1,4 +1,13 @@
-import { combatConfig, type BlessingId, type SwordId } from '../data';
+import {
+  artifactsConfig,
+  combatConfig,
+  type ArtifactId,
+  type BlessingId,
+  type BowId,
+  type RingConfig,
+  type SwordId,
+} from '../data';
+import { artifactById } from '../artifacts/artifacts';
 import { STARTING_ABILITIES, type AbilityId } from '../abilities/abilities';
 
 /** Marca da relíquia da sala secreta. */
@@ -37,6 +46,13 @@ export interface Progress {
   /** Espadas compradas e a que está na mão. */
   swords: string[];
   sword: string;
+  /** Arcos comprados e o que ele leva; null = nenhum. */
+  bows: string[];
+  bow: string | null;
+  /** Artefatos comprados e os que estão em uso, do mais antigo ao mais novo. */
+  artifacts: string[];
+  worn: string[];
+  potions: number;
   /** Bênçãos desta vida e os sinos que já foram tocados. */
   blessings: string[];
   shrines: string[];
@@ -68,9 +84,9 @@ export class GameState {
     this.current = this.fresh();
   }
 
-  /** Salas de teste usam as moedas e as espadas do save, sem mexer nele. */
-  carryArsenal({ coins, swords, sword }: Progress): void {
-    Object.assign(this.current, { coins, sword, swords: [...swords] });
+  /** Salas de teste usam as moedas e tudo o que foi comprado no save, sem mexer nele. */
+  carryArsenal({ coins, swords, sword, bows, bow, artifacts, worn, potions }: Progress): void {
+    Object.assign(this.current, structuredClone({ coins, swords, sword, bows, bow, artifacts, worn, potions }));
   }
 
   restore(progress: Progress): void {
@@ -99,9 +115,10 @@ export class GameState {
     this.addOnce(this.current.flags, id);
   }
 
-  /** Vida máxima a mais, das relíquias encontradas. */
+  /** Vida máxima a mais, da relíquia e do coração acorrentado. */
   get bonusHealth(): number {
-    return this.hasFlag(RELIC_FLAG) ? combatConfig.relic.health : 0;
+    const relic = this.hasFlag(RELIC_FLAG) ? combatConfig.relic.health : 0;
+    return relic + (this.wears('heart') ? artifactById('heart').amount : 0);
   }
 
   bless(id: BlessingId, shrine: string | null): void {
@@ -146,8 +163,7 @@ export class GameState {
 
   /** Falso se já tem ou se faltam moedas. */
   buySword(id: SwordId, price: number): boolean {
-    if (this.ownsSword(id) || this.current.coins < price) return false;
-    this.current.coins -= price;
+    if (this.ownsSword(id) || !this.pay(price)) return false;
     this.current.swords.push(id);
     return true;
   }
@@ -155,6 +171,63 @@ export class GameState {
   equipSword(id: SwordId): boolean {
     if (!this.ownsSword(id) || this.current.sword === id) return false;
     this.current.sword = id;
+    return true;
+  }
+
+  /** Falso se já tem ou se faltam moedas. */
+  buyBow(id: BowId, price: number): boolean {
+    if (this.current.bows.includes(id) || !this.pay(price)) return false;
+    this.current.bows.push(id);
+    return true;
+  }
+
+  /** null guarda o arco. */
+  equipBow(id: BowId | null): boolean {
+    if (this.current.bow === id || (id !== null && !this.current.bows.includes(id))) return false;
+    this.current.bow = id;
+    return true;
+  }
+
+  buyArtifact(id: ArtifactId, price: number): boolean {
+    if (this.current.artifacts.includes(id) || !this.pay(price)) return false;
+    this.current.artifacts.push(id);
+    return true;
+  }
+
+  wears(id: ArtifactId): boolean {
+    return this.current.worn.includes(id);
+  }
+
+  /** Põe ou tira. Com os lugares cheios, sai o que está há mais tempo. Falso se não é dele. */
+  toggleArtifact(id: ArtifactId): boolean {
+    if (!this.current.artifacts.includes(id)) return false;
+    const others = this.current.worn.filter((one) => one !== id);
+    this.current.worn = this.wears(id) ? others : [...others, id].slice(-artifactsConfig.limit);
+    return true;
+  }
+
+  get potions(): number {
+    return this.current.potions;
+  }
+
+  usePotion(): void {
+    this.current.potions = Math.max(0, this.current.potions - 1);
+  }
+
+  buyPotion(): boolean {
+    const { price, carry } = artifactsConfig.potion;
+    if (this.current.potions >= carry || !this.pay(price)) return false;
+    this.current.potions++;
+    return true;
+  }
+
+  hasRing({ flag }: RingConfig): boolean {
+    return this.hasFlag(flag);
+  }
+
+  private pay(price: number): boolean {
+    if (this.current.coins < price) return false;
+    this.current.coins -= price;
     return true;
   }
 
@@ -204,6 +277,11 @@ export class GameState {
       coins: 0,
       swords: [STARTING_SWORD],
       sword: STARTING_SWORD,
+      bows: [],
+      bow: null,
+      artifacts: [],
+      worn: [],
+      potions: 0,
       blessings: [],
       shrines: [],
       heard: [],

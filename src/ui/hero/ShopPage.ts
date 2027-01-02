@@ -1,142 +1,156 @@
-import { swordsConfig, type SwordConfig } from '../../data';
 import type { Services } from '../../services';
 import { el } from '../dom';
 import { coinPicture } from './coin';
-import { POWER_ICONS } from './icons';
-import { specialPicture } from './specialPicture';
-import { SwordPicture } from './SwordPicture';
-import { strengthOf } from './swordStats';
+import type { Picture } from './LootPicture';
+import { sectionTabs, SECTIONS, type ShopItem, type ShopSection } from './shopItems';
 
 interface Card {
-  sword: SwordConfig;
+  item: ShopItem;
   element: HTMLButtonElement;
-  picture: SwordPicture;
+  picture: Picture;
   price: HTMLElement;
 }
 
-const STRONGEST = Math.max(...swordsConfig.map(strengthOf));
-const LONGEST = Math.max(...swordsConfig.map(({ reach }) => reach));
-const FASTEST = Math.max(...swordsConfig.map(({ pace }) => 1 / pace));
-
-/** Espadas à venda à esquerda; a escolhida, grande, à direita. */
+/** O que está à venda, por seção, à esquerda; o escolhido, grande, à direita. */
 export class ShopPage {
   readonly element: HTMLElement;
-  private readonly cards: Card[];
+  private readonly cards: Record<ShopSection, Card[]>;
   private readonly list = el('div', 'shop-list scrolls');
-  private readonly big = new SwordPicture('crystal');
+  private readonly tabs = sectionTabs(SECTIONS, (section) => this.browse(section));
+  private readonly stand = el('div', 'shop-stand');
   private readonly name = el('h2', 'shop-name');
   private readonly lore = el('p', 'shop-lore');
-  private readonly power = el('div', 'trait');
-  private readonly special = el('div', 'trait');
+  private readonly traits = el('div', 'shop-traits');
   private readonly bars = el('div', 'shop-bars');
   private readonly act = el('button', 'gold-button shop-act');
   private readonly detail: HTMLElement;
-  private selected: SwordConfig;
-  private shown = '';
+  private big: Picture | null = null;
+  private section: ShopSection = 'swords';
+  private selected: ShopItem;
+  private shown: ShopItem | null = null;
 
-  constructor(private readonly services: Services) {
-    const { armory, bus } = services;
-    this.cards = swordsConfig.filter(({ price }) => price > 0).map((sword, i) => this.addCard(sword, i));
-    this.selected = this.cards[0]!.sword;
-    this.list.append(...this.cards.map(({ element }) => element));
+  constructor(
+    private readonly services: Services,
+    items: Record<ShopSection, ShopItem[]>,
+  ) {
+    const { bus } = services;
+    const sold = (section: ShopSection) =>
+      items[section].filter(({ price }) => price > 0).map((item, i) => this.addCard(item, i));
+    this.cards = { swords: sold('swords'), bows: sold('bows'), magic: sold('magic') };
+    this.selected = this.cards.swords[0]!.item;
     this.act.type = 'button';
     this.act.addEventListener('click', () => {
-      if (armory.owns(this.selected)) armory.equip(this.selected);
-      else armory.buy(this.selected);
+      if (this.selected.isOwned()) this.selected.toggle();
+      else this.selected.buy();
     });
     this.detail = el(
       'section',
       'panel shop-detail',
-      el('div', 'shop-show', el('i', 'shop-halo'), el('i', 'shop-halo'), this.big.element),
+      el('div', 'shop-show', el('i', 'shop-halo'), el('i', 'shop-halo'), this.stand),
       this.name,
       this.lore,
-      this.power,
-      this.special,
+      this.traits,
       el('div', 'shop-foot', this.bars, this.act),
     );
-    this.element = el('div', 'hero-page shop', this.list, this.detail);
-    bus.on('sword:bought', () => {
-      this.detail.classList.remove('is-bought');
-      void this.detail.offsetWidth;
-      this.detail.classList.add('is-bought');
-    });
+    this.element = el('div', 'hero-page shop', el('div', 'shop-side', this.tabs.element, this.list), this.detail);
+    for (const event of ['sword:bought', 'bow:bought', 'artifact:bought', 'potion:bought'] as const)
+      bus.on(event, () => {
+        this.detail.dataset.bought = this.selected.bought;
+        this.detail.classList.remove('is-bought');
+        void this.detail.offsetWidth;
+        this.detail.classList.add('is-bought');
+      });
   }
 
-  open(): void {
-    // Começa na mais barata que ainda falta.
-    const { armory } = this.services;
-    this.selected = this.cards.find(({ sword }) => !armory.owns(sword))?.sword ?? this.selected;
-    this.detail.classList.remove('is-bought');
+  open(section = this.section): void {
+    this.browse(section);
   }
 
   refresh(): void {
-    const { armory } = this.services;
-    for (const { sword, element, price } of this.cards) {
-      const owned = armory.owns(sword);
-      element.classList.toggle('is-selected', sword.id === this.selected.id);
+    const { coins } = this.services.armory;
+    for (const { item, element, price } of this.cards[this.section]) {
+      const owned = item.isOwned();
+      element.classList.toggle('is-selected', item === this.selected);
       element.classList.toggle('is-owned', owned);
-      element.classList.toggle('is-far', !owned && sword.price > armory.coins);
-      if (owned) price.textContent = armory.equipped.id === sword.id ? 'Na mão' : 'Sua';
-      else price.replaceChildren(coinPicture(), sword.price.toLocaleString('pt-BR'));
+      element.classList.toggle('is-far', !owned && item.price > coins);
+      const stock = item.stock?.();
+      if (owned) price.textContent = item.isHeld() ? item.words.held : 'Na mochila';
+      else
+        price.replaceChildren(
+          coinPicture(),
+          item.price.toLocaleString('pt-BR'),
+          stock ? ` · ${stock.count}/${stock.limit}` : '',
+        );
     }
     this.showDetail();
   }
 
   paint(time: number): void {
-    this.big.paint(time);
-    for (const { picture } of this.cards) picture.paint(time);
+    this.big?.paint(time);
+    for (const { picture } of this.cards[this.section]) picture.paint(time);
+  }
+
+  /** Troca de seção e começa no mais barato que ainda falta. */
+  private browse(section: ShopSection): void {
+    this.section = section;
+    this.tabs.mark(section);
+    const cards = this.cards[section];
+    this.selected = (cards.find(({ item }) => !item.isOwned()) ?? cards[0]!).item;
+    this.detail.classList.remove('is-bought');
+    this.list.replaceChildren(...cards.map(({ element }) => element));
+    this.list.scrollTop = 0;
+    this.refresh();
   }
 
   private showDetail(): void {
     const { selected } = this;
-    const { armory } = this.services;
-    if (this.shown !== selected.id) {
-      this.shown = selected.id;
-      this.big.show(selected);
-      this.name.textContent = selected.name;
-      this.lore.textContent = selected.text;
-      this.detail.style.setProperty('--tone', selected.colors.main);
-      this.detail.style.setProperty('--tone-light', selected.colors.light);
-      const icon = el('span', 'trait-icon');
-      icon.innerHTML = POWER_ICONS[selected.power.kind];
-      this.fill(this.power, icon, selected.power);
-      this.fill(this.special, el('span', 'trait-icon', specialPicture(selected)), selected.special);
-      this.bars.replaceChildren(
-        bar('Força', strengthOf(selected) / STRONGEST),
-        bar('Velocidade', 1 / selected.pace / FASTEST),
-        bar('Alcance', (30 + selected.reach) / (30 + LONGEST)),
-      );
-      this.detail.classList.remove('is-new');
-      void this.detail.offsetWidth;
-      this.detail.classList.add('is-new');
-    }
-    const missing = selected.price - armory.coins;
-    const owned = armory.owns(selected);
-    const held = armory.equipped.id === selected.id;
-    this.act.disabled = held;
-    this.act.classList.toggle('is-short', !owned && missing > 0);
-    if (held) this.act.textContent = 'Na mão';
-    else if (owned) this.act.textContent = 'Equipar';
+    if (this.shown !== selected) this.present(selected);
+    const missing = selected.price - this.services.armory.coins;
+    const owned = selected.isOwned();
+    const held = selected.isHeld();
+    const stock = selected.stock?.();
+    const full = stock !== undefined && stock.count >= stock.limit;
+    this.act.disabled = full || (held && selected.words.drop === null);
+    this.act.classList.toggle('is-short', !owned && !full && missing > 0);
+    if (held) this.act.textContent = selected.words.drop ?? selected.words.held;
+    else if (owned) this.act.textContent = selected.words.use;
+    else if (full) this.act.textContent = 'Bolsa cheia';
     else if (missing > 0) this.act.textContent = `Faltam ${missing.toLocaleString('pt-BR')} moedas`;
     else this.act.replaceChildren('Comprar por ', coinPicture(), selected.price.toLocaleString('pt-BR'));
+    if (stock) this.bars.replaceChildren(el('p', 'shop-stock', `Você tem ${stock.count} de ${stock.limit}`));
   }
 
-  private fill(row: HTMLElement, icon: HTMLElement, { name, text }: { name: string; text: string }): void {
-    row.replaceChildren(icon, el('div', '', el('b', '', name), el('span', '', text)));
+  private present(item: ShopItem): void {
+    this.shown = item;
+    this.big = item.picture();
+    this.stand.replaceChildren(this.big.element);
+    this.name.textContent = item.name;
+    this.lore.textContent = item.lore;
+    this.detail.style.setProperty('--tone', item.tone);
+    this.detail.style.setProperty('--tone-light', item.light);
+    this.traits.replaceChildren(
+      ...item.traits.map(({ icon, name, text }) =>
+        el('div', 'trait', icon(), el('div', '', el('b', '', name), el('span', '', text))),
+      ),
+    );
+    this.bars.replaceChildren(...item.bars.map(([name, part]) => bar(name, part)));
+    this.detail.classList.remove('is-new');
+    void this.detail.offsetWidth;
+    this.detail.classList.add('is-new');
   }
 
-  private addCard(sword: SwordConfig, index: number): Card {
-    const picture = new SwordPicture(sword.id, index * 1.7);
+  private addCard(item: ShopItem, index: number): Card {
+    const picture = item.picture(index * 1.7);
     const price = el('span', 'shop-price');
-    const element = el('button', 'shop-card', picture.element, el('b', 'shop-card-name', sword.name), price);
+    const element = el('button', 'shop-card', picture.element, el('b', 'shop-card-name', item.name), price);
     element.type = 'button';
-    element.style.setProperty('--tone', sword.colors.main);
+    element.style.setProperty('--tone', item.tone);
     element.addEventListener('click', () => {
-      this.selected = sword;
+      this.selected = item;
       this.detail.classList.remove('is-bought');
       this.refresh();
     });
-    return { sword, element, picture, price };
+    return { item, element, picture, price };
   }
 }
 

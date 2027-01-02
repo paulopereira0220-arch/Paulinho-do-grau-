@@ -9,6 +9,7 @@ import { TEXTURES } from '../world/placeholderTextures';
 import { GrabArm, grabFrame } from './GrabArm';
 import type { Player } from './Player';
 import type { PlayerAction } from './PlayerCombat';
+import { HeldBow } from './HeldBow';
 import { HeldSword } from './HeldSword';
 import { HERO_ACTIONS, HERO_ANIMATIONS, HERO_FRAME, SPECIAL_POSES } from './sprites/heroArt';
 import type { PlayerStateName } from './states/types';
@@ -38,6 +39,9 @@ export class PlayerView {
   private readonly image: Phaser.GameObjects.Image;
   private readonly arm: GrabArm;
   private readonly sword: HeldSword;
+  private readonly bow: HeldBow;
+  /** Desenho com a espada na mão e o sem ela, para quando ele puxa o arco. */
+  private sheets = { armed: '', bare: '' };
   private readonly unsubscribe: (() => void)[];
   /** Sombras roxas do dash, sempre as mesmas, reaproveitadas. */
   private readonly trail: { image: Phaser.GameObjects.Image; life: number }[];
@@ -68,9 +72,11 @@ export class PlayerView {
     this.image = create().setDepth(10);
     this.arm = new GrabArm(scene);
     this.sword = new HeldSword(scene, player.sword);
+    this.bow = new HeldBow(scene);
     this.equip(player.sword);
     this.unsubscribe = [
       bus.on('sword:equipped', () => this.equip(player.sword)),
+      bus.on('bow:equipped', () => this.equip(player.sword)),
       bus.on('player:jumped', () => (this.stretch = playerViewConfig.jumpStretch)),
       bus.on('player:landed', () => {
         this.stretch = playerViewConfig.landSquash;
@@ -89,6 +95,8 @@ export class PlayerView {
     const own = sword.id === STARTING_SWORD;
     const texture = own ? TEXTURES.player : createBareHero(this.scene.textures, sword);
     const tint = own ? TRAIL_TINT : parseInt(sword.colors.main.slice(1), 16);
+    // Feito agora, e não no primeiro tiro, para não travar no meio da luta.
+    this.sheets = { armed: texture, bare: this.player.bow ? createBareHero(this.scene.textures, sword) : texture };
     this.image.setTexture(texture, this.image.frame.name);
     for (const { image } of this.trail) image.setTexture(texture, '0').setTintFill(tint);
     this.sword.equip(sword);
@@ -97,6 +105,7 @@ export class PlayerView {
   hide(): void {
     this.image.setVisible(false);
     this.sword.hide();
+    this.bow.hide();
     this.arm.hide();
   }
 
@@ -108,6 +117,10 @@ export class PlayerView {
     const { frame, shift } = this.pickFrame();
     const alpha = this.blink > 0 && Math.floor(this.blink * 16) % 2 ? 0.35 : 1;
     const place = { x: snap(x) + shift * facing, y: snap(y), facing, stretch: this.stretch };
+    const { action } = this.player;
+    const shooting = action?.name === 'shoot';
+    const sheet = shooting ? this.sheets.bare : this.sheets.armed;
+    if (this.image.texture.key !== sheet) this.image.setTexture(sheet);
     this.image
       .setFrame(`${frame}`)
       .setPosition(place.x, place.y)
@@ -117,7 +130,9 @@ export class PlayerView {
     this.blink = Math.max(0, this.blink - dt);
     if (this.flash.isOn) this.image.setTintFill(0xffffff);
     else this.image.clearTint();
-    this.sword.render({ ...place, frame, alpha, flash: this.flash.isOn }, dt);
+    if (shooting) this.sword.hide();
+    else this.sword.render({ ...place, frame, alpha, flash: this.flash.isOn }, dt);
+    this.bow.render(this.player.bow, action, this.player.aim, { ...place, alpha }, dt);
     this.arm.render(this.player.grab, x, y, facing);
     this.updateTrail(dt);
   }
@@ -127,6 +142,7 @@ export class PlayerView {
     for (const { image } of this.trail) image.destroy();
     this.arm.destroy();
     this.sword.destroy();
+    this.bow.destroy();
     this.image.destroy();
   }
 

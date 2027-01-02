@@ -26,6 +26,7 @@ export class TouchSource {
   private dimensionalReady = false;
   private canHeal = false;
   private canGrab = true;
+  private canShoot = true;
 
   constructor(
     parent: HTMLElement,
@@ -67,15 +68,16 @@ export class TouchSource {
       this.enabled = new Set(actions);
       this.layout();
     });
-    bus.on('player:vitals', ({ fervor, dimensionalCost, flasks, health, maxHealth }) => {
-      this.canHeal = flasks > 0 && health < maxHealth;
+    bus.on('player:vitals', ({ fervor, dimensionalCost, flasks, potions, health, maxHealth }) => {
+      this.canHeal = flasks + potions > 0 && health < maxHealth;
       this.dimensionalReady = fervor >= dimensionalCost;
       this.refreshReady();
     });
-    bus.on('player:waits', ({ grab }) => {
-      const ready = grab.left <= 0;
-      if (ready === this.canGrab) return;
-      this.canGrab = ready;
+    bus.on('player:waits', ({ grab, shoot }) => {
+      const [hand, arrow] = [grab.left <= 0, shoot.left <= 0];
+      if (hand === this.canGrab && arrow === this.canShoot) return;
+      this.canGrab = hand;
+      this.canShoot = arrow;
       this.refreshReady();
     });
     bus.on('player:denied', () => {
@@ -136,6 +138,7 @@ export class TouchSource {
     this.buttonElements.get('dimensional')?.classList.toggle('is-ready', this.dimensionalReady);
     this.buttonElements.get('heal')?.classList.toggle('is-empty', !this.canHeal);
     this.buttonElements.get('grab')?.classList.toggle('is-empty', !this.canGrab);
+    this.buttonElements.get('shoot')?.classList.toggle('is-empty', !this.canShoot);
   }
 
   private restStick(safeLeft: number, safeBottom: number, height: number): void {

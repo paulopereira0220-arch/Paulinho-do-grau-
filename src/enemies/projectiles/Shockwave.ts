@@ -5,6 +5,7 @@ import type { Projectile } from './Projectile';
 
 /** Onda que corre pelo chão depois da pancada do Sineiro. A resposta é pular. */
 export class Shockwave implements Projectile {
+  readonly isShot = true;
   readonly kind = 'shockwave';
   readonly team = 'enemy';
   readonly bleeds = false;

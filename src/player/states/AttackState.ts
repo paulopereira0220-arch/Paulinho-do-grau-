@@ -1,4 +1,4 @@
-import { settle, tryDash, tryDimensional, tryGrab, tryJump, tryParry } from './transitions';
+import { settle, tryDash, tryDimensional, tryGrab, tryJump, tryParry, tryShoot } from './transitions';
 import type { PlayerState } from './types';
 
 /** Os três golpes de garra no chão. Apertar de novo durante o golpe emenda o próximo. */
@@ -21,7 +21,8 @@ export const AttackState: PlayerState = {
       tryJump(context, comboBuffer) ??
       tryParry(context) ??
       tryGrab(context, comboBuffer) ??
-      tryDimensional(context);
+      tryDimensional(context) ??
+      tryShoot(context);
     if (escape) return escape;
     if (combat.canContinueCombo && motor.onFloor && input.wasPressedWithin('attack', comboBuffer)) {
       input.consume('attack');

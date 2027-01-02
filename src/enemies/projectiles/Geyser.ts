@@ -6,6 +6,7 @@ import type { GeyserLook, Projectile } from './Projectile';
 
 /** Coluna de sangue ou de ácido que sai do chão. Primeiro avisa, depois fere quem ficou em cima. */
 export class Geyser implements Projectile {
+  readonly isShot = true;
   readonly kind = 'geyser';
   readonly team = 'enemy';
   readonly bleeds = false;

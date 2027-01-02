@@ -1,11 +1,21 @@
+import { ArtifactPowers } from '../artifacts/ArtifactPowers';
 import { BlessingPowers, type Echo } from '../blessings/BlessingPowers';
 import type { Combatant, CombatSystem, Hit, HitOutcome } from '../core/combat/CombatSystem';
 import { bodyRect, type Rect } from '../core/geometry';
 import { StateMachine } from '../core/state-machine/StateMachine';
-import { swordsConfig, type CombatConfig, type BlessingId, type PlayerConfig, type SwordConfig } from '../data';
+import {
+  swordsConfig,
+  type ArtifactId,
+  type BlessingId,
+  type BowConfig,
+  type CombatConfig,
+  type PlayerConfig,
+  type SwordConfig,
+} from '../data';
 import type { InputManager } from '../input/InputManager';
 import type { EventBus } from '../services/EventBus';
 import type { Vitals } from '../services/Vitals';
+import { Arrows, type Arrow } from '../weapons/Arrows';
 import { Specials, type Strike } from '../weapons/Specials';
 import { SwordPowers } from '../weapons/SwordPowers';
 import { PlayerCombat, type Grab, type PlayerAction } from './PlayerCombat';
@@ -25,6 +35,7 @@ import { IdleState } from './states/IdleState';
 import { JumpState } from './states/JumpState';
 import { ParryState } from './states/ParryState';
 import { RunState } from './states/RunState';
+import { ShootState } from './states/ShootState';
 import { NO_WAIT, type Waits } from './waits';
 import type { AbilitySource, PlayerContext, PlayerStateName } from './states/types';
 
@@ -39,6 +50,14 @@ export interface PlayerParts {
   system: CombatSystem;
   /** Espada na mão. Sem isto, é a inicial. */
   sword?: () => SwordConfig;
+  /** Arco que ele leva. Sem isto, nenhum. */
+  bow?: () => BowConfig | null;
+  /** Está usando este artefato? */
+  worn?: (id: ArtifactId) => boolean;
+  /** Apaga a vela que o salva da morte. Falso se já estava apagada. */
+  snuff?: () => boolean;
+  /** Moedas a mais, do arco dourado. */
+  loot?: (coins: number) => void;
   /** Tem esta bênção agora? */
   blessed?: (id: BlessingId) => boolean;
   solidAt?: (x: number, y: number) => boolean;
@@ -56,22 +75,30 @@ export class Player implements Combatant {
   private readonly powers: SwordPowers;
   private readonly specials: Specials;
   private readonly blessings: BlessingPowers;
+  private readonly artifacts: ArtifactPowers;
+  private readonly quiver: Arrows;
   /** Quem o feriu por último: tipo de inimigo ou "spikes". */
   lastFoe: string | null = null;
   private readonly machine: StateMachine<PlayerContext, PlayerStateName>;
 
   constructor(private readonly parts: PlayerParts) {
     const { config, combatConfig, body, input, bus, abilities, vitals, system } = parts;
-    this.motor = new PlayerMotor(config, body);
+    this.motor = new PlayerMotor(config, body, () => this.artifacts.dashPace);
     const {
       sword = () => swordsConfig[0]!,
       solidAt = (_x, y) => y >= 0,
       blessed = () => false,
       random = Math.random,
+      bow = () => null,
+      worn = () => false,
+      snuff = () => false,
+      loot = () => undefined,
     } = parts;
     this.powers = new SwordPowers(sword, this, system, vitals, bus, random);
     this.specials = new Specials(system, bus, solidAt, random);
     this.blessings = new BlessingPowers(blessed, this, system, vitals, bus, solidAt);
+    this.artifacts = new ArtifactPowers(worn, snuff, this, system, vitals, bus);
+    this.quiver = new Arrows(system, bus, solidAt, random, { heal: (amount) => vitals.heal(amount), loot });
     this.combat = new PlayerCombat(
       combatConfig,
       vitals,
@@ -84,6 +111,9 @@ export class Player implements Combatant {
       this.powers,
       this.specials,
       this.blessings,
+      this.artifacts,
+      bow,
+      this.quiver,
     );
     system.add(this);
     this.machine = new StateMachine<PlayerContext, PlayerStateName>(
@@ -110,6 +140,7 @@ export class Player implements Combatant {
         ParryState,
         ExecuteState,
         GrabState,
+        ShootState,
         HealState,
         HurtState,
         DeadState,
@@ -150,16 +181,31 @@ export class Player implements Combatant {
     const { time } = this.parts.combatConfig.healing;
     return {
       heal: this.state === 'heal' ? { left: Math.max(0, time - this.machine.elapsed), total: time } : NO_WAIT,
-      attack: during(action !== null && action.name !== 'parry' && action.name !== 'dimensional'),
+      attack: during(action !== null && !['parry', 'dimensional', 'shoot'].includes(action.name)),
       parry: during(action?.name === 'parry'),
       dash: this.motor.dashWait,
       dimensional: during(action?.name === 'dimensional'),
       grab: this.combat.grabWait,
+      shoot: this.combat.shotWait,
     };
   }
 
   get sword(): SwordConfig {
     return this.combat.sword();
+  }
+
+  get bow(): BowConfig | null {
+    return this.parts.bow?.() ?? null;
+  }
+
+  /** Para onde o arco aponta, em radianos: negativo sobe. */
+  get aim(): number {
+    return this.combat.aim;
+  }
+
+  /** Flechas na sala. */
+  get arrows(): readonly Arrow[] {
+    return this.quiver.active;
   }
 
   /** Pedaços do golpe especial que ainda estão na sala. */
@@ -200,11 +246,13 @@ export class Player implements Combatant {
     this.motor.apply(dt);
     if (this.state !== 'dead') this.powers.fixedUpdate(dt);
     this.blessings.fixedUpdate(dt, this.state === 'dash', this.facing);
+    this.quiver.fixedUpdate(dt, this);
     this.specials.fixedUpdate(dt, this, (target, amount) => this.powers.touch(target, amount));
   }
 
   destroy(): void {
     this.powers.destroy();
+    this.artifacts.destroy();
   }
 
   takeHit({ amount, direction, from }: Hit): HitOutcome {
@@ -218,10 +266,11 @@ export class Player implements Combatant {
       return 'parried';
     }
     this.lastFoe = from ?? null;
-    this.parts.vitals.damage(Math.max(1, Math.round(amount * this.powers.damageTaken)));
+    this.artifacts.suffer(Math.max(1, Math.round(amount * this.powers.damageTaken)));
     this.combat.protect(player.hurtInvulnerability);
     this.motor.push(direction * player.hurtPush.x, player.hurtPush.y);
     this.machine.change(this.parts.vitals.health.isEmpty ? 'dead' : 'hurt');
+    if (!this.parts.vitals.health.isEmpty) this.artifacts.onHurt();
     return 'damaged';
   }
 
@@ -234,7 +283,7 @@ export class Player implements Combatant {
   touchSpikes(): void {
     const { combatConfig, vitals, bus } = this.parts;
     this.lastFoe = 'spikes';
-    if (!vitals.debugInvincible) vitals.damage(combatConfig.spikes.damage);
+    if (!vitals.debugInvincible) this.artifacts.suffer(combatConfig.spikes.damage);
     this.combat.protect(combatConfig.player.hurtInvulnerability);
     this.motor.push(0, 0);
     bus.emit('player:spiked', { x: this.x, y: this.y });

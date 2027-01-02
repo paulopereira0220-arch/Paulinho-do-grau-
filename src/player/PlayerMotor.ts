@@ -40,6 +40,8 @@ export class PlayerMotor {
   constructor(
     private readonly config: PlayerConfig,
     private readonly body: PhysicsBody,
+    /** Parte da espera do dash que sobra com os artefatos. */
+    private readonly dashPace: () => number = () => 1,
   ) {
     const height = config.jumpHeight + config.jumpClearance;
     ({ gravity: this.gravity, jumpSpeed: this.jumpSpeed } = jumpPhysics(height, config.timeToApex));
@@ -70,7 +72,7 @@ export class PlayerMotor {
   }
 
   get dashWait(): Wait {
-    return { left: this.dashCooldown, total: this.config.dash.cooldown };
+    return { left: this.dashCooldown, total: this.config.dash.cooldown * this.dashPace() };
   }
 
   get isDashing(): boolean {
@@ -172,7 +174,7 @@ export class PlayerMotor {
     if (!this.onFloor) this.airDashReady = false;
     this.dashRemaining = duration;
     this.invulnerability = invulnerability;
-    this.dashCooldown = cooldown;
+    this.dashCooldown = cooldown * this.dashPace();
     this.velocityY = 0;
   }
 

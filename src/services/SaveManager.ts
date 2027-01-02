@@ -3,7 +3,7 @@ import { list, nullable, num, obj, oneOf, str } from '../data/schema';
 import { STARTING_ABILITIES } from '../abilities/abilities';
 import { STARTING_SWORD, type Progress } from './GameState';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 const STORAGE_KEY = 'paulinho-do-grau.save';
 const TEXT_PREFIX = 'PAULINHO:';
 
@@ -74,6 +74,11 @@ const MIGRATIONS: Record<number, Migration> = {
       },
     };
   },
+  // Na versão 7 chegaram os arcos, os artefatos e as poções. Os anéis saem das marcas dos chefes, que já existiam.
+  6: (data) => {
+    const fresh = { bows: [], bow: null, artifacts: [], worn: [], potions: 0 };
+    return { version: 7, progress: { ...(data.progress as Progress), ...fresh } };
+  },
 };
 
 const progressSchema = obj({
@@ -91,6 +96,11 @@ const progressSchema = obj({
   coins: num(0),
   swords: list(str()),
   sword: str(),
+  bows: list(str()),
+  bow: nullable(str()),
+  artifacts: list(str()),
+  worn: list(str()),
+  potions: num(0),
   blessings: list(oneOf(blessingsConfig.map(({ id }) => id))),
   shrines: list(str()),
   heard: list(str()),

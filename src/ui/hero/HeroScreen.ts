@@ -1,17 +1,20 @@
-import { swordsConfig } from '../../data';
 import type { Services } from '../../services';
 import { el } from '../dom';
 import { coinPicture, countUp } from './coin';
 import { ProfilePage } from './ProfilePage';
+import { RingsPage } from '../rings/RingsPage';
+import { createItems } from './shopItems';
 import { ShopPage } from './ShopPage';
 
-export type HeroTab = 'profile' | 'shop';
+export type HeroTab = 'profile' | 'shop' | 'rings';
 
-/** Página do Paulinho, com duas abas: o perfil (com as espadas dele) e a loja. */
+/** Página do Paulinho, com três abas: o perfil (com a mochila), a loja e os anéis dos chefes. */
 export class HeroScreen {
   readonly element: HTMLElement;
   private readonly profile: ProfilePage;
   private readonly shop: ShopPage;
+  private readonly rings: RingsPage;
+  private readonly items: ReturnType<typeof createItems>;
   private readonly coins = el('b', '', '0');
   private readonly purse = el('div', 'hero-purse', coinPicture(), this.coins);
   private readonly tabs = new Map<HeroTab, HTMLButtonElement>();
@@ -25,8 +28,13 @@ export class HeroScreen {
     onClose: () => void,
   ) {
     const { bus } = services;
-    this.profile = new ProfilePage(services, () => this.show('shop'));
-    this.shop = new ShopPage(services);
+    this.items = createItems(services.armory);
+    this.profile = new ProfilePage(services, this.items, (section) => {
+      this.shop.open(section);
+      this.show('shop');
+    });
+    this.shop = new ShopPage(services, this.items);
+    this.rings = new RingsPage(services);
     const close = el('button', 'hero-close', '×');
     close.type = 'button';
     close.setAttribute('aria-label', 'Fechar');
@@ -37,12 +45,19 @@ export class HeroScreen {
       el(
         'header',
         'hero-header',
-        el('nav', 'hero-tabs', this.addTab('profile', 'Perfil'), this.addTab('shop', 'Loja')),
+        el(
+          'nav',
+          'hero-tabs',
+          this.addTab('profile', 'Perfil'),
+          this.addTab('shop', 'Loja'),
+          this.addTab('rings', 'Conquistas'),
+        ),
         this.purse,
         close,
       ),
       this.profile.element,
       this.shop.element,
+      this.rings.element,
     );
     this.element.hidden = true;
     bus.on('coins:changed', ({ amount, gained }) => countUp(this.coins, amount, gained === 0 || !this.isOpen));
@@ -51,7 +66,16 @@ export class HeroScreen {
       void this.purse.offsetWidth;
       this.purse.classList.add('is-short');
     });
-    for (const event of ['sword:bought', 'sword:equipped'] as const) bus.on(event, () => this.refresh());
+    for (const event of [
+      'sword:bought',
+      'sword:equipped',
+      'bow:bought',
+      'bow:equipped',
+      'artifact:bought',
+      'artifact:worn',
+      'potion:bought',
+    ] as const)
+      bus.on(event, () => this.refresh());
   }
 
   get isOpen(): boolean {
@@ -77,19 +101,24 @@ export class HeroScreen {
     for (const [name, button] of this.tabs) button.classList.toggle('is-active', name === tab);
     this.profile.element.hidden = tab !== 'profile';
     this.shop.element.hidden = tab !== 'shop';
-    this.profile.open();
-    this.shop.open();
+    this.rings.element.hidden = tab !== 'rings';
+    if (tab === 'profile') this.profile.open();
+    else if (tab === 'shop') this.shop.open();
+    else this.rings.open();
     this.refresh();
   }
 
   private refresh(): void {
     if (!this.isOpen) return;
     const { armory } = this.services;
-    const next = swordsConfig.some((sword) => !armory.owns(sword) && sword.price <= armory.coins);
+    const next = Object.values(this.items)
+      .flat()
+      .some((item) => !item.stock && !item.isOwned() && item.price <= armory.coins);
     // Um ponto vermelho avisa que já dá para comprar alguma coisa.
     this.tabs.get('shop')!.classList.toggle('has-news', next);
-    this.profile.refresh();
-    this.shop.refresh();
+    if (this.tab === 'profile') this.profile.refresh();
+    else if (this.tab === 'shop') this.shop.refresh();
+    else this.rings.refresh();
   }
 
   private addTab(tab: HeroTab, label: string): HTMLButtonElement {
@@ -106,6 +135,6 @@ export class HeroScreen {
     this.last = now;
     this.time += dt;
     if (this.tab === 'profile') this.profile.paint(this.time, dt);
-    else this.shop.paint(this.time);
+    else if (this.tab === 'shop') this.shop.paint(this.time);
   };
 }

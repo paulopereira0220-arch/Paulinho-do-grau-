@@ -4,6 +4,7 @@ import { loadEnemyArt } from './enemies/sprites/enemyArt';
 import { loadFiendArt } from './enemies/fiend/fiendArt';
 import { loadShotArt } from './enemies/projectiles/shotArt';
 import { loadHeroArt } from './player/sprites/heroArt';
+import { loadLootArt } from './weapons/lootArt';
 import { loadSwordArt } from './weapons/swordArt';
 import { loadValeArt } from './world/vale/valeArt';
 import { loadVomitArt } from './world/vomit/vomitArt';
@@ -11,6 +12,7 @@ import { loadWidowArt } from './enemies/widow/widowArt';
 import { ErrorLog } from './services/ErrorLog';
 import './ui/styles.css';
 import './ui/hero/hero.css';
+import './ui/rings/rings.css';
 
 // Primeiro de tudo, para também registrar erros da abertura.
 const errors = new ErrorLog(window);
@@ -38,6 +40,7 @@ await Promise.all([
   loadShotArt(),
   loadHeroArt(),
   loadSwordArt(),
+  loadLootArt(),
   loadValeArt(),
   loadVomitArt(),
   loadWidowArt(),

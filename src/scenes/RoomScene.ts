@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import { FixedStepper, STEP_SECONDS } from '../core/FixedStepper';
 import { GameCamera } from '../core/GameCamera';
 import { CombatSystem } from '../core/combat/CombatSystem';
-import { cameraConfig, combatConfig, playerConfig } from '../data';
+import { cameraConfig, combatConfig, playerConfig, ringsConfig } from '../data';
 import { AshMotes } from '../effects/AshMotes';
+import { ArrowsView } from '../effects/ArrowsView';
 import { BlessingsView } from '../effects/BlessingsView';
 import { CoinShower } from '../effects/CoinShower';
 import { CombatEffects } from '../effects/CombatEffects';
@@ -13,6 +14,7 @@ import { Feasting } from '../effects/Feasting';
 import { Melting } from '../effects/Melting';
 import { MovementEffects } from '../effects/MovementEffects';
 import { SpecialsView } from '../effects/SpecialsView';
+import { RingDrop } from '../effects/RingDrop';
 import { Summoning } from '../effects/Summoning';
 import type { Enemy, EnemyParts } from '../enemies/Enemy';
 import { createEnemy, type SpawnedEnemy } from '../enemies/createEnemy';
@@ -84,6 +86,8 @@ export class RoomScene extends Phaser.Scene {
   private coins!: CoinShower;
   private specials!: SpecialsView;
   private blessed!: BlessingsView;
+  private arrows!: ArrowsView;
+  private rings!: RingDrop;
   private canUse = false;
   private projectiles!: Projectiles;
   private projectilesView!: ProjectilesView;
@@ -159,6 +163,10 @@ export class RoomScene extends Phaser.Scene {
       vitals,
       system,
       sword: () => armory.equipped,
+      bow: () => armory.bow,
+      worn: (id) => armory.wears(id),
+      snuff: () => armory.snuffCandle(),
+      loot: (coins) => armory.grant(coins),
       blessed: (id) => blessings.has(id),
       solidAt,
     });
@@ -195,6 +203,8 @@ export class RoomScene extends Phaser.Scene {
     this.coins = new CoinShower(this, bus, solidAt);
     this.specials = new SpecialsView(this, bus, () => this.player.strikes);
     this.blessed = new BlessingsView(this, bus, this.player);
+    this.arrows = new ArrowsView(this, bus, () => this.player.arrows);
+    this.rings = new RingDrop(this, bus, solidAt);
     this.hitStop = 0;
     this.frozen = false;
     this.devouring = null;
@@ -261,6 +271,8 @@ export class RoomScene extends Phaser.Scene {
     this.coins.render(actorDt, { x, y });
     this.specials.render(actorDt, actorAlpha, { x, y, facing: this.player.facing }, actors);
     this.blessed.render(actorDt, actorAlpha, { x, y });
+    this.arrows.render(actorDt, actorAlpha, { x, y });
+    this.rings.render(dt, { x, y });
     this.props.render(dt, { x, y });
     this.aimCamera(x, y, dt);
     this.scenery.update({ x, y }, dt);
@@ -387,8 +399,15 @@ export class RoomScene extends Phaser.Scene {
       view.destroy();
       // Segunda forma do chefe: entra no mesmo lugar, e a luta continua.
       if (enemy.heir) this.addEnemy({ ...data, kind: enemy.heir }, horde, { x: enemy.x, y: enemy.y });
-      else if (data.once) this.exploration.openPortal(enemy.x);
+      else if (data.once) this.reward(data.once, enemy);
     }
+  }
+
+  /** O chefe se desfez: fica o anel dele, e o portal se abre. */
+  private reward(flag: string, { x, y }: Enemy): void {
+    this.exploration.openPortal(x);
+    const ring = ringsConfig.find((one) => one.flag === flag);
+    if (ring) this.services.bus.emit('ring:dropped', { id: ring.id, x, y, side: this.player.x < x ? -1 : 1 });
   }
 
   private leave(door: DoorData): void {
@@ -499,6 +518,7 @@ export class RoomScene extends Phaser.Scene {
         const lines = bossLines(this.services.state, boss, scene, this.room.map !== null);
         bus.emit('npc:talk', { lines });
       }),
+      bus.on('bow:equipped', () => this.announceActions()),
       bus.on('portal:entered', ({ flag, first }) => this.crossPortal(flag, first)),
       bus.on('cinema:skip', () => (this.skipCinema = true)),
       bus.on('debug:hitboxes', ({ visible }) => this.showHitboxes(visible)),
@@ -517,6 +537,8 @@ export class RoomScene extends Phaser.Scene {
       this.coins.destroy();
       this.specials.destroy();
       this.blessed.destroy();
+      this.arrows.destroy();
+      this.rings.destroy();
       this.player.destroy();
       this.props.destroy();
       this.summoning.destroy();
@@ -531,7 +553,9 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private announceActions(): void {
-    const ready = this.canUse ? [...ENABLED_ACTIONS, 'interact' as const] : ENABLED_ACTIONS;
+    const ready = [...ENABLED_ACTIONS];
+    if (this.services.armory.bow) ready.push('shoot');
+    if (this.canUse) ready.push('interact');
     this.services.bus.emit('input:enabled', { actions: this.allButtonsVisible ? ACTIONS : ready });
   }
 }

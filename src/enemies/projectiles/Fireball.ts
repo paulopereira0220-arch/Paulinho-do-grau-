@@ -19,6 +19,7 @@ const attackOf = (damage: number, size: number): AttackConfig => ({
 
 /** Bola de fogo, caveira, ácido, mosca ou sangue. As garras a destroem, e o aparo a devolve para quem atirou. */
 export class Fireball implements Projectile {
+  readonly isShot = true;
   readonly isCounterOpen = false;
   readonly isExecutable = false;
   team: Team = 'enemy';

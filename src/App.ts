@@ -57,7 +57,7 @@ export class App {
       save: new SaveManager(() => window.localStorage),
       armory: new Armory(state, bus),
       blessings: new Blessings(state, bus),
-      vitals: new Vitals(combatConfig, bus),
+      vitals: new Vitals(combatConfig, bus, state),
       router: new RoomRouter(rooms, state, bus),
       pause: new PauseController(bus, input),
       audio: new AudioManager(audioConfig, bus),
@@ -90,6 +90,10 @@ export class App {
       params.get('debug') === '1',
     );
 
+    bus.on('artifact:worn', () => {
+      this.services.vitals.setBonus(state.bonusHealth);
+      this.services.vitals.announce();
+    });
     for (const event of ['room:entered', 'save:request'] as const) bus.on(event, () => this.saveGame());
 
     // Espera o quadro acabar: a sala não pode ser fechada no meio do próprio desenho.
@@ -213,6 +217,7 @@ export class App {
     const saved = this.loadSave();
     if (saved) this.services.state.restore(saved);
     else this.services.state.reset();
+    this.services.vitals.setBonus(this.services.state.bonusHealth);
     this.savingEnabled = saved !== null;
     this.services.pause.set('menu', false);
     this.services.pause.set('hero', false);

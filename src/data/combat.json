@@ -82,6 +82,21 @@
       "hitStop": 0.08
     }
   },
+  "bow": {
+    "windup": 0.2,
+    "active": 0.06,
+    "recovery": 0.2,
+    "height": 35,
+    "aimRange": 460,
+    "aimAngle": 0.75,
+    "fan": 0.14,
+    "size": 14,
+    "life": 1.6,
+    "dropAfter": 0.45,
+    "gravity": 420,
+    "stuckTime": 1.1,
+    "blastRadius": 52
+  },
   "healing": {
     "flasks": 2,
     "amount": 35,

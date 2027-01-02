@@ -59,11 +59,11 @@ export class Hud {
     this.slots.get('heal')!.element.append(this.flasks);
     this.panel.append(this.ashes);
 
-    bus.on('player:vitals', ({ health, maxHealth, fervor, maxFervor, dimensionalCost, flasks }) => {
+    bus.on('player:vitals', ({ health, maxHealth, fervor, maxFervor, dimensionalCost, flasks, potions }) => {
       this.health.style.height = `${(health / maxHealth) * 100}%`;
       this.fervor.style.height = `${(fervor / maxFervor) * 100}%`;
-      this.flasks.textContent = `${flasks}`;
-      this.slots.get('heal')!.element.classList.toggle('is-empty', flasks === 0);
+      this.flasks.textContent = `${flasks + potions}`;
+      this.slots.get('heal')!.element.classList.toggle('is-empty', flasks + potions === 0);
       // O Corte não tem tempo: o quadrado vai acendendo conforme o fervor chega.
       const cut = this.slots.get('dimensional')!.element;
       cut.style.setProperty('--missing', `${Math.max(0, 1 - fervor / dimensionalCost)}`);

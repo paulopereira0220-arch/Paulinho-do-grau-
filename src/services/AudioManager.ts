@@ -1,4 +1,4 @@
-import type { AudioConfig, DialogueLine, SwordId } from '../data';
+import type { ArtifactId, AudioConfig, DialogueLine, SwordId } from '../data';
 import type { ShotLook } from '../enemies/projectiles/Projectile';
 import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { EventBus } from './EventBus';
@@ -42,6 +42,7 @@ const BEAT_SOUNDS: Partial<Record<SwordId, string>> = {
   spider: 'swordHeavy',
 };
 
+const STIR_SOUNDS: Partial<Record<ArtifactId, string>> = { candle: 'bellLow', crown: 'rip' };
 const SHOT_SOUNDS: Partial<Record<ShotLook, string>> = { fly: 'buzz', gore: 'spit' };
 const VOICES: Record<DialogueLine['who'], string> = {
   hero: 'voiceHero',
@@ -106,6 +107,21 @@ export class AudioManager {
       for (const sound of ['coin', 'altar']) this.play(sound);
     });
     bus.on('sword:equipped', () => this.play('parry'));
+    for (const event of ['bow:bought', 'artifact:bought'] as const)
+      bus.on(event, () => {
+        for (const sound of ['coin', 'altar']) this.play(sound);
+      });
+    bus.on('potion:bought', () => this.play('heal'));
+    bus.on('bow:equipped', () => this.play('bowDraw'));
+    bus.on('artifact:worn', ({ on }) => this.play(on ? 'heartbeat' : 'ui'));
+    bus.on('artifact:stirred', ({ id }) => this.play(STIR_SOUNDS[id] ?? 'heal'));
+    bus.on('arrow:shot', () => this.play('arrow'));
+    bus.on('arrow:stuck', () => this.play('arrowStuck'));
+    bus.on('arrow:blast', () => this.play('slam'));
+    bus.on('ring:dropped', () => this.play('bellHigh'));
+    bus.on('ring:won', () => {
+      for (const sound of ['bell', 'bellLow', 'altar']) this.play(sound);
+    });
     bus.on('shop:refused', () => this.play('denied'));
     bus.on('coins:changed', ({ gained }) => {
       if (gained > 0) this.play('coin');

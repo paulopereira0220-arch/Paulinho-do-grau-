@@ -8,6 +8,7 @@ export interface Wait {
   total: number;
 }
 
-export type Waits = Record<HudAbility, Wait>;
+/** A flecha mostra a espera no próprio botão. */
+export type Waits = Record<HudAbility | 'shoot', Wait>;
 
 export const NO_WAIT: Wait = { left: 0, total: 1 };

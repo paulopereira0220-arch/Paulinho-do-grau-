@@ -3,6 +3,13 @@ import { Health } from '../core/components/Health';
 import type { CombatConfig } from '../data';
 import type { EventBus } from './EventBus';
 
+/** Poções compradas. Ficam no save; aqui só se gasta. */
+export interface PotionBag {
+  readonly potions: number;
+  usePotion(): void;
+}
+const NO_POTIONS: PotionBag = { potions: 0, usePotion: () => undefined };
+
 /** Vida e fervor do jogador. Ficam fora da sala, para não se perderem ao trocar de sala. */
 export class Vitals {
   /** Ligado só pelo menu de debug. */
@@ -14,10 +21,12 @@ export class Vitals {
   constructor(
     private readonly config: CombatConfig,
     private readonly bus: EventBus,
+    private readonly bag: PotionBag = NO_POTIONS,
   ) {
     this.health = new Health(config.player.maxHealth);
     this.fervor = new Fervor(config.player.maxFervor);
     this.flaskCount = config.healing.flasks;
+    bus.on('potion:bought', () => this.announce());
   }
 
   /** Vida máxima: a do começo mais a que os segredos deram. */
@@ -28,6 +37,12 @@ export class Vitals {
   damage(amount: number): void {
     this.health.damage(amount);
     this.announce();
+  }
+
+  /** Escapou por pouco: fica com exatamente esta vida. */
+  cling(amount: number): void {
+    this.health.raiseTo(amount);
+    this.damage(Math.max(0, this.health.current - amount));
   }
 
   gainFervor(amount: number): void {
@@ -45,13 +60,19 @@ export class Vitals {
     return this.flaskCount;
   }
 
+  get potions(): number {
+    return this.bag.potions;
+  }
+
   get canDrink(): boolean {
-    return this.flaskCount > 0 && this.health.current < this.health.max;
+    return this.flaskCount + this.potions > 0 && this.health.current < this.health.max;
   }
 
   drink(): void {
     if (!this.canDrink) return;
-    this.flaskCount--;
+    // Os frascos voltam no altar; as poções custam moedas. Por isso os frascos vão primeiro.
+    if (this.flaskCount > 0) this.flaskCount--;
+    else this.bag.usePotion();
     this.health.heal(this.config.healing.amount);
     this.announce();
   }
@@ -96,6 +117,7 @@ export class Vitals {
       maxFervor: this.fervor.max,
       dimensionalCost: this.config.dimensional.cost,
       flasks: this.flaskCount,
+      potions: this.potions,
       maxFlasks: this.config.healing.flasks,
     });
   }

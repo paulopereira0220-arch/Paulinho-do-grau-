@@ -7,6 +7,7 @@ import { el } from './dom';
 import { HeroScreen, type HeroTab } from './hero/HeroScreen';
 import { Hud } from './Hud';
 import { MapScreen } from './MapScreen';
+import { RingWon } from './rings/RingWon';
 import { PauseScreen } from './PauseScreen';
 import { FilmPlayer } from './film/FilmPlayer';
 import { TalkPanel } from './talk/TalkPanel';
@@ -38,6 +39,7 @@ export class UiRoot {
   private readonly blessing: BlessingScreen;
   private readonly talk: TalkPanel;
   private readonly film: FilmPlayer;
+  private readonly ringWon: RingWon;
   private readonly bagButton = el('button', 'pause-button bag-button');
   /** Nome do golpe especial, que aparece quando ele sai. */
   private readonly special = el('p', 'special-name');
@@ -87,6 +89,7 @@ export class UiRoot {
       el('p', 'rotate-text', 'Gire o celular para jogar deitado'),
     );
     this.hud = new Hud(bus);
+    this.ringWon = new RingWon(bus);
     parent.append(
       this.hud.element,
       this.mapButton,
@@ -94,6 +97,7 @@ export class UiRoot {
       this.pauseButton,
       this.hint,
       this.special,
+      this.ringWon.element,
       this.cinema,
       this.fallen,
       this.title.element,
@@ -120,6 +124,9 @@ export class UiRoot {
     bus.on('special:cast', ({ id }) => this.showSpecial(id));
     bus.on('blessing:offered', ({ shrine, choices }) => {
       if (this.mode === 'game') this.blessing.open(shrine, choices);
+    });
+    bus.on('artifact:stirred', ({ id }) => {
+      if (id === 'candle') this.showToast('A vela salvou você. Ela acende de novo no altar');
     });
     bus.on('npc:talk', ({ lines }) => this.talk.open(lines));
     bus.on('film:prepare', ({ film }) => void this.film.prepare(film).catch(() => undefined));
@@ -184,6 +191,7 @@ export class UiRoot {
     this.blessing.close();
     this.talk.close();
     this.film.close();
+    this.ringWon.hide();
     this.endCinema();
     if (mode === 'title') this.title.open();
     else this.title.close();

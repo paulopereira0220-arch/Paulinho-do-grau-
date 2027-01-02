@@ -5,6 +5,7 @@ import type { Projectile } from './Projectile';
 
 /** Poça de ácido: fica no chão por um tempo e queima quem pisa. A resposta é sair de cima. */
 export class Puddle implements Projectile {
+  readonly isShot = true;
   readonly kind = 'puddle';
   readonly team = 'enemy';
   readonly bleeds = false;

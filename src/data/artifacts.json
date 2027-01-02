@@ -1,0 +1,14 @@
+{
+  "limit": 2,
+  "items": [
+    { "id": "feather", "name": "Pena do Corvo Cego", "text": "Os olhos dela enxergam o golpe antes de você.", "effect": "O Dash recarrega quase duas vezes mais rápido.", "price": 400, "tone": "#a05af0", "amount": 0.55 },
+    { "id": "miser", "name": "Mão do Avarento", "text": "Foi cortada, mas não largou a moeda.", "effect": "Ganha 50% mais moedas de cada inimigo.", "price": 500, "tone": "#e0a030", "amount": 1.5 },
+    { "id": "fang", "name": "Colar de Presas", "text": "Cada dente ainda tem sede.", "effect": "Cada inimigo morto devolve 4 de vida.", "price": 700, "tone": "#e03030", "amount": 4 },
+    { "id": "claw", "name": "Garra do Carrasco", "text": "Não sai da mão. Nem precisa.", "effect": "O Agarrão volta em 3 segundos, e não em 5.", "price": 800, "tone": "#d8402a", "amount": 0.6 },
+    { "id": "crown", "name": "Coroa de Espinhos", "text": "Quem encosta em você também sangra.", "effect": "Ao ser ferido, espinhos causam 14 de dano em quem está perto.", "price": 900, "tone": "#c02a2a", "amount": 14 },
+    { "id": "chalice", "name": "Cálice das Almas", "text": "Nunca esvazia. Nunca para de gritar.", "effect": "Os golpes enchem 40% mais fervor.", "price": 1000, "tone": "#b060ff", "amount": 1.4 },
+    { "id": "heart", "name": "Coração Acorrentado", "text": "Era de um gigante. Agora bate por você.", "effect": "Aumenta a vida máxima em 30.", "price": 1300, "tone": "#e03a4a", "amount": 30 },
+    { "id": "candle", "name": "Vela da Última Reza", "text": "Enquanto a chama viver, você também vive.", "effect": "Um golpe mortal deixa você com 30 de vida. Acende de novo no altar.", "price": 1800, "tone": "#ffa030", "amount": 30 }
+  ],
+  "potion": { "name": "Poção de vida", "text": "Sangue de alguém que não vai mais precisar.", "effect": "Cura igual a um frasco. O botão Curar usa primeiro os frascos do altar.", "price": 10, "carry": 5, "tone": "#ff3a30" }
+}
