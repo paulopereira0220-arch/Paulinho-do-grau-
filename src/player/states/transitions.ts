@@ -48,8 +48,11 @@ export function tryHeal({ config, input, motor, combat }: PlayerContext): Player
   return combat.vitals.canDrink ? 'heal' : null;
 }
 
-export function tryGrab({ config, input, motor, combat }: PlayerContext): PlayerStateName | null {
-  if (!motor.onFloor || !input.wasPressedWithin('grab', config.inputBuffer)) return null;
+export function tryGrab(
+  { config, input, motor, combat }: PlayerContext,
+  buffer = config.inputBuffer,
+): PlayerStateName | null {
+  if (!motor.onFloor || !input.wasPressedWithin('grab', buffer)) return null;
   input.consume('grab');
   return combat.canGrab ? 'grab' : null;
 }

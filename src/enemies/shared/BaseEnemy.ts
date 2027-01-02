@@ -322,6 +322,27 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
     return this.parts.solidAt(front, this.y + 4) && !this.parts.solidAt(front, this.y - 8);
   }
 
+  /** Linha livre até o Paulinho, saindo desta altura do corpo? */
+  hasSight(fromHeight: number): boolean {
+    const { player, solidAt } = this.parts;
+    const [fromX, fromY] = [this.x, this.y + fromHeight];
+    const [dx, dy] = [player.x - fromX, player.y - 20 - fromY];
+    const steps = Math.ceil(Math.hypot(dx, dy) / 8);
+    for (let i = 1; i < steps; i++) if (solidAt(fromX + (dx * i) / steps, fromY + (dy * i) / steps)) return false;
+    return true;
+  }
+
+  /** Altura do chão mais próximo embaixo dele. */
+  floorBelow(): number {
+    return this.floorUnder(this.x, this.y);
+  }
+
+  floorUnder(x: number, from: number): number {
+    let y = Math.floor(from / 8) * 8;
+    for (let i = 0; i < 60 && !this.parts.solidAt(x, y); i++) y += 8;
+    return y;
+  }
+
   private standsAt(x: number, floor: number): boolean {
     return this.parts.solidAt(x, floor + 4) && !this.parts.solidAt(x, floor - 8);
   }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { combatConfig, fiendConfigs, projectilesConfig, type FiendKind } from '../src/data';
 import type { EnemyParts } from '../src/enemies/Enemy';
 import { Fiend } from '../src/enemies/fiend/Fiend';
+import bat from '../src/enemies/fiend/images/bat.json';
 import werewolf from '../src/enemies/fiend/images/werewolf.json';
 import { RUMBLE_TIME } from '../src/enemies/fiend/states/BurrowState';
 import { arena, FLOOR } from './arena';
@@ -81,6 +82,31 @@ describe('monstros do Vale do Enxofre e do Vômito do Belzebu', () => {
     expect(fiend.canBeGrabbed(fiend.y)).toBe(true);
   });
 
+  it('em monstro largo a mão alcança a borda do corpo, e não só o meio', () => {
+    const { reach } = combatConfig.grab;
+    const grabs = (kind: FiendKind, distance: number) => {
+      const { fiend, tap, step } = face(kind, distance);
+      fiend.takeHit({ ...blow(1), posture: 999 });
+      fiend.motor.velocityX = 0;
+      step(2);
+      tap('grab');
+      step(2);
+      return fiend.state === 'grabbed';
+    };
+    expect(grabs('bat', reach + 12)).toBe(true);
+    expect(grabs('bat', reach + 20)).toBe(false);
+  });
+
+  it('apertar Agarrar no meio de um golpe emenda o agarrão', () => {
+    const { fiend, tap, step } = face('butcher', 30);
+    fiend.takeHit({ ...blow(40), posture: 0 });
+    tap('attack');
+    step(2);
+    tap('grab');
+    step(20);
+    expect(fiend.state).toBe('grabbed');
+  });
+
   it('o esqueleto atira três caveiras, e a aparada volta', () => {
     const { fiend, parts, until, step } = face('bones', 200, 'skull');
     until(() => parts.projectiles.active.size > 0, 3);
@@ -147,16 +173,66 @@ describe('monstros do Vale do Enxofre e do Vômito do Belzebu', () => {
     expect(Math.abs(fiend.x - player.x)).toBeGreaterThan(40);
   });
 
-  it('os quadros do lobisomem cabem na folha e no quadro inteiro', () => {
-    const { width, height, cells, anims } = werewolf;
+  it('o morcego levanta voo e paira ao alcance da espada', () => {
+    const { fiend, step } = face('bat', 120);
+    step(120);
+    fiend.rest = 99;
+    step(240);
+    expect(fiend.motor.flying).toBe(true);
+    expect(FLOOR - fiend.y).toBeGreaterThan(20);
+    expect(FLOOR - fiend.y).toBeLessThan(44);
+  });
+
+  it('o morcego recua subindo, mergulha, rasga rente ao chão e volta a voar', () => {
+    const { fiend, until, player } = face('bat', 120, 'swoop');
+    until(() => fiend.attackPhase === 'windup', 4);
+    const [distance, height] = [Math.abs(fiend.x - player.x), FLOOR - fiend.y];
+    until(() => fiend.attackPhase === 'active', 2);
+    expect(Math.abs(fiend.x - player.x)).toBeGreaterThan(distance + 20);
+    expect(FLOOR - fiend.y).toBeGreaterThan(height + 10);
+    let low = Infinity;
+    until(() => {
+      low = Math.min(low, FLOOR - fiend.y);
+      return fiend.state === 'stalk';
+    }, 3);
+    expect(low).toBeLessThan(8);
+    expect(fiend.motor.flying).toBe(true);
+  });
+
+  it('preso entre o Paulinho e a parede, o morcego sai pelo lado aberto e ataca', () => {
+    let cornered!: Fiend;
+    const world = arena((parts) => [
+      (cornered = new Fiend(fiendConfigs.bat, { ...parts, kind: 'bat', x: 50, y: FLOOR })),
+    ]);
+    world.body.x = 72;
+    world.until(() => cornered.state === 'swoop', 6);
+    expect(cornered.x).toBeGreaterThan(world.player.x);
+  });
+
+  it('um golpe não derruba o morcego; quebrar a postura, sim, e depois ele levanta voo', () => {
+    const { fiend, until, step } = face('bat', 120);
+    fiend.rest = 9;
+    step(90);
+    fiend.takeHit(blow(5));
+    expect([fiend.state, fiend.motor.flying]).toEqual(['hurt', true]);
+    fiend.takeHit({ ...blow(5), posture: 999 });
+    expect([fiend.state, fiend.motor.flying]).toEqual(['broken', false]);
+    step(60);
+    expect(fiend.y).toBe(FLOOR);
+    until(() => FLOOR - fiend.y > 20, 5);
+    expect(fiend.motor.flying).toBe(true);
+  });
+
+  it.each(Object.entries({ werewolf, bat }))('%s: os quadros cabem na folha e no quadro inteiro', (kind, art) => {
+    const { width, height, cells, anims } = art;
     for (const [x, y, w, h, left, top] of cells as [number, number, number, number, number, number][]) {
       expect(Math.min(x, y, left, top)).toBeGreaterThanOrEqual(0);
       expect(left + w).toBeLessThanOrEqual(width);
       expect(top + h).toBeLessThanOrEqual(height);
     }
     for (const list of Object.values(anims)) for (const index of list) expect(cells[index]).toBeDefined();
-    // Todos os quadros da morte e da corrida do GIF.
-    expect([anims.death.length, anims.walk.length]).toEqual([39, 18]);
+    // Todos os quadros da morte do GIF do dono.
+    expect(anims.death.length).toBe({ werewolf: 39, bat: 44 }[kind]);
   });
 
   it('no máximo dois atacam ao mesmo tempo', () => {

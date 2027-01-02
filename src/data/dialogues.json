@@ -461,6 +461,29 @@
     ]
   },
   {
+    "id": "bat1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "bat",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ouvi asas de couro. Foi um morcegão do campanário."
+      },
+      {
+        "who": "hero",
+        "text": "Morcego daquele tamanho não é bicho. É guarda-chuva com raiva."
+      },
+      {
+        "who": "ringer",
+        "text": "Antes de mergulhar ele recua e sobe. Passe por baixo com o dash, ou apare: sem equilíbrio, ele despenca."
+      }
+    ]
+  },
+  {
     "id": "butcher1",
     "group": "killer",
     "once": false,

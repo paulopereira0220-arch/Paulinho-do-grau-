@@ -67,6 +67,9 @@ export interface Captive extends Combatant {
   finish(direction: 1 | -1): void;
 }
 
+/** Largura de corpo para a qual o alcance da mão foi pensado. Nos mais largos ela conta até a borda, e não até o meio. */
+const SLIM_BODY = 24;
+
 const isCaptive = (fighter: Combatant): fighter is Captive => 'canBeGrabbed' in fighter;
 
 /** Crítico multiplica uma vez só, mesmo que existam dois motivos para ele. */
@@ -155,7 +158,8 @@ export class CombatSystem {
     for (const target of this.fighters) {
       if (target.team === from.team || !isCaptive(target) || !target.canBeGrabbed(from.y)) continue;
       const ahead = (target.x - from.x) * facing;
-      if (ahead > reach || ahead < -behindReach) continue;
+      const girth = Math.max(0, (target.hurtbox.width - SLIM_BODY) / 2);
+      if (ahead > reach + girth || ahead < -behindReach - girth) continue;
       const distance = ahead >= 0 ? ahead : reach - ahead;
       if (distance < bestDistance) [best, bestDistance] = [target, distance];
     }

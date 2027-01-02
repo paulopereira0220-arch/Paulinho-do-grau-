@@ -8,6 +8,7 @@ import bonesJson from './enemies/bones.json';
 import butcherJson from './enemies/butcher.json';
 import houndJson from './enemies/hound.json';
 import widowJson from './enemies/widow.json';
+import batJson from './enemies/bat.json';
 import werewolfJson from './enemies/werewolf.json';
 import wormJson from './enemies/worm.json';
 import bellRingerJson from './enemies/bellRinger.json';
@@ -377,7 +378,7 @@ const bellRingerSchema = obj({
 /** Um golpe de um monstro do Vale. `name` é também o nome da animação. */
 const fiendMoveShape = {
   name: str(),
-  kind: oneOf(['strike', 'cast', 'pounce', 'rush', 'burrow']),
+  kind: oneOf(['strike', 'cast', 'pounce', 'rush', 'burrow', 'swoop']),
   /** Distâncias do Paulinho em que ele serve. */
   near: num(0),
   far: num(1),
@@ -397,9 +398,9 @@ const fiendMoveShape = {
   /** Fila de colunas de ácido para a frente. */
   spout: nullable(obj({ count: num(1), from: num(), spacing: num(20), every: num(0), damage: num(0) })),
   speed: num(0),
-  /** Salto: tempo no ar. Investida: tempo tonto na parede. Debaixo da terra: tempo de perseguição. */
+  /** Salto e mergulho: tempo no ar. Investida: tempo tonto na parede. Debaixo da terra: tempo de perseguição. */
   time: num(0),
-  /** Salto: parte do voo em que as garras descem e começam a machucar. 0 = o voo inteiro. */
+  /** Salto e mergulho: parte do voo em que as garras descem e começam a machucar. 0 = o voo inteiro. */
   strikesAt: num(0, 1),
 };
 const fiendMove = obj(fiendMoveShape);
@@ -410,6 +411,8 @@ const fiendShape = {
   keep: num(0),
   /** Golpes comuns não o interrompem. */
   steady: bool(),
+  /** Voa: altura dos pés acima do chão do Paulinho, velocidade de subida e tempo de uma batida de asas. null = anda. */
+  flight: nullable(obj({ height: num(0), climb: num(1), beat: num(0.1) })),
   /** Começa trancado e acorda a esta distância. */
   dormant: nullable(obj({ distance: num(1), time: num(0.1) })),
   /** Agarrão: parte da vida em que a barra amarela enche e ele cede, e as medidas do corpo para a cena (core/combat/grabScript.ts). */
@@ -747,6 +750,7 @@ export const fiendConfigs = {
   bones: fiendSchema(bonesJson, 'enemies/bones'),
   worm: fiendSchema(wormJson, 'enemies/worm'),
   werewolf: fiendSchema(werewolfJson, 'enemies/werewolf'),
+  bat: fiendSchema(batJson, 'enemies/bat'),
 } as const;
 export const widowConfig = widowSchema(widowJson, 'enemies/widow');
 export type FiendKind = keyof typeof fiendConfigs;

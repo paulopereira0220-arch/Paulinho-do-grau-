@@ -15,10 +15,12 @@ import type { SharedStateName } from '../shared/types';
 import { BurrowState } from './states/BurrowState';
 import { CastState } from './states/CastState';
 import { DormantState } from './states/DormantState';
+import { HoverState } from './states/HoverState';
 import { PounceState } from './states/PounceState';
 import { RushState } from './states/RushState';
 import { StalkState } from './states/StalkState';
 import { StrikeState } from './states/StrikeState';
+import { SwoopState } from './states/SwoopState';
 import type { FiendState, FiendStateName } from './states/types';
 import { WakingState } from './states/WakingState';
 
@@ -26,6 +28,9 @@ import { WakingState } from './states/WakingState';
 const SAME_FLOOR = 70;
 /** Uma investida ou um salto precisam do mesmo chão. */
 const LEVEL = 24;
+/** Quanto o Paulinho pode estar acima ou abaixo de quem mergulha. */
+const SWOOP_ABOVE = 40;
+const SWOOP_BELOW = 170;
 
 /**
  * Monstros do Vale do Enxofre e do Vômito do Belzebu. Um código só para todos: os golpes de cada um são uma lista no seu arquivo
@@ -54,12 +59,13 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
     this.machine = new StateMachine<Fiend, FiendStateName | SharedStateName>(
       this,
       [
-        StalkState,
+        config.flight ? HoverState : StalkState,
         StrikeState,
         CastState,
         PounceState,
         RushState,
         BurrowState,
+        SwoopState,
         DormantState,
         WakingState,
         ...extra,
@@ -92,6 +98,16 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
 
   get isAsleep(): boolean {
     return this.state === 'dormant' || this.state === 'waking';
+  }
+
+  /** No ar por vontade própria, batendo as asas, não está caindo. */
+  override get isAirborne(): boolean {
+    return !this.motor.flying && super.isAirborne;
+  }
+
+  override brake(dt: number): void {
+    if (this.motor.flying) this.motor.fly(0, 0, dt);
+    else super.brake(dt);
   }
 
   override canBeGrabbed(floor: number): boolean {
@@ -155,6 +171,12 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
     return this.isAsleep;
   }
 
+  /** Quem voa aguenta um golpe no ar; aparado, quebrado ou agarrado, despenca. */
+  protected override force(name: SharedStateName): void {
+    if (name !== 'hurt') this.motor.flying = false;
+    super.force(name);
+  }
+
   protected override get flinches(): boolean {
     return !this.config.steady && this.attackPhase === null;
   }
@@ -173,6 +195,10 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
     if (distance < near || distance > far) return false;
     const height = Math.abs(this.parts.player.y - this.y);
     if (kind === 'cast') return true;
+    if (kind === 'swoop') {
+      const drop = this.parts.player.y - this.y;
+      return drop > -SWOOP_ABOVE && drop < SWOOP_BELOW && this.hasSight(-this.config.body.height / 2);
+    }
     if (kind === 'strike') return height < SAME_FLOOR;
     return height < LEVEL && this.hasPathTo(this.parts.player.x);
   }

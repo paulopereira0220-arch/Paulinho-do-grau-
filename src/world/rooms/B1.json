@@ -10,7 +10,7 @@
   ],
   "enemies": [
     {"kind": "werewolf", "x": 46, "y": 17, "once": null},
-    {"kind": "werewolf", "x": 68, "y": 17, "once": null}
+    {"kind": "werewolf", "x": 70, "y": 17, "once": null}
   ],
   "hordes": [],
   "props": [

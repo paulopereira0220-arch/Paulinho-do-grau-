@@ -3,6 +3,8 @@ import { PixelCanvas } from '../../art/PixelCanvas';
 import type { FiendKind } from '../../data';
 import { bodyPart, type BodyPart } from '../../effects/bodyPart';
 import { VICTIM_PARTS, type VictimPart } from '../sprites/victimParts';
+import bat from './images/bat.json';
+import batSheet from './images/bat.webp';
 import bones from './images/bones.json';
 import bonesSheet from './images/bones.webp';
 import butcher from './images/butcher.json';
@@ -37,6 +39,8 @@ interface FiendArt {
   cuts: Partial<Record<VictimPart, Box>>;
   hip: { x: number; y: number };
   barsHeight: number;
+  /** Morte desenhada de quem voa: linha do chão no quadro, e em que quadros o corpo cai até ela. */
+  plunge?: { ground: number; from: number; to: number };
   /** Cor da luz por trás do corpo, para um bicho preto não sumir no escuro. O desenho em si não muda. */
   backlight?: number;
 }
@@ -102,6 +106,21 @@ export const FIEND_ART: Record<FiendKind, FiendArt> = {
     },
     hip: { x: 76, y: 116 },
     barsHeight: 92,
+    backlight: 0xb0584a,
+  },
+  // GIFs do dono: references/morcego-*.gif. No agarrão, as asas saem junto com as pernas.
+  bat: {
+    url: batSheet,
+    atlas: bat,
+    cuts: {
+      held: [82, 82, 158, 186],
+      head: [195, 80, 222, 121],
+      legBack: [159, 150, 194, 186],
+      legFront: [195, 110, 257, 186],
+    },
+    hip: { x: 175, y: 128 },
+    barsHeight: 120,
+    plunge: { ground: 240, from: 11, to: 25 },
     backlight: 0xb0584a,
   },
 };

@@ -23,6 +23,7 @@
   },
   "keep": 76,
   "steady": true,
+  "flight": null,
   "dormant": {
     "distance": 104,
     "time": 0.75

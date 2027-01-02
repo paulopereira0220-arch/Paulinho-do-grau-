@@ -123,12 +123,7 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
 
   /** Há caminho livre até o jogador, sem plataforma ou parede no meio? */
   seesPlayer(): boolean {
-    const { player, solidAt } = this.parts;
-    const [fromX, fromY] = [this.x, this.y + this.config.shotFrom.y];
-    const [dx, dy] = [player.x - fromX, player.y - 20 - fromY];
-    const steps = Math.ceil(Math.hypot(dx, dy) / 8);
-    for (let i = 1; i < steps; i++) if (solidAt(fromX + (dx * i) / steps, fromY + (dy * i) / steps)) return false;
-    return true;
+    return this.hasSight(this.config.shotFrom.y);
   }
 
   /** Há uma plataforma na frente que dá para passar por cima? As paredes da sala não contam. */
@@ -137,17 +132,6 @@ export class Imp extends BaseEnemy<ImpConfig, ImpStateName> implements PackMembe
     const { solidAt } = this.parts;
     const blocked = solidAt(front, this.y - 1) || solidAt(front, this.y - 13) || solidAt(front, this.y - 25);
     return blocked && !solidAt(front, this.y - 90);
-  }
-
-  /** Altura do chão mais próximo embaixo dele. */
-  floorBelow(): number {
-    return this.floorUnder(this.x, this.y);
-  }
-
-  floorUnder(x: number, from: number): number {
-    let y = Math.floor(from / 8) * 8;
-    for (let i = 0; i < 60 && !this.parts.solidAt(x, y); i++) y += 8;
-    return y;
   }
 
   scare(): void {

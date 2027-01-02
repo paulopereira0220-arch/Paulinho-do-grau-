@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { playerConfig } from '../src/data';
+import { fiendConfigs, playerConfig, type FiendKind } from '../src/data';
 import { EventBus } from '../src/services/EventBus';
 import { GameState } from '../src/services/GameState';
 import { RoomRouter } from '../src/services/RoomRouter';
-import { isSolid, parseRoom, TILE_SIZE } from '../src/world/roomData';
+import { isSolid, isSolidAt, parseRoom, TILE_SIZE } from '../src/world/roomData';
 import { rooms, START_ROOM_ID } from '../src/world/roomRegistry';
 
 const all = [...rooms.values()];
@@ -41,6 +41,17 @@ describe('salas', () => {
       for (const { x, y } of [...room.enemies, ...born]) {
         expect(isSolid(room, x, y)).toBe(false);
         expect(isSolid(room, x, y + 1)).toBe(true);
+      }
+    });
+
+    it('os monstros grandes cabem onde nascem', () => {
+      for (const { kind, x, y } of room.enemies) {
+        if (!(kind in fiendConfigs)) continue;
+        const { width, height } = fiendConfigs[kind as FiendKind].body;
+        const [middle, floor] = [(x + 0.5) * TILE_SIZE, (y + 1) * TILE_SIZE];
+        for (const at of [middle - width / 2 + 1, middle + width / 2 - 1])
+          for (let up = 1; up < height; up += 8)
+            expect(isSolidAt(room, at, floor - up), `${kind} em ${x},${y}`).toBe(false);
       }
     });
 

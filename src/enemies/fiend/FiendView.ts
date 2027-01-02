@@ -40,6 +40,8 @@ export class FiendView implements EnemyView {
   private time = 0;
   private stateKey = '';
   private dying = 0;
+  /** De onde caiu, e a altura do chão embaixo. */
+  private fallen: { from: number; floor: number } | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -126,6 +128,8 @@ export class FiendView implements EnemyView {
     const once = (name: string, progress: number) => fiendFrame(kind, name, Math.min(0.999, progress));
     if (state === 'dormant' || state === 'waking') return 'shut-0';
     if (state === 'dying' && hasAnimation(kind, 'death')) return once('death', this.dying / FALLING_PART);
+    // Derrubado do ar, cai de asas abertas até bater no chão.
+    if (fiend.isAirborne && hasAnimation(kind, 'fall')) return 'fall-0';
     if (state === 'hurt') return once('hurt', time / fiend.config.hurtTime);
     if (state === 'dying' || state === 'grabbed') return 'hurt-0';
     if (state === 'stunned') return loop('stunned', 7);
@@ -136,9 +140,11 @@ export class FiendView implements EnemyView {
     if (attackPhase === 'recovery') return once(`${move.name}End`, attackProgress);
     if (attackPhase === 'active') {
       if (state === 'rush') return loop(move.name, 14);
+      if (state === 'swoop') return once(move.name, attackProgress);
       if (state === 'pounce') return fiend.step === LANDED ? `${move.name}End-0` : once(move.name, time / move.time);
       return once(blow, attackProgress);
     }
+    if (fiend.config.flight) return fiendFrame(kind, 'fly', fiend.clock / fiend.config.flight.beat);
     return Math.abs(fiend.motor.velocityX) > 8 ? loop('walk', 6 + fiend.config.walkSpeed / 9) : loop('idle', 7);
   }
 
@@ -177,6 +183,17 @@ export class FiendView implements EnemyView {
     return new GrabbedBody(this.scene, victim, this.stage.bus, this.stage.solidAt);
   }
 
+  /** Quem morre voando: a queda do desenho e a da sala terminam juntas no chão. */
+  private plunge(y: number): void {
+    const { plunge, atlas } = FIEND_ART[this.kind];
+    if (!plunge) return;
+    this.fallen ??= { from: y, floor: this.fiend.floorBelow() };
+    const { from, floor } = this.fallen;
+    const frame = (this.dying / FALLING_PART) * fiendFrames(this.kind, 'death');
+    const fall = Phaser.Math.Clamp((frame - plunge.from) / (plunge.to - plunge.from), 0, 1) ** 2;
+    this.image.setY(Math.round(from + (floor - (plunge.ground - atlas.originY) - from) * fall));
+  }
+
   /** Explode em pedaços, ou toca a morte desenhada. No agarrão, o corpo já está despedaçado e só some. */
   private die(dt: number, x: number, y: number): void {
     const { fiend, kind, stage } = this;
@@ -187,6 +204,7 @@ export class FiendView implements EnemyView {
     if (hasAnimation(kind, 'death')) {
       // A morte já vem desenhada: o corpo inteiro fica na sala, atrás de quem luta.
       this.image.setAlpha(alpha).setDepth(6);
+      this.plunge(y);
       return;
     }
     if (!this.wreck) {

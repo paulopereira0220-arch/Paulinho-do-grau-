@@ -11,7 +11,7 @@
   ],
   "enemies": [
     {"kind": "hound", "x": 24, "y": 39, "once": null},
-    {"kind": "butcher", "x": 46, "y": 39, "once": null},
+    {"kind": "butcher", "x": 51, "y": 39, "once": null},
     {"kind": "bones", "x": 70, "y": 39, "once": null},
     {"kind": "hound", "x": 40, "y": 20, "once": null},
     {"kind": "butcher", "x": 70, "y": 17, "once": null}

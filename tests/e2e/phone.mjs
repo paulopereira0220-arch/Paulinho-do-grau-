@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, werewolf, melted)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, werewolf, bat, melted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -759,6 +759,7 @@ async function slay(room, names) {
 const butchery = () => slay('T7', 2);
 const tombs = () => slay('T8', 2);
 const werewolf = () => slay('T10', 1);
+const bat = () => slay('T11', 1);
 
 /** Resto do portal: na segunda vez, sem a cena. */
 async function portalAgain() {
@@ -1182,6 +1183,7 @@ const scenarios = {
   vomit,
   vomitRooms,
   werewolf,
+  bat,
   melted,
   horde,
   grab,

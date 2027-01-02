@@ -23,6 +23,7 @@
   },
   "keep": 72,
   "steady": false,
+  "flight": null,
   "dormant": null,
   "grab": {
     "below": 0.7,

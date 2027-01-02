@@ -1,0 +1,77 @@
+{
+  "maxHealth": 90,
+  "maxPosture": 75,
+  "postureRecovery": 9,
+  "postureDelay": 2.5,
+  "hurtTime": 0.3,
+  "parriedTime": 1.6,
+  "brokenTime": 2.8,
+  "dyingTime": 3.9,
+  "gore": 0.8,
+  "ashes": 16,
+  "coins": 10,
+  "push": 35,
+  "gravity": 700,
+  "body": {
+    "width": 54,
+    "height": 84
+  },
+  "walkSpeed": 120,
+  "rest": {
+    "min": 0.5,
+    "max": 1.3
+  },
+  "keep": 120,
+  "steady": false,
+  "flight": {
+    "height": 32,
+    "climb": 110,
+    "beat": 1
+  },
+  "dormant": null,
+  "grab": {
+    "below": 0.7,
+    "head": {
+      "x": 34,
+      "y": 24
+    },
+    "lay": 1.2,
+    "raise": 0.25,
+    "thick": 22,
+    "belly": 0
+  },
+  "moves": [
+    {
+      "name": "swoop",
+      "kind": "swoop",
+      "near": 30,
+      "far": 170,
+      "weight": 1,
+      "attack": {
+        "damage": 18,
+        "posture": 0,
+        "windup": 0.6,
+        "active": 0.5,
+        "recovery": 0.6,
+        "range": 42,
+        "top": -92,
+        "height": 92,
+        "lunge": 0,
+        "hitStop": 0.12
+      },
+      "ember": {
+        "x": 40,
+        "y": -86
+      },
+      "slams": false,
+      "around": false,
+      "combo": null,
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 430,
+      "time": 0.5,
+      "strikesAt": 0.4
+    }
+  ]
+}

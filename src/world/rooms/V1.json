@@ -10,7 +10,7 @@
   ],
   "enemies": [
     {"kind": "hound", "x": 48, "y": 17, "once": null},
-    {"kind": "butcher", "x": 66, "y": 17, "once": null}
+    {"kind": "butcher", "x": 64, "y": 17, "once": null}
   ],
   "hordes": [],
   "props": [

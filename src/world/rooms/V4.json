@@ -10,7 +10,7 @@
     {"id": "east", "area": {"x": 79, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 76, "y": 17}, "to": {"room": "V5", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "bones", "x": 46, "y": 17, "once": null},
+    {"kind": "bones", "x": 44, "y": 17, "once": null},
     {"kind": "bones", "x": 66, "y": 17, "once": null}
   ],
   "hordes": [],
