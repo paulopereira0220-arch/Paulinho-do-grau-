@@ -1,0 +1,11 @@
+{
+  "name": "Seu Nonato",
+  "greet": ["He he... Vai levar o quê, meu fio?", "Entra, entra. Só não pisa no sangue.", "Ouro na mesa, mão onde eu veja."],
+  "swords": ["Essas aí já provaram gente.", "Cuidado. Umas ainda mordem.", "Lâmina boa não tem devolução."],
+  "bows": ["Mata de longe. Coisa de gente esperta.", "A corda é de tripa. De quem? He he..."],
+  "magic": ["Não pergunta de onde veio.", "Esse aí cochicha de noite. Normal."],
+  "poor": ["Tá liso, é? Vai matar mais uns.", "Fiado? Só morto compra fiado.", "Volta quando a bolsa fizer barulho."],
+  "bought": ["He he he! Foi um prazer te roubar.", "Vendido! E o troco é meu.", "Leva logo, antes que ela acorde."],
+  "held": ["Ficou bem em você. Até morrer.", "Combina com a sua cara feia."],
+  "idle": ["O corvo também tá à venda. Ele não sabe.", "O da armadura? Pediu desconto.", "Essa moeda no olho? Nem pensa nisso."]
+}

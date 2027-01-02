@@ -102,7 +102,7 @@ async function openPhone(width, height, { full = false, ...extra } = {}) {
   };
 }
 
-/** Passa pela escolha de mundo, que vem depois de "Jogar" e de "Continuar". */
+/** Passa pela escolha de herói e de mundo, que vêm depois de "Jogar" e de "Continuar". */
 async function startFrom(phone, button, world = 'Banho Sangrento') {
   // Toque direto na tela: com várias páginas abertas, o tap() do Playwright às vezes jura que o botão está invisível.
   const touch = async (name) => {
@@ -113,6 +113,9 @@ async function startFrom(phone, button, world = 'Banho Sangrento') {
   };
   await phone.wait(300);
   await touch(button);
+  await phone.page.locator('.heroes').waitFor();
+  await phone.wait(300);
+  await touch('Escolher herói');
   await phone.page.locator('.worlds').waitFor();
   await phone.wait(300);
   await touch(world);
@@ -128,8 +131,19 @@ async function controls() {
   await phone.shot('1-titulo');
   check('título mostra a versão', /Versão \d+\.\d+\.\d+/.test(await phone.page.locator('.version').textContent()));
 
-  // ---------- Escolha de mundo ----------
+  // ---------- Escolha de herói ----------
   await phone.page.getByRole('button', { name: 'Jogar', exact: true }).tap();
+  const choose = phone.page.locator('.heroes-choose');
+  check('depois de Jogar vem a escolha de herói', await choose.isVisible());
+  check('em jogo novo só existe a aba dos heróis', (await phone.page.locator('.hero-tab:visible').count()) === 1);
+  await phone.page.locator('.heroes-tile.is-soon').first().tap();
+  check('herói que não chegou não pode ser escolhido', await choose.isDisabled());
+  await phone.page.locator('.heroes-tile').first().tap();
+  await phone.wait(900);
+  await phone.shot('1-herois');
+  await choose.tap();
+
+  // ---------- Escolha de mundo ----------
   const worlds = phone.page.locator('.world');
   check('aparecem os quatro mundos', (await worlds.count()) === 4);
   check('e três estão acorrentados', (await phone.page.locator('.world.is-locked .world-chains').count()) === 3);
@@ -139,6 +153,8 @@ async function controls() {
   check('mundo fechado diz como abrir', refusal.includes('Vômito do Belzebu'), refusal);
   await phone.shot('1-mundos');
   await phone.page.getByRole('button', { name: 'Voltar' }).tap();
+  check('Voltar leva aos heróis', await choose.isVisible());
+  await phone.page.getByRole('button', { name: 'Fechar' }).tap();
   await startFrom(phone, 'Jogar');
   await phone.wait(700);
 
@@ -1175,11 +1191,9 @@ async function shop() {
   await phone.wait(900);
   await phone.shot('33-perfil');
   await page.locator('.hero-tab', { hasText: 'Loja' }).tap();
-  await page.locator('.shop-card', { hasText: 'Fim dos Tempos' }).scrollIntoViewIfNeeded();
   await page.locator('.shop-card', { hasText: 'Fim dos Tempos' }).tap();
   await page.locator('.shop-act').tap();
   check('sem moedas não compra', (await page.locator('.shop-act').textContent()).startsWith('Faltam'));
-  await page.locator('.shop-card', { hasText: 'Lâmina de Cristal' }).scrollIntoViewIfNeeded();
   await page.locator('.shop-card', { hasText: 'Lâmina de Cristal' }).tap();
   await phone.shot('34-loja');
   await page.locator('.shop-act').tap();
@@ -1198,7 +1212,8 @@ async function shop() {
 
   // No título, sem jogo aberto, a loja usa o mesmo save.
   await page.reload();
-  await page.locator('.title-side-button', { hasText: 'Perfil' }).tap();
+  await page.getByRole('button', { name: 'Continuar', exact: true }).tap();
+  await page.locator('.hero-tab', { hasText: 'Perfil' }).tap();
   check('o perfil também abre no título', (await page.locator('.bag-cell:not(.is-empty)').count()) === 2);
   check('com as moedas do save', (await page.locator('.hero-purse b').textContent()) === '5');
   await page.locator('.bag-cell').nth(0).tap();
@@ -1220,7 +1235,7 @@ async function loot() {
   await page.locator('.hero-tab', { hasText: 'Loja' }).tap();
   const section = (name) => page.locator('.shop .section-tab', { hasText: name }).tap();
   const act = page.locator('.shop-act');
-  await section('Poção');
+  await section('Magia');
   await act.tap();
   await act.tap();
   const potions = await phone.saved();

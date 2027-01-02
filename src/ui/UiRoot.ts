@@ -4,7 +4,7 @@ import { BlessingScreen } from './blessings/BlessingScreen';
 import { DebugPanel } from './DebugPanel';
 import { writeInBlood } from './bloodText';
 import { el } from './dom';
-import { HeroScreen, type HeroTab } from './hero/HeroScreen';
+import { HeroScreen, type HeroPick, type HeroTab } from './hero/HeroScreen';
 import { Hud } from './Hud';
 import { MapScreen } from './MapScreen';
 import { RingWon } from './rings/RingWon';
@@ -64,7 +64,7 @@ export class UiRoot {
     this.blessing = new BlessingScreen(services);
     this.talk = new TalkPanel(services);
     this.film = new FilmPlayer(services);
-    this.title = new TitleScreen(bus, { ...callbacks, onHero: (tab) => this.openHero(tab) });
+    this.title = new TitleScreen(bus, { ...callbacks, onHeroes: (pick) => this.openHero('heroes', pick) });
     this.pauseScreen = new PauseScreen({
       onResume: () => pause.set('menu', false),
       onShop: () => this.openHero('shop'),
@@ -151,6 +151,7 @@ export class UiRoot {
       }
       if (this.hero.isOpen) {
         if (action === 'pause') this.closeHero();
+        else if (action === 'jump' || action === 'attack') this.hero.confirm();
       } else if (this.blessing.isOpen) this.blessing.handle(action);
       else if (this.talk.isOpen) this.talk.handle(action);
       else if (this.mode === 'title') this.title.handle(action);
@@ -162,8 +163,8 @@ export class UiRoot {
     });
   }
 
-  private openHero(tab: HeroTab): void {
-    this.hero.open(tab);
+  private openHero(tab: HeroTab, pick: HeroPick | null = null): void {
+    this.hero.open(tab, pick);
     if (this.mode === 'game') this.services.pause.set('hero', true);
     else this.title.rest(true);
     this.refresh();

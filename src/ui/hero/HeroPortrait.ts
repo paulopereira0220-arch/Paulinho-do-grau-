@@ -1,12 +1,11 @@
 import type { SwordConfig } from '../../data';
 import { SWORD_FRAME } from '../../weapons/swordArt';
 import { el } from '../dom';
-import { link, loadImage, shape } from '../title/gl';
+import { link, loadImage, SCREEN_VERTEX, shape } from '../title/gl';
 import hero from '../title/images/hero.webp';
 import lightning from '../title/images/lightning.webp';
 import noise from '../title/images/noise.webp';
 import sway from '../title/images/sway.png';
-import { SCREEN_VERTEX } from '../title/titleShaders';
 import blade from './images/hero-blade.png';
 import { SmoothSword } from './smoothSword';
 
@@ -121,7 +120,7 @@ interface Painter {
   program: WebGLProgram;
 }
 
-/** O Paulinho vivo no meio da página de perfil. */
+/** O Paulinho 3D vivo, que aparece na escolha de herói e no perfil. */
 export class HeroPortrait {
   private readonly canvas = el('canvas', '');
   readonly element = el('div', 'portrait', this.canvas);
@@ -137,7 +136,6 @@ export class HeroPortrait {
 
   constructor() {
     // Sem placa de vídeo compatível ele aparece parado.
-    this.element.style.backgroundImage = `url(${hero})`;
     this.canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
       this.painter = null;

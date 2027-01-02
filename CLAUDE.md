@@ -16,8 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** refazer o visual da tela de início e da loja, a pedido do dono (ele acha as duas feias). Ele vai mandar as referências: fazer parecido e melhor.
-Aprovado na versão 0.11.0: arcos, artefatos, poção e anéis. Depois do visual vem o cenário do Inferno Absoluto.
+**Etapa atual:** visual novo da tela de início, da escolha de herói e da loja (versão 0.12.0), esperando a aprovação do dono. Depois vem o cenário do Inferno Absoluto.
 Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
@@ -74,9 +73,12 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   `heroArt.ts` diz que quadros cada animação e cada golpe usa; a velocidade fica em `playerView.json`. O rastro da espada já vem no desenho.
   `heroParts.ts` corta o quadro parado para a cena do demônio.
 - **Barra do chefe:** `src/ui/images/boss-frame.webp` (moldura vazia) e `boss-blood.webp` (sangue), da imagem do dono. O CSS corta o sangue pela variável `--health`.
-- **Tela de início:** `src/ui/TitleScreen.ts` (menu) e `src/ui/title/` (quadro vivo em WebGL: `TitleArt.ts` e `titleShaders.ts`). Números em `title.json`.
-  O Paulinho 3D (`hero.webp`) é o recorte da imagem do dono, espelhado; `sway.png` diz o que o vento mexe (vermelho = capa, verde = cabelo, azul = saia).
-  Castelo e céu são pintura nossa. O castelo fica preso à direita e ele, à esquerda. Sem WebGL aparece a mesma cena parada.
+- **Tela de início:** `src/ui/TitleScreen.ts` (nome e menu) e `src/ui/title/DemonArt.ts`, que toca o **GIF do dono, pixel por pixel** (`demon.webp`, de `references/inicio-demonio.gif`). **Não repintar.** Números em `title.json`.
+  O dono pediu o menu **básico**: só Continuar, Novo jogo e Tela cheia. Perfil, loja e conquistas ficam nas abas da tela seguinte. Não voltar a pôr botões ali.
+  Fluxo: início -> escolha de herói -> escolha de mundo -> jogo. `Voltar` desce um passo.
+- **Escolha de herói:** aba "Heróis" do `HeroScreen` (`HeroesPage.ts`), que só existe antes de jogar (`HeroPick`). Em jogo novo, as outras abas somem. Heróis em `data/heroes.json`; `soon` são as vagas em sombra.
+  O Paulinho 3D (`title/images/hero.webp`, recorte da imagem do dono) é um só `HeroPortrait`, que muda de página junto com a aba. `sway.png` diz o que o vento mexe (vermelho = capa, verde = cabelo, azul = saia).
+- **Barraca da loja:** `ui/hero/ShopStall.ts`, só desenho, pintado por nós em camadas (`hero/images/stall`) em uma cena de 1000 x 470 pontos (`--u`, no CSS). **Seu Nonato** (nome nosso) fala as frases de `data/merchant.json`, de até 45 letras.
 - **Escolha de mundo:** `src/ui/worlds/WorldScreen.ts`, depois de Jogar, Continuar ou Novo jogo. Mundos em `data/worlds.json`; a regra de abrir fica em `world/worlds.ts`.
   Cada mundo abre com a marca `worldFlag(id)` do anterior no save, gravada ao entrar no portal do chefe (objeto `portal` da sala, com `flag` e `needs`). Mundo aberto com `start: null` avisa que ainda está sendo criado.
 - **Portal do chefe:** regra em `Exploration` (`openPortal`, `cross`), desenho em `world/PortalView.ts`. Depois do escuro, `App.leaveByPortal` abre a escolha de mundo e
@@ -101,10 +103,10 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Anéis de conquista:** `data/rings.json`. Tem o anel quem tem a marca do chefe (`flag`) no save; nada mais é gravado. `effects/RingDrop.ts` é a cena da queda; `ui/rings/`, a aba e o aviso.
   Os anéis são recortes da imagem do dono (`references/aneis.jpg`, 40 anéis). **Não repintar.** Chefe novo: recorte o anel, ponha em `ui/rings/images`, na folha `weapons/images/rings.webp` e no JSON.
 - **Espada nova:** uma linha em `swords.webp` na ordem de `SWORD_IDS`, um item em `swords.json`, um caso em `SpecialsView` e um em `specialPicture.ts`.
-- **Perfil e loja:** `src/ui/hero/`. `HeroScreen` tem as duas abas; abre no título, na pausa e no botão das espadas. No título usa as moedas e as espadas do save.
+- **Perfil e loja:** `src/ui/hero/`. `HeroScreen` tem as abas; abre na escolha de herói, na pausa e no botão das espadas. Fora do jogo usa as moedas e as espadas do save.
   Salas de teste usam as espadas do save, mas não gravam nada. Listas que rolam precisam da classe `scrolls`.
   `HeroPortrait` põe a espada equipada na mão do Paulinho 3D: `hero-blade.png` marca a espada do desenho original, que sai (a mão fica),
-  e `smoothSword.ts` aumenta a nova com contornos lisos. A tela de início continua com a espada original.
+  e `smoothSword.ts` aumenta a nova com contornos lisos. 
 - **Enfeites vivos:** `world/scenery/ambiencePlan.ts` escolhe os lugares (sempre iguais) e `Ambience.ts` anima. Distâncias por ambiente em `ambience`, no `scenery.json`.
 - **Bênçãos:** `data/blessings.json` (texto e números) e `src/blessings/`. `Blessings` cuida da oferta, da escolha e da lista; `BlessingPowers`, do efeito na luta
   (só regra; `echoes` é o que ficou na sala). `effects/BlessingsView.ts` desenha. Tela em `ui/blessings/`, medalhões em `medals.webp` na ordem de `medal.ts`.
@@ -219,7 +221,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 
 - `references/paulinho-espada.mp4`: **Paulinho do Grau** atual: loiro, armadura negra, capa com asas douradas e roxas e espadona de energia roxa.
   `references/protagonista.jpg` é o visual antigo, de vermelho, que não é mais usado.
-- `references/paulinho-3d.png`: o Paulinho da tela de início. `references/tela-inicial.jpg`: modelo da composição dessa tela.
+- `references/inicio-demonio.gif`: o demônio da tela de início, para usar **exatamente** como está.
+- `references/paulinho-3d.png`: o Paulinho 3D da escolha de herói e do perfil. `references/tela-inicial.jpg`: modelo da tela de início antiga.
 - `references/chefe-vale.gif`: a chefe do Vale, para usar **exatamente** como está.
 - `references/lobisomem-*.gif`: o lobisomem (garras, salto, corrida e morte), para usar **exatamente** como está.
 - `references/morcego-*.gif`: o morcego gigante (voo, mergulho e morte), para usar **exatamente** como está.

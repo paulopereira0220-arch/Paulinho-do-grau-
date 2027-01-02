@@ -1,4 +1,4 @@
-// Peças de WebGL usadas pela tela de início e pela página do Paulinho.
+// Peças de WebGL do Paulinho 3D.
 
 export async function loadImage(url: string): Promise<HTMLImageElement> {
   const image = new Image();
@@ -45,3 +45,12 @@ export function shape(
   }
   return array;
 }
+
+/** Triângulo que cobre a tela inteira. */
+export const SCREEN_VERTEX = `#version 300 es
+in vec2 aPoint;
+out vec2 vUv;
+void main() {
+  vUv = vec2(aPoint.x, -aPoint.y) * 0.5 + 0.5;
+  gl_Position = vec4(aPoint, 0.0, 1.0);
+}`;

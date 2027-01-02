@@ -19,7 +19,7 @@ export type ShopSection = 'swords' | 'bows' | 'magic';
 export const SECTIONS: readonly { id: ShopSection; label: string }[] = [
   { id: 'swords', label: 'Espadas' },
   { id: 'bows', label: 'Arcos' },
-  { id: 'magic', label: 'Poção e artefatos' },
+  { id: 'magic', label: 'Magia' },
 ];
 
 interface Trait {

@@ -24,6 +24,9 @@ Fale comigo em português do Brasil, com linguagem simples. Código e nomes de a
 > **Mudança do dono (versão 0.11.0):** a loja também vende **poção de vida** (10 moedas), **arcos** e **artefatos mágicos**. Cada chefe
 > deixa um **anel de conquista**, que fica exposto na aba Conquistas. São 40 anéis na imagem do dono, para os mundos que ainda virão.
 
+> **Mudança do dono (versão 0.12.0):** a tela de início tem o demônio dele e um menu básico. Depois dela vem a **escolha de herói**, com
+> vagas para os heróis futuros, e a loja virou a barraca de um mercador.
+
 ## 1. Visão do jogo
 
 **Nome do jogo:** [NOME DO JOGO] (padrão provisório: Paulinho do Grau)

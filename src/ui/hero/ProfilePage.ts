@@ -3,7 +3,7 @@ import type { Services } from '../../services';
 import { el } from '../dom';
 import { ICONS } from '../Hud';
 import { countUp } from './coin';
-import { HeroPortrait } from './HeroPortrait';
+import type { HeroPortrait } from './HeroPortrait';
 import { DOUBLE_JUMP_ICON, POWER_ICONS } from './icons';
 import type { Picture } from './LootPicture';
 import { sectionTabs, type ShopItem, type ShopSection } from './shopItems';
@@ -32,7 +32,6 @@ export class ProfilePage {
   readonly element: HTMLElement;
   private readonly bag = el('div', 'bag-grid');
   private readonly owned = el('span', 'bag-count');
-  private readonly portrait = new HeroPortrait();
   private readonly held = new SwordPicture('shadow');
   private readonly slotSword = new SwordPicture('shadow', 3);
   private readonly strength = el('b', 'hero-strength-value', '0');
@@ -64,6 +63,7 @@ export class ProfilePage {
   constructor(
     private readonly services: Services,
     private readonly items: Record<ShopSection, ShopItem[]>,
+    private readonly portrait: HeroPortrait,
     onShop: (section: ShopSection) => void,
   ) {
     const { armory, vitals, state } = services;
@@ -96,7 +96,6 @@ export class ProfilePage {
     this.stage = el(
       'div',
       'hero-stage',
-      this.portrait.element,
       el('div', 'hero-strength', el('span', '', 'Força'), this.strength),
       el('div', 'held-sword', this.held.element),
       side(0),
@@ -118,7 +117,9 @@ export class ProfilePage {
 
   /** Entrou na página: tudo chega de novo, um por vez. */
   open(): void {
+    this.stage.prepend(this.portrait.element);
     this.portrait.prepare();
+    this.portrait.hold(this.services.armory.equipped, false);
     this.reset();
     countUp(this.strength, 0, true);
     this.element.classList.remove('is-arriving');

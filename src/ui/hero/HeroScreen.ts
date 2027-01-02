@@ -1,16 +1,27 @@
 import type { Services } from '../../services';
 import { el } from '../dom';
 import { coinPicture, countUp } from './coin';
+import { HeroesPage } from './HeroesPage';
+import { HeroPortrait } from './HeroPortrait';
 import { ProfilePage } from './ProfilePage';
 import { RingsPage } from '../rings/RingsPage';
 import { createItems } from './shopItems';
 import { ShopPage } from './ShopPage';
 
-export type HeroTab = 'profile' | 'shop' | 'rings';
+export type HeroTab = 'heroes' | 'profile' | 'shop' | 'rings';
 
-/** Página do Paulinho, com três abas: o perfil (com a mochila), a loja e os anéis dos chefes. */
+/** Pedido de escolha de herói, feito pela tela de início. */
+export interface HeroPick {
+  /** Jogo novo: não há mochila nem loja para mostrar ainda. */
+  fresh: boolean;
+  onPick: () => void;
+}
+
+/** Página do herói, com quatro abas: a escolha (só antes de jogar), o perfil com a mochila, a loja e os anéis. */
 export class HeroScreen {
   readonly element: HTMLElement;
+  private readonly portrait = new HeroPortrait();
+  private readonly heroes: HeroesPage;
   private readonly profile: ProfilePage;
   private readonly shop: ShopPage;
   private readonly rings: RingsPage;
@@ -19,6 +30,7 @@ export class HeroScreen {
   private readonly purse = el('div', 'hero-purse', coinPicture(), this.coins);
   private readonly tabs = new Map<HeroTab, HTMLButtonElement>();
   private tab: HeroTab = 'profile';
+  private pick: HeroPick | null = null;
   private frame = 0;
   private last = 0;
   private time = 0;
@@ -29,7 +41,8 @@ export class HeroScreen {
   ) {
     const { bus } = services;
     this.items = createItems(services.armory);
-    this.profile = new ProfilePage(services, this.items, (section) => {
+    this.heroes = new HeroesPage(services, this.items, this.portrait, () => this.choose(onClose));
+    this.profile = new ProfilePage(services, this.items, this.portrait, (section) => {
       this.shop.open(section);
       this.show('shop');
     });
@@ -48,6 +61,7 @@ export class HeroScreen {
         el(
           'nav',
           'hero-tabs',
+          this.addTab('heroes', 'Heróis'),
           this.addTab('profile', 'Perfil'),
           this.addTab('shop', 'Loja'),
           this.addTab('rings', 'Conquistas'),
@@ -55,6 +69,7 @@ export class HeroScreen {
         this.purse,
         close,
       ),
+      this.heroes.element,
       this.profile.element,
       this.shop.element,
       this.rings.element,
@@ -82,8 +97,12 @@ export class HeroScreen {
     return !this.element.hidden;
   }
 
-  open(tab: HeroTab): void {
+  /** Com `pick`, a aba dos heróis aparece e a escolha segue para os mundos. */
+  open(tab: HeroTab, pick: HeroPick | null = null): void {
+    this.pick = pick;
     this.element.hidden = false;
+    for (const [name, button] of this.tabs) button.hidden = name === 'heroes' ? !pick : pick?.fresh === true;
+    this.purse.hidden = pick?.fresh === true;
     this.services.armory.announce();
     this.show(tab);
     this.last = 0;
@@ -91,18 +110,32 @@ export class HeroScreen {
     this.frame = requestAnimationFrame(this.draw);
   }
 
+  /** Controle e teclado: o botão de pular confirma o herói. */
+  confirm(): void {
+    if (this.tab === 'heroes') this.heroes.confirm();
+  }
+
   close(): void {
     this.element.hidden = true;
     cancelAnimationFrame(this.frame);
   }
 
+  private choose(leave: () => void): void {
+    const { pick } = this;
+    leave();
+    pick?.onPick();
+  }
+
   private show(tab: HeroTab): void {
     this.tab = tab;
+    this.element.dataset.tab = tab;
     for (const [name, button] of this.tabs) button.classList.toggle('is-active', name === tab);
+    this.heroes.element.hidden = tab !== 'heroes';
     this.profile.element.hidden = tab !== 'profile';
     this.shop.element.hidden = tab !== 'shop';
     this.rings.element.hidden = tab !== 'rings';
-    if (tab === 'profile') this.profile.open();
+    if (tab === 'heroes') this.heroes.open(this.pick?.fresh === true);
+    else if (tab === 'profile') this.profile.open();
     else if (tab === 'shop') this.shop.open();
     else this.rings.open();
     this.refresh();
@@ -116,7 +149,8 @@ export class HeroScreen {
       .some((item) => !item.stock && !item.isOwned() && item.price <= armory.coins);
     // Um ponto vermelho avisa que já dá para comprar alguma coisa.
     this.tabs.get('shop')!.classList.toggle('has-news', next);
-    if (this.tab === 'profile') this.profile.refresh();
+    if (this.tab === 'heroes') this.heroes.refresh();
+    else if (this.tab === 'profile') this.profile.refresh();
     else if (this.tab === 'shop') this.shop.refresh();
     else this.rings.refresh();
   }
@@ -134,7 +168,8 @@ export class HeroScreen {
     const dt = this.last ? Math.min(now - this.last, 100) / 1000 : 0;
     this.last = now;
     this.time += dt;
-    if (this.tab === 'profile') this.profile.paint(this.time, dt);
+    if (this.tab === 'heroes') this.heroes.paint(this.time, dt);
+    else if (this.tab === 'profile') this.profile.paint(this.time, dt);
     else if (this.tab === 'shop') this.shop.paint(this.time);
   };
 }

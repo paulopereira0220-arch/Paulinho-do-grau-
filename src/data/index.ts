@@ -24,6 +24,8 @@ import beelzebubJson from './enemies/beelzebub.json';
 import bossTalksJson from './bossTalks.json';
 import dialoguesJson from './dialogues.json';
 import effectsJson from './effects.json';
+import heroesJson from './heroes.json';
+import merchantJson from './merchant.json';
 import playerJson from './player.json';
 import playerViewJson from './playerView.json';
 import { bool, list, nullable, num, obj, oneOf, str, type Parsed } from './schema';
@@ -596,16 +598,35 @@ const cameraSchema = obj({
   viewHeight: num(1),
 });
 
+/** O quadro vivo da tela de início: a folha com os quadros do GIF do dono. */
 const titleSchema = obj({
-  /** Largura máxima do desenho, em pixels, e o quanto ele encolhe se o celular não der conta. */
-  maxWidth: num(320),
-  slowScale: num(0.2, 1),
-  slowFrameMs: num(10),
-  /** Lugar do Paulinho na largura da tela, tamanho e quanto os pés passam da borda de baixo. */
-  hero: obj({ at: num(0, 1), scale: num(0.1), sink: num() }),
+  frames: num(1),
+  columns: num(1),
+  width: num(1),
+  height: num(1),
+  frameMs: num(1),
+  /** Tempo para o escuro da abertura sumir. */
   introTime: num(0.1),
   embers: num(0),
-  crows: num(0),
+});
+
+const heroesSchema = obj({
+  list: list(obj({ id: oneOf(['paulinho']), name: str(), short: str(), text: str() })),
+  /** Vagas de heróis que ainda vão chegar. */
+  soon: num(0),
+});
+
+/** O dono da loja e o que ele diz em cada hora. */
+const merchantSchema = obj({
+  name: str(),
+  greet: list(str()),
+  swords: list(str()),
+  bows: list(str()),
+  magic: list(str()),
+  poor: list(str()),
+  bought: list(str()),
+  held: list(str()),
+  idle: list(str()),
 });
 
 const worldsSchema = list(
@@ -902,6 +923,8 @@ export type SwordConfig = Parsed<typeof swordsSchema>[number];
 export type BowConfig = Parsed<typeof bowsSchema>[number];
 export type ArtifactConfig = Parsed<typeof artifactsSchema>['items'][number];
 export type RingConfig = Parsed<typeof ringsSchema>[number];
+export type HeroConfig = Parsed<typeof heroesSchema>['list'][number];
+export type MerchantMood = Exclude<keyof Parsed<typeof merchantSchema>, 'name'>;
 export type WorldConfig = Parsed<typeof worldsSchema>[number];
 
 export const playerConfig = playerSchema(playerJson, 'player');
@@ -938,5 +961,7 @@ export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/pro
 export const touchConfig = touchSchema(touchJson, 'touch');
 export const cameraConfig = cameraSchema(cameraJson, 'camera');
 export const titleConfig = titleSchema(titleJson, 'title');
+export const heroesConfig = heroesSchema(heroesJson, 'heroes');
+export const merchantConfig = merchantSchema(merchantJson, 'merchant');
 export const worldsConfig = worldsSchema(worldsJson, 'worlds');
 export const audioConfig = audioSchema(audioJson, 'audio');

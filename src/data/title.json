@@ -1,9 +1,9 @@
 {
-  "maxWidth": 1600,
-  "slowScale": 0.6,
-  "slowFrameMs": 30,
-  "hero": { "at": 0.218, "scale": 0.92, "sink": 24 },
-  "introTime": 2.6,
-  "embers": 70,
-  "crows": 6
+  "frames": 65,
+  "columns": 13,
+  "width": 250,
+  "height": 128,
+  "frameMs": 30,
+  "introTime": 2.2,
+  "embers": 30
 }
