@@ -16,8 +16,9 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** visual novo da tela de início, da escolha de herói e da loja (versão 0.12.0), esperando a aprovação do dono. Depois vem o cenário do Inferno Absoluto.
-Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
+**Etapa atual:** cenário do Inferno Absoluto, o último mundo. Esperando as imagens do dono; primeiro só o cenário, depois os monstros, um por um, e o chefe.
+Aprovado na versão 0.12.0: tela de início, escolha de herói e barraca da loja.
+Mais à frente: polimento (opções, copiar o save) e o APK.
 
 ## Comandos
 
