@@ -79,7 +79,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   O dono pediu o menu **básico**: só Continuar, Novo jogo e Tela cheia. Perfil, loja e conquistas ficam nas abas da tela seguinte. Não voltar a pôr botões ali.
   Fluxo: início -> escolha de herói -> escolha de mundo -> jogo. `Voltar` desce um passo.
 - **Escolha de herói:** aba "Heróis" do `HeroScreen` (`HeroesPage.ts`), que só existe antes de jogar (`HeroPick`). Em jogo novo, as outras abas somem. Heróis em `data/heroes.json`; `soon` são as vagas em sombra.
-  O Paulinho 3D (`title/images/hero.webp`, recorte da imagem do dono) é um só `HeroPortrait`, que muda de página junto com a aba. `sway.png` diz o que o vento mexe (vermelho = capa, verde = cabelo, azul = saia).
+  No meio, `HeroFigure` toca o **GIF do dono sem mudar nada** (`paulinho-live.webp`, sem perdas, de `references/heroi-selecao.gif`). Ao ser escolhido, ele surge na imagem de energia do dono (`paulinho-burst.webp`), que tem a mesma pose do primeiro quadro. **Não repintar.** Ali a espada é sempre a do GIF; a equipada aparece na ficha e no Perfil.
+  O rosto do quadradinho (`paulinho.webp`) é `references/heroi-avatar.png`.
+  O Paulinho 3D do Perfil (`title/images/hero.webp`, recorte da imagem do dono) é o `HeroPortrait`, que muda de página junto com a aba; na escolha de herói ele desenha só o círculo de runas (`clear`). `sway.png` diz o que o vento mexe (vermelho = capa, verde = cabelo, azul = saia).
 - **Barraca da loja:** `ui/hero/ShopStall.ts`, só desenho, pintado por nós em camadas (`hero/images/stall`) em uma cena de 1000 x 470 pontos (`--u`, no CSS). **Seu Nonato** (nome nosso) fala as frases de `data/merchant.json`, de até 45 letras.
 - **Escolha de mundo:** `src/ui/worlds/WorldScreen.ts`, depois de Jogar, Continuar ou Novo jogo. Mundos em `data/worlds.json`; a regra de abrir fica em `world/worlds.ts`.
   Cada mundo abre com a marca `worldFlag(id)` do anterior no save, gravada ao entrar no portal do chefe (objeto `portal` da sala, com `flag` e `needs`). Mundo aberto com `start: null` avisa que ainda está sendo criado.
@@ -231,7 +233,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/paulinho-espada.mp4`: **Paulinho do Grau** atual: loiro, armadura negra, capa com asas douradas e roxas e espadona de energia roxa.
   `references/protagonista.jpg` é o visual antigo, de vermelho, que não é mais usado.
 - `references/inicio-demonio.gif`: o demônio da tela de início, para usar **exatamente** como está.
-- `references/paulinho-3d.png`: o Paulinho 3D da escolha de herói e do perfil. `references/tela-inicial.jpg`: modelo da tela de início antiga.
+- `references/heroi-avatar.png`, `heroi-selecao.gif` e `heroi-selecao-clarao.webp`: o rosto, a animação e o clarão da escolha de herói, para usar **exatamente** como estão.
+- `references/paulinho-3d.png`: o Paulinho 3D do perfil. `references/tela-inicial.jpg`: modelo da tela de início antiga.
 - `references/chefe-fase1-*.gif`: o Demônio de Chifres (corrida e soco, salto, rugido), para usar **exatamente** como está.
 - `references/chefe-vale*.gif`: a chefe do Vale (parada, jato, espinhos, mergulho, morte), para usar **exatamente** como está.
 - `references/lobisomem-*.gif`: o lobisomem (garras, salto, corrida e morte), para usar **exatamente** como está.

@@ -501,7 +501,8 @@
 .portrait {
   background: center bottom / auto 96% no-repeat;
 }
-.portrait.is-alive {
+.portrait.is-alive,
+.portrait.is-empty {
   background: none !important;
 }
 .hero-strength {
@@ -721,12 +722,12 @@
 /* ---------- escolha de herói ---------- */
 .hero[data-tab='heroes'] {
   background:
-    radial-gradient(46% 74% at 46% 52%, #5a3a1a99, #0000),
+    radial-gradient(46% 74% at 46% 52%, #3c235c99, #0000),
     repeating-linear-gradient(118deg, #ffffff06 0 1px, #0000 1px 6px), linear-gradient(#171009, #060403);
 }
 .heroes {
   position: relative;
-  grid-template-columns: minmax(216px, 30%) minmax(0, 1fr) minmax(226px, 32%);
+  grid-template-columns: minmax(200px, 25%) minmax(0, 1fr) minmax(232px, 31%);
   gap: 10px;
 }
 .heroes-grid {
@@ -762,7 +763,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 12%;
+  object-position: 50% 30%;
   background-position: calc(var(--at, 0) * 100% / 7) bottom;
   background-size: 800% auto;
   background-repeat: no-repeat;
@@ -777,6 +778,7 @@
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
 }
 .is-soon .heroes-tile-name {
   color: #94866f;
@@ -791,18 +793,86 @@
 .heroes.is-arriving .heroes-tile {
   animation: cell-in 0.34s calc(var(--index) * 30ms) both ease-out;
 }
-/* O Paulinho passa por trás dos lados, para a espada e a capa caberem. */
+/* O círculo passa por trás dos lados. */
 .heroes-stage {
   position: relative;
   min-height: 0;
+  container-type: size;
 }
 .heroes-stage .portrait {
   inset: -44px -24% 0;
   width: auto;
   height: auto;
 }
-.heroes.is-unknown .portrait {
+.heroes.is-unknown .portrait,
+.heroes.is-unknown .figure {
   visibility: hidden;
+}
+/* Ele inteiro, da cabeça aos pés. A ponta da espada encosta nos rostos, e a da capa passa por trás da ficha. */
+.figure {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  height: min(100cqh - 30px, 112cqw * 633 / 902);
+  aspect-ratio: 902 / 633;
+  translate: -47%;
+  pointer-events: none;
+}
+.figure-body,
+.figure-energy {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.figure-floor {
+  position: absolute;
+  inset: auto 20% -4%;
+  height: 11%;
+  background: radial-gradient(closest-side, #000c, #0000);
+}
+.figure.is-arriving .figure-body {
+  opacity: 1;
+  animation: figure-body 1.1s;
+}
+/* A energia se forma, firma e escorre da cabeça aos pés, deixando o Paulinho à mostra. */
+.figure.is-arriving .figure-energy {
+  -webkit-mask: linear-gradient(#0000 38%, #000 50%) 0 100% / 100% 260% no-repeat;
+  mask: linear-gradient(#0000 38%, #000 50%) 0 100% / 100% 260% no-repeat;
+  animation: figure-energy 1.1s;
+}
+@keyframes figure-body {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  36% {
+    opacity: 1;
+  }
+}
+@keyframes figure-energy {
+  0% {
+    opacity: 0;
+    scale: 1.16;
+    filter: brightness(2.6) blur(5px);
+  }
+  22% {
+    opacity: 1;
+    scale: 1;
+    filter: brightness(1.5) blur(0);
+  }
+  42% {
+    opacity: 1;
+    filter: none;
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+  }
+  100% {
+    opacity: 1;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
 }
 .heroes-shadow {
   position: absolute;
@@ -865,9 +935,9 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: 2px 0 4px;
+  width: 28px;
+  height: 28px;
+  margin: 7px 0 6px;
   border: 1px solid #ffd98a;
   outline: 1px solid #7d6238;
   outline-offset: 3px;
@@ -875,8 +945,8 @@
   rotate: 45deg;
 }
 .heroes-crest span {
-  width: 28px;
-  height: 28px;
+  width: 23px;
+  height: 23px;
   rotate: -45deg;
 }
 .heroes-crest svg,
@@ -964,6 +1034,7 @@
   font-size: 12px;
   line-height: 1.1;
   text-align: center;
+  white-space: nowrap;
 }
 .heroes-circle {
   display: block;
@@ -1006,10 +1077,24 @@
     display: block;
   }
 }
-@media (max-height: 345px) {
+@media (max-width: 800px) {
+  .heroes-tile-name {
+    font-size: 13px;
+  }
+  .heroes-moves {
+    gap: 2px;
+  }
+  .heroes-move {
+    font-size: 11px;
+  }
+}
+/* O losango é só enfeite: em tela baixa dá lugar à ficha inteira. */
+@media (max-height: 425px) {
   .heroes-crest {
     display: none;
   }
+}
+@media (max-height: 345px) {
   .heroes-moves span:last-child {
     display: none;
   }

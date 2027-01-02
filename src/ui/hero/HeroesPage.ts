@@ -2,6 +2,7 @@ import { combatConfig, heroesConfig, ringsConfig, type HeroConfig } from '../../
 import type { Services } from '../../services';
 import { el } from '../dom';
 import { ICONS } from '../Hud';
+import { HeroFigure } from './HeroFigure';
 import type { HeroPortrait } from './HeroPortrait';
 import { DOUBLE_JUMP_ICON } from './icons';
 import paulinho from './images/heroes/paulinho.webp';
@@ -14,6 +15,8 @@ import { swordById } from '../../weapons/swords';
 const FACES: Record<HeroConfig['id'], string> = { paulinho };
 /** Quantas sombras diferentes existem na folha. */
 const SHADOWS = 8;
+/** Roxo dos cristais da armadura, no círculo atrás dele. */
+const AURA = [0.56, 0.3, 1] as const;
 const icon = (name: keyof typeof ICONS) => `<svg viewBox="0 0 32 32">${ICONS[name]}</svg>`;
 const MOVES: readonly (readonly [string, string])[] = [
   ['Dash', icon('dash')],
@@ -28,6 +31,7 @@ export class HeroesPage {
   readonly element: HTMLElement;
   private readonly tiles: HTMLButtonElement[];
   private readonly stage: HTMLElement;
+  private readonly figure = new HeroFigure();
   private readonly shadow = shadowOf(0, 'heroes-shadow');
   private readonly name = el('h2', 'heroes-name');
   private readonly text = el('p', 'heroes-text');
@@ -60,7 +64,7 @@ export class HeroesPage {
     ];
     this.choose.type = 'button';
     this.choose.addEventListener('click', () => this.onChoose());
-    this.stage = el('div', 'heroes-stage', this.shadow, this.choose);
+    this.stage = el('div', 'heroes-stage', this.figure.element, this.shadow, this.choose);
     const crest = el('span', 'heroes-crest', el('span', ''));
     crest.firstElementChild!.innerHTML = icon('attack');
     this.element = el(
@@ -79,7 +83,7 @@ export class HeroesPage {
     this.element.classList.remove('is-arriving');
     void this.element.offsetWidth;
     this.element.classList.add('is-arriving');
-    this.select(0);
+    this.pick(0);
   }
 
   refresh(): void {
@@ -93,6 +97,14 @@ export class HeroesPage {
   paint(time: number, dt: number): void {
     if (this.index < heroesConfig.list.length) this.portrait.paint(time, dt);
     for (const picture of this.pictures) picture.paint(time);
+  }
+
+  /** Toque em um rosto: o escolhido surge no meio. */
+  private pick(index: number): void {
+    this.select(index);
+    if (!heroesConfig.list[index]) return;
+    this.portrait.burst();
+    void this.figure.arrive();
   }
 
   private select(index: number): void {
@@ -112,7 +124,7 @@ export class HeroesPage {
   private fillSheet(): void {
     const { armory, vitals, state } = this.services;
     const sword = this.fresh ? swordById('shadow') : armory.equipped;
-    this.portrait.hold(sword, false);
+    this.portrait.clear(AURA);
     this.element.style.setProperty('--tone', sword.colors.main);
     const held = this.fresh
       ? this.items.swords.slice(0, 1)
@@ -145,7 +157,7 @@ export class HeroesPage {
     const tile = el('button', 'heroes-tile', face, el('span', 'heroes-tile-name', name));
     tile.type = 'button';
     tile.style.setProperty('--index', `${index}`);
-    tile.addEventListener('click', () => this.select(index));
+    tile.addEventListener('click', () => this.pick(index));
     return tile;
   }
 }

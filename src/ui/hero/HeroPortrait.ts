@@ -22,6 +22,7 @@ uniform float uTime;
 uniform float uFlash;
 uniform vec3 uTint;
 uniform float uShop; // 1 = a espada na mão é da loja
+uniform float uBody; // 0 = só o círculo e a fumaça, sem o Paulinho
 uniform sampler2D tHero, tLightning, tSway, tNoise, tBlade, tSword;
 const vec2 HERO = vec2(1672.0, 874.0);
 // A espada da loja fica no mesmo lugar e na mesma inclinação da que já vem no desenho.
@@ -42,7 +43,7 @@ void main() {
   float t = uTime;
   vec2 q = vUv * uView;
   // Um pouco para a direita, para a espada caber.
-  float middle = uView.x * 0.5 + 65.0;
+  float middle = uView.x * 0.5 + 65.0 * uBody;
   vec2 heart = vec2(middle, 430.0);
   vec2 p = q - heart;
   float dist = length(p), angle = atan(p.y, p.x) / 6.28318;
@@ -77,6 +78,7 @@ void main() {
   move.y += smoothstep(560.0, 180.0, h.y) * sin(t * 1.6) * 3.0;
   vec2 hv = (h + move) / HERO;
   float inside = step(0.0, hv.x) * step(hv.x, 1.0) * step(0.0, hv.y) * step(hv.y, 1.0);
+  inside *= uBody;
   vec4 body = heroAt(hv) * inside;
   float left = heroAt(hv + vec2(7.0, 2.0) / HERO).a * inside;
   float right = heroAt(hv + vec2(-7.0, 2.0) / HERO).a * inside;
@@ -85,7 +87,7 @@ void main() {
   vec2 reach = h + vec2(0.0, smoothstep(560.0, 180.0, GUARD.y) * sin(t * 1.6) * 3.0) - GUARD;
   vec2 s = vec2(46.0 + dot(reach, ALONG) / SWORD_SCALE, 44.0 + dot(reach, vec2(ALONG.y, -ALONG.x)) / SWORD_SCALE);
   vec2 sv = s / SWORD;
-  float onSword = step(0.0, sv.x) * step(sv.x, 1.0) * step(0.0, sv.y) * step(sv.y, 1.0) * uShop;
+  float onSword = step(0.0, sv.x) * step(sv.x, 1.0) * step(0.0, sv.y) * step(sv.y, 1.0) * uShop * uBody;
   float formed = smoothstep(-0.05, 0.05, (1.0 - uFlash) * 1.3 - sv.x);
   vec4 sword = texture(tSword, sv) * onSword * formed;
   float aura = (textureLod(tSword, sv, 4.5).a * 0.5 + textureLod(tSword, sv, 5.5).a * 0.5) * onSword * formed;
@@ -120,7 +122,7 @@ interface Painter {
   program: WebGLProgram;
 }
 
-/** O Paulinho 3D vivo, que aparece na escolha de herói e no perfil. */
+/** O Paulinho 3D vivo, que aparece no perfil. Na escolha de herói fica só o círculo de runas dele. */
 export class HeroPortrait {
   private readonly canvas = el('canvas', '');
   readonly element = el('div', 'portrait', this.canvas);
@@ -131,6 +133,7 @@ export class HeroPortrait {
   private readonly sword = new SmoothSword();
   private swordTexture: WebGLTexture | null = null;
   private isShop = false;
+  private hasBody = true;
   private shownFrame = '';
   private swordId = '';
 
@@ -150,12 +153,30 @@ export class HeroPortrait {
 
   /** Põe a espada na mão dele. Ao trocar, o círculo dá um clarão. */
   hold({ id, price, colors }: SwordConfig, flash: boolean): void {
+    this.showBody(true);
     this.swordId = id;
     this.isShop = price > 0;
     this.sword.show(id);
     const value = parseInt(colors.main.slice(1), 16);
     this.tint = [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
     if (flash) this.flash = 1;
+  }
+
+  /** Só o círculo de runas e a fumaça, para outro desenho ficar na frente. */
+  clear(tint: readonly [number, number, number]): void {
+    this.showBody(false);
+    this.isShop = false;
+    this.tint = tint;
+  }
+
+  /** Clarão no círculo. */
+  burst(): void {
+    this.flash = 1;
+  }
+
+  private showBody(shown: boolean): void {
+    this.hasBody = shown;
+    this.element.classList.toggle('is-empty', !shown);
   }
 
   paint(time: number, dt: number): void {
@@ -173,6 +194,7 @@ export class HeroPortrait {
     gl.uniform1f(place('uTime'), time);
     gl.uniform1f(place('uFlash'), this.flash ** 2);
     gl.uniform1f(place('uShop'), this.isShop ? 1 : 0);
+    gl.uniform1f(place('uBody'), this.hasBody ? 1 : 0);
     gl.uniform3f(place('uTint'), ...this.tint);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
