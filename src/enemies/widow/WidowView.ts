@@ -153,7 +153,7 @@ export class WidowView implements EnemyView {
   /** Inclinação que ela procura, e em quanto tempo chega lá. */
   private posture(): [lean: number, time: number] {
     const { state, attackPhase, move, holdTime } = this.widow;
-    if (state === 'roar') return [Math.sin(this.time * 9) > 0 ? -12 : -8, 0.05];
+    if (this.widow.isRoaring) return [Math.sin(this.time * 9) > 0 ? -12 : -8, 0.05];
     if (state === 'devour') {
       if (holdTime === null) return [12, 0.1];
       if (holdTime >= SCREAM_AT) return [-12, 0.06];
@@ -177,17 +177,17 @@ export class WidowView implements EnemyView {
   }
 
   private shiver(): number {
-    const { state, attackPhase, attackProgress } = this.widow;
-    const force = state === 'roar' ? 2 : attackPhase === 'windup' && attackProgress > 0.5 ? 1 : 0;
+    const { attackPhase, attackProgress } = this.widow;
+    const force = this.widow.isRoaring ? 2 : attackPhase === 'windup' && attackProgress > 0.5 ? 1 : 0;
     return Math.round(Math.sin(this.breath * 9) * force);
   }
 
   /** O que sai dela em cada golpe. */
   private pickFx(): { name: WidowFx; frame: number; depth: number } | null {
-    const { state, attackPhase, attackProgress, move } = this.widow;
+    const { attackPhase, attackProgress, move } = this.widow;
     const loop = (name: WidowFx, fps: number) => Math.floor(this.time * fps) % WIDOW_FX[name][1];
     const once = (name: WidowFx) => Math.min(WIDOW_FX[name][1] - 1, Math.floor(attackProgress * WIDOW_FX[name][1]));
-    if (state === 'roar') return { name: 'shriek', frame: loop('shriek', 9), depth: 7.9 };
+    if (this.widow.isRoaring) return { name: 'shriek', frame: loop('shriek', 9), depth: 7.9 };
     if (attackPhase === 'recovery' && move.name === 'lash' && attackProgress < 0.3)
       return { name: 'lash', frame: 3, depth: 10.8 };
     if (attackPhase !== 'active') return null;

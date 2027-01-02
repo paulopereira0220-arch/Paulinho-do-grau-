@@ -351,6 +351,8 @@ const shieldBearerSchema = obj({
 
 const bellRingerSchema = obj({
   ...enemyBase,
+  /** Espera parado até o Paulinho chegar a esta distância. A entrada, sem contar o filme, leva `time`. null = já começa lutando. */
+  dormant: nullable(obj({ distance: num(1), time: num(0.1) })),
   nearDistance: num(1),
   hammer: attack,
   quake: obj({ windup: num(0), recovery: num(0) }),

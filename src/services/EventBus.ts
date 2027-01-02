@@ -12,10 +12,10 @@ interface Place {
   y: number;
 }
 
-/** Todos os eventos do jogo e o que cada um carrega. */
 /** Filmes que passam no meio do jogo (ui/film). */
-export type FilmId = 'metamorphosis';
+export type FilmId = 'hornedDemon' | 'widow' | 'metamorphosis';
 
+/** Todos os eventos do jogo e o que cada um carrega. */
 export interface GameEvents {
   'input:pressed': { action: Action };
   'input:device': { device: InputDevice };

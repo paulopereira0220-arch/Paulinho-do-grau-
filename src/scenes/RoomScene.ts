@@ -25,6 +25,7 @@ import type { PhysicsBody } from '../player/PlayerMotor';
 import { PlayerView } from '../player/PlayerView';
 import type { Services } from '../services';
 import { smooth } from '../world/cameraMath';
+import { filmsNear } from '../world/bossFilms';
 import { bossLines } from '../world/bossSpeech';
 import { CameraRig } from '../world/CameraRig';
 import { Exploration } from '../world/Exploration';
@@ -219,6 +220,7 @@ export class RoomScene extends Phaser.Scene {
     bus.emit('hint:show', { text: null });
     bus.emit('room:entered', { roomId: this.room.id, name: this.room.name });
     this.exploration.locks.announce();
+    for (const film of filmsNear(this.room, rooms, (flag) => state.hasFlag(flag))) bus.emit('film:prepare', { film });
     this.time.delayedCall(EXPLAIN_MS, () => this.exploration.locks.explain());
   }
 

@@ -469,7 +469,7 @@ async function arenas() {
   };
   const ringer = async () => {
     const phone = await enter('T6');
-    await phone.walk(1, 700);
+    await meetBoss(phone, 'o demônio');
     const limit = Date.now() + 20_000;
     while ((await phone.health()) === 100 && Date.now() < limit) await phone.wait(60);
     await phone.shot('16-sineiro');
@@ -634,6 +634,7 @@ async function boss() {
   // Save de antes da versão 3: deve ganhar o pulo duplo ao abrir.
   const phone = await openSave({ roomId: 'S6' });
   for (const label of ['Debug', /Invencível/, 'Debug']) await phone.page.getByRole('button', { name: label }).tap();
+  await meetBoss(phone, 'o demônio', true);
   const won = async () => (await phone.saved()).flags.includes('demonio-derrotado');
   const limit = Date.now() + 75000;
   for (let i = 0; Date.now() < limit && !(await won()); i++) {
@@ -797,8 +798,9 @@ const WON = ['demonio-derrotado', 'mundo-vencido:blood'];
 /** A Viúva do Enxofre, com vida infinita e a espada mais forte: luta até o portal. */
 async function widow() {
   const phone = await openSave({ ...IN_THE_NEST, flags: WON });
-  check('a chefe do Vale tem a barra grande', await phone.page.getByText('Viúva do Enxofre').isVisible());
   for (const label of ['Debug', /Invencível/, 'Debug']) await phone.page.getByRole('button', { name: label }).tap();
+  await meetBoss(phone, 'a Viúva', true);
+  check('a chefe do Vale tem a barra grande', await phone.page.getByText('Viúva do Enxofre').isVisible());
   const won = async () => (await phone.saved()).flags.includes('viuva-derrotada');
   const limit = Date.now() + 130000;
   let wall = 'ArrowRight';
@@ -929,9 +931,7 @@ async function vomitRooms() {
 /** Morrer para a Viúva: a cena do ácido, até sobrarem os ossos. */
 async function melted() {
   const phone = await openSave({ ...IN_THE_NEST, flags: WON, health: 5 });
-  await phone.page.keyboard.down('ArrowRight');
-  await phone.wait(2200);
-  await phone.page.keyboard.up('ArrowRight');
+  await meetBoss(phone, 'a Viúva');
   const cinema = phone.page.locator('.cinema');
   check('morrer para a Viúva abre a cena do ácido', await phone.waitFor(() => cinema.isVisible(), 20000));
   await phone.wait(5200);
@@ -957,13 +957,36 @@ async function hearBoss(phone) {
   return voices;
 }
 
+/** Anda até o chefe e vê a cutscene começar. `watch` assiste até o fim; sem ele, pula com dois toques. */
+async function meetBoss(phone, name, watch = false) {
+  const bar = phone.page.locator('.boss.is-visible');
+  check(`${name} espera parado, sem barra`, !(await bar.isVisible()));
+  await phone.page.keyboard.down('ArrowRight');
+  const film = phone.page.locator('.film');
+  const began = await phone.waitFor(() => film.isVisible(), 15000);
+  await phone.page.keyboard.up('ArrowRight');
+  check(`chegar perto de ${name} passa a cutscene`, began);
+  if (watch) await watchFilm(phone);
+  else {
+    await phone.wait(900);
+    await phone.page.touchscreen.tap(300, 200);
+    await phone.wait(300);
+    check('um toque só não pula', await film.isVisible());
+    await phone.page.touchscreen.tap(300, 200);
+    check('dois toques pulam', await phone.waitFor(async () => !(await film.isVisible()), 3000));
+  }
+  check(`e a luta com ${name} começa`, await phone.waitFor(() => bar.isVisible(), 5000));
+}
+
 /** A cutscene do dono passa inteira, e a luta espera por ela. */
 async function watchFilm(phone) {
   const film = phone.page.locator('.film');
-  check('a cutscene começa depois da fala', await phone.waitFor(() => film.isVisible(), 6000));
+  check('a cutscene está na tela', await phone.waitFor(() => film.isVisible(), 6000));
   const time = () => phone.page.locator('.film-video').evaluate((video) => video.currentTime);
   check('e o vídeo anda', await phone.waitFor(async () => (await time()) > 4, 15000), `${await time()} s`);
-  await phone.shot('52-cutscene');
+  const volume = await phone.page.locator('.film-video').evaluate((video) => (video.muted ? 0 : video.volume));
+  check('com som', volume > 0.5, `${volume}`);
+  await phone.shot(`52-cutscene-${(await phone.stats()).room}`);
   check('e termina sozinha', await phone.waitFor(async () => !(await film.isVisible()), 20000), `${await time()} s`);
 }
 
@@ -1092,6 +1115,7 @@ async function grab() {
 
 async function devour() {
   const phone = await openSave({ roomId: 'S6', health: 5 });
+  await meetBoss(phone, 'o demônio');
   const cinema = phone.page.locator('.cinema');
   check('morrer para o demônio abre a cena', await phone.waitFor(() => cinema.isVisible(), 20000));
   check('sem botões na frente', !(await phone.page.locator('.touch').isVisible()));

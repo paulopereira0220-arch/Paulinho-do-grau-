@@ -100,7 +100,7 @@ const ringerFactory: Factory = (scene, parts) => {
     if (state === 'hammer' || state === 'quake' || state === 'rake' || state === 'geyser')
       return phaseFrame(state, attackPhase);
     if (state === 'leap') return ringer.isAirborne ? 'leap-1' : attackPhase === 'windup' ? 'leap-0' : 'leap-2';
-    if (state === 'roar') return loop('roar', time, 16);
+    if (state === 'roar' || (state === 'waking' && ringer.step > 0)) return loop('roar', time, 16);
     if (state === 'devour') {
       const { holdTime } = ringer;
       if (holdTime === null) return loop('charge', time, 15);
@@ -108,7 +108,7 @@ const ringerFactory: Factory = (scene, parts) => {
       return TEARS.some(({ at }) => holdTime >= at && holdTime < at + 0.2) ? 'tear-0' : loop('hold', time, 14);
     }
     if (state === 'charge') return attackPhase === 'active' ? loop('charge', time, 15) : loop('chargeReady', time, 14);
-    if (state === 'stalk')
+    if (state === 'stalk' || ringer.isAsleep)
       return isMoving(ringer) ? loop('walk', time, ringer.isEnraged ? 12 : 8) : loop('idle', time, 6);
     return state === 'stunned' ? loop('stunned', time, 6) : loop('broken', time, 4);
   };

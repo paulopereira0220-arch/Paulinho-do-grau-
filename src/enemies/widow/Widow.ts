@@ -3,6 +3,8 @@ import type { FiendMove, WidowConfig } from '../../data';
 import type { EnemyParts } from '../Enemy';
 import { Fiend } from '../fiend/Fiend';
 import type { FiendStateName } from '../fiend/states/types';
+import { entranceState, lurkingState } from '../shared/entranceStates';
+import { BOSS_FILMS } from '../../world/bossFilms';
 import { DevourState } from './states/DevourState';
 import { RoarState } from './states/RoarState';
 
@@ -27,7 +29,17 @@ export class Widow extends Fiend {
     readonly plan: WidowConfig,
     parts: EnemyParts,
   ) {
-    super(plan, parts, [RoarState, DevourState]);
+    super(plan, parts, [
+      RoarState,
+      DevourState,
+      lurkingState<Widow, FiendStateName>(),
+      entranceState<Widow, FiendStateName>(BOSS_FILMS.widow, 'stalk'),
+    ]);
+  }
+
+  /** Gritando: na entrada, depois do filme, e ao ficar furiosa. */
+  get isRoaring(): boolean {
+    return this.state === 'roar' || (this.state === 'waking' && this.step > 0);
   }
 
   /** Grande demais para a mão do Paulinho. */

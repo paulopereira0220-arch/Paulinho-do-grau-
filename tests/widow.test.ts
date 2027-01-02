@@ -11,7 +11,10 @@ function face(distance: number, only?: string[], enraged = false) {
   const moves = only ? widowConfig.moves.filter(({ name }) => only.includes(name)) : widowConfig.moves;
   let widow!: Widow;
   const fight = arena((parts) => [
-    (widow = new Widow({ ...widowConfig, moves }, { ...parts, kind: 'widow', x: 200 + distance, y: FLOOR })),
+    (widow = new Widow(
+      { ...widowConfig, moves, dormant: null },
+      { ...parts, kind: 'widow', x: 200 + distance, y: FLOOR },
+    )),
   ]);
   widow.isEnraged = enraged;
   widow.rest = 0;

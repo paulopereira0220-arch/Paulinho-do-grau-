@@ -49,6 +49,22 @@
 .film.is-asking .film-skip {
   opacity: 1;
 }
+/* Só aparece se o filme demorar a baixar. */
+.film.is-loading::before {
+  content: 'Carregando a cena...';
+  position: absolute;
+  inset: auto 0 46%;
+  color: #b9a9a0;
+  font-size: 14px;
+  text-align: center;
+  opacity: 0;
+  animation: film-wait 0.4s 0.8s forwards;
+}
+@keyframes film-wait {
+  to {
+    opacity: 1;
+  }
+}
 /* O grito dele vira um clarão vermelho, e a luta está de volta. */
 .film.is-leaving {
   pointer-events: none;

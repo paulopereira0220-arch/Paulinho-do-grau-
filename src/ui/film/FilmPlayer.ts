@@ -3,11 +3,17 @@ import type { Services } from '../../services';
 import { writeInBlood } from '../bloodText';
 import { el } from '../dom';
 import './film.css';
+import hornedDemonMp4 from './videos/hornedDemon.mp4';
+import hornedDemonWebm from './videos/hornedDemon.webm';
 import metamorphosisMp4 from './videos/metamorphosis.mp4';
 import metamorphosisWebm from './videos/metamorphosis.webm';
+import widowMp4 from './videos/widow.mp4';
+import widowWebm from './videos/widow.webm';
 
 /** Filmes do dono. O segundo formato é para navegadores que não abrem MP4. */
 const FILMS: Record<FilmId, { mp4: string; webm: string }> = {
+  hornedDemon: { mp4: hornedDemonMp4, webm: hornedDemonWebm },
+  widow: { mp4: widowMp4, webm: widowWebm },
   metamorphosis: { mp4: metamorphosisMp4, webm: metamorphosisWebm },
 };
 const VOLUME = 0.9;
@@ -16,6 +22,8 @@ const GRACE = 600;
 const CONFIRM = 2600;
 /** Sem andar por este tempo, o filme desiste e a luta continua. */
 const STUCK = 5000;
+/** Quem chegou no chefe antes de o filme baixar espera no máximo isto. */
+const PATIENCE = 12000;
 /** O clarão vermelho do fim, que devolve a tela para a luta. */
 const LEAVE = 650;
 /** A luz que o filme joga nas laterais da tela: um quadro minúsculo, esticado. */
@@ -32,6 +40,7 @@ export class FilmPlayer {
   private openedAt = 0;
   private askedAt = -Infinity;
   private moved = { at: 0, time: 0 };
+  private loaded = false;
 
   constructor(private readonly services: Services) {
     this.video.playsInline = true;
@@ -44,11 +53,11 @@ export class FilmPlayer {
     this.element.hidden = true;
     this.element.addEventListener('pointerdown', () => this.askToSkip());
     this.video.addEventListener('ended', () => this.finish());
-    this.video.addEventListener('error', () => this.finish());
+    this.video.addEventListener('error', () => this.loaded && this.finish());
     document.addEventListener('visibilitychange', () => {
       if (!this.isOpen) return;
       if (document.hidden) this.video.pause();
-      else void this.start();
+      else if (this.loaded) void this.start();
     });
   }
 
@@ -78,6 +87,8 @@ export class FilmPlayer {
     clearInterval(this.timer);
     this.services.pause.set('film', true);
     this.element.classList.remove('is-leaving', 'is-asking');
+    this.element.classList.add('is-loading');
+    this.eject();
     this.element.hidden = false;
     this.openedAt = performance.now();
     this.askedAt = -Infinity;
@@ -86,6 +97,9 @@ export class FilmPlayer {
     this.prepare(film)
       .then((url) => {
         if (!this.isOpen) return;
+        this.loaded = true;
+        this.moved = { at: performance.now(), time: 0 };
+        this.element.classList.remove('is-loading');
         this.video.src = url;
         return this.start();
       })
@@ -95,7 +109,7 @@ export class FilmPlayer {
   /** Fecha na hora, sem clarão: saiu da partida. */
   close(): void {
     clearInterval(this.timer);
-    this.video.pause();
+    this.eject();
     this.element.hidden = true;
     this.services.pause.set('film', false);
   }
@@ -109,6 +123,19 @@ export class FilmPlayer {
     }
     this.askedAt = now;
     this.element.classList.add('is-asking');
+  }
+
+  /** Tira o filme da tela: o próximo não pode começar mostrando o fim deste. */
+  private eject(): void {
+    const { video } = this;
+    this.loaded = false;
+    video.pause();
+    video.muted = false;
+    if (video.hasAttribute('src')) {
+      video.removeAttribute('src');
+      video.load();
+    }
+    this.glow.getContext('2d')!.clearRect(0, 0, GLOW.width, GLOW.height);
   }
 
   /** Alguns navegadores só deixam tocar sem som. Melhor mudo do que nada. */
@@ -128,7 +155,9 @@ export class FilmPlayer {
     this.element.classList.add('is-leaving');
     this.services.pause.set('film', false);
     window.setTimeout(() => {
-      if (this.element.classList.contains('is-leaving')) this.element.hidden = true;
+      if (!this.element.classList.contains('is-leaving')) return;
+      this.element.hidden = true;
+      this.eject();
     }, LEAVE);
   }
 
@@ -137,7 +166,7 @@ export class FilmPlayer {
     const { video } = this;
     if (now - this.askedAt > CONFIRM) this.element.classList.remove('is-asking');
     if (video.currentTime !== this.moved.time || document.hidden) this.moved = { at: now, time: video.currentTime };
-    else if (now - this.moved.at > STUCK) this.finish();
+    else if (now - this.moved.at > (this.loaded ? STUCK : PATIENCE)) this.finish();
     if (video.readyState >= 2) this.glow.getContext('2d')!.drawImage(video, 0, 0, GLOW.width, GLOW.height);
   };
 }

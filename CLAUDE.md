@@ -16,7 +16,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** chefe do Vômito do Belzebu, versão 0.10.0. O cenário (B1 a B8) e os inimigos comuns (lobisomem, morcego e minotauro) estão prontos.
+**Etapa atual:** chefe do Vômito do Belzebu e cutscenes dos três chefes, versão 0.10.1. O cenário (B1 a B8) e os inimigos comuns (lobisomem, morcego e minotauro) estão prontos.
 Aguardando aprovação: **Belzebu**, o primeiro chefe com **duas formas** e o primeiro que **fala** (plano e GIFs do dono). Depois dele, o dono escolhe o próximo passo.
 Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
@@ -130,8 +130,10 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   O homem não morre: `health.floor` segura a vida, o estado `change` toca a transformação e enche a barra, e `heir` diz quem entra no lugar dele (`RoomScene.clearFallen`). Só a mosca dá moedas, marca a vitória e abre o portal.
   Conversa: `data/bossTalks.json` e `world/bossSpeech.ts` (inteira na primeira vez, uma frase nas outras; marca `ouviu:<chefe>:<cena>`). O chefe emite `boss:speak` e a sala abre o `TalkPanel`. Durante a fala a sala continua viva, sem regra nenhuma andando.
   **Cutscene do dono:** depois da fala da transformação passa o vídeo dele (`references/belzebu-cutscene.mp4`), inteiro e com som, e só então vem o GIF. `ui/film/FilmPlayer.ts` toca; eventos `film:prepare` e `film:play`; o motivo de pausa é `film`.
-  O vídeo só baixa quando a luta começa (fora da lista do `sw.js`, que o guarda depois). Pular pede dois toques. Se falhar, a luta segue. Filme novo: `.mp4` e `.webm` em `ui/film/videos`, e o nome em `FilmId`.
-  Outro chefe falante: falas em `bossTalks.json`, o rosto em `ui/talk/images` e o nome em `TalkPanel`. `effects/Feasting.ts` é a cena em que as moscas comem o Paulinho; `effects/FlyCloud.ts`, a nuvem. Testes em `tests/beelzebub.test.ts`.
+  Os vídeos baixam uma sala antes do chefe (`filmsNear`, em `world/bossFilms.ts`), fora da lista do `sw.js`, que os guarda depois. Pular pede dois toques. Se falhar, a luta segue. Filme novo: `.mp4` e `.webm` em `ui/film/videos`, o nome em `FilmId` e o chefe em `BOSS_FILMS`.
+- **Entrada dos chefes com cutscene:** o Demônio de Chifres e a Viúva esperam parados e sem barra (`dormant`, no JSON deles). Chegar perto (ou acertar de longe) passa o filme do dono, ele ruge e a luta começa.
+  Estados em `enemies/shared/entranceStates.ts`. Passa toda vez que a luta recomeça. Testes em `tests/bossEntrance.test.ts`; nos testes do celular, `meetBoss`.
+- **Outro chefe falante:** falas em `bossTalks.json`, o rosto em `ui/talk/images` e o nome em `TalkPanel`. `effects/Feasting.ts` é a cena em que as moscas comem o Paulinho; `effects/FlyCloud.ts`, a nuvem. Testes em `tests/beelzebub.test.ts`.
 - **Letras de sangue:** avisos, dicas e nomes de sala passam por `ui/bloodText.ts` (fonte Nosifer, licença livre em `public/assets/fonts/`). Textos longos, menus e números continuam na fonte normal, para dar para ler.
 - **Cenário do Vale:** `src/world/vale/`. `ValeBackdrop` desenha as camadas e as peças vivas do fundo (`livingSpots.json`); `scenery/valeOrnaments.ts`, os enfeites presos à sala. `isValeTheme` e `isOutdoors` ficam em `roomData.ts`.
   As pedras são um desenho grande cortado em tiles (`valeTiles.ts`), por isso a textura continua de um tile para o outro.
@@ -212,6 +214,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/morcego-*.gif`: o morcego gigante (voo, mergulho e morte), para usar **exatamente** como está.
 - `references/minotauro-*.gif`: o minotauro (machadada, salto e morte), para usar **exatamente** como está.
 - `references/belzebu-*.gif`: o Belzebu, chefe do terceiro mundo, para usar **exatamente** como está (`1` = primeira forma, `2` = a mosca, com a morte). Cada pixel do desenho tem 3 x 3 no GIF.
+- `references/chefe-fase1-cutscene.mp4` e `chefe-vale-cutscene.mp4`: cutscenes de entrada do Demônio de Chifres e da Viúva.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.
 - As imagens mandam sobre o texto do GDD.

@@ -32,7 +32,7 @@ function stage(
     imp: () => new Imp(impConfig, parts, false),
     heretic: () => new Imp(hereticConfig, parts, true),
     shield: () => new ShieldBearer(shieldBearerConfig, parts),
-    demon: () => new BellRinger(bellRingerConfig, parts),
+    demon: () => new BellRinger({ ...bellRingerConfig, dormant: null }, parts),
   }[kind]();
   const events: string[] = [];
   world.bus.on('grab:cut', () => events.push('corte'));

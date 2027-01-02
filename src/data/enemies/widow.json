@@ -24,7 +24,10 @@
   "keep": 120,
   "steady": true,
   "flight": null,
-  "dormant": null,
+  "dormant": {
+    "distance": 260,
+    "time": 1.5
+  },
   "grab": {
     "below": 0,
     "head": {

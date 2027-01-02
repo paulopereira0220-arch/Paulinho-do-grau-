@@ -10,7 +10,6 @@ export const MeetState: LordState<BeelzebubMan> = {
   enter(lord) {
     lord.facePlayer();
     lord.step = 0;
-    lord.parts.bus.emit('film:prepare', { film: 'metamorphosis' });
     lord.parts.bus.emit('boss:focus', { seconds: lord.plan.dormant!.time });
   },
   update(lord, dt) {

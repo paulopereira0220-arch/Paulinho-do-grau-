@@ -1,9 +1,12 @@
+import type { Hit, HitOutcome } from '../../core/combat/CombatSystem';
 import { StateMachine } from '../../core/state-machine/StateMachine';
 import type { BellRingerConfig } from '../../data';
+import { BOSS_FILMS } from '../../world/bossFilms';
 import type { EnemyParts } from '../Enemy';
 import { BaseEnemy } from '../shared/BaseEnemy';
 import { brokenState } from '../shared/brokenState';
 import { dyingState } from '../shared/dyingState';
+import { entranceState, lurkingState } from '../shared/entranceStates';
 import { hurtState } from '../shared/hurtState';
 import { stunnedState } from '../shared/stunnedState';
 import type { SharedStateName } from '../shared/types';
@@ -46,13 +49,30 @@ export class BellRinger extends BaseEnemy<BellRingerConfig, RingerStateName> {
         GeyserState,
         RoarState,
         DevourState,
+        lurkingState<BellRinger, RingerStateName>(),
+        entranceState<BellRinger, RingerStateName>(BOSS_FILMS.bellRinger, 'stalk'),
         hurtState<BellRinger, RingerStateName>('stalk'),
         stunnedState<BellRinger, RingerStateName>('stalk'),
         brokenState<BellRinger, RingerStateName>('stalk'),
         dyingState<BellRinger, RingerStateName>(),
       ],
-      'stalk',
+      config.dormant ? 'dormant' : 'stalk',
     );
+  }
+
+  /** Ainda esperando o Paulinho, ou na cena de entrada. */
+  get isAsleep(): boolean {
+    return this.state === 'dormant' || this.state === 'waking';
+  }
+
+  /** Um golpe de longe também o acorda. */
+  override takeHit(hit: Hit): HitOutcome {
+    if (this.state === 'dormant') this.machine.change('waking');
+    return super.takeHit(hit);
+  }
+
+  protected override blocks(): boolean {
+    return this.isAsleep;
   }
 
   /** Grande demais para a mão do Paulinho. */

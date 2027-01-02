@@ -457,7 +457,7 @@ describe('aparo', () => {
   it('atordoa o murro do diabrete e a martelada do Sineiro', () => {
     const cases: [(parts: EnemyParts) => Enemy, string][] = [
       [(parts) => new Imp({ ...impConfig, ...onlyPunch }, at(parts, 250), false), 'punch'],
-      [(parts) => new BellRinger(bellRingerConfig, at(parts, 245)), 'hammer'],
+      [(parts) => new BellRinger({ ...bellRingerConfig, dormant: null }, at(parts, 245)), 'hammer'],
     ];
     for (const [make, move] of cases) {
       let enemy!: Enemy;
@@ -475,7 +475,9 @@ describe('aparo', () => {
 describe('demônio de chifres', () => {
   const setup = (x: number, random = 0) => {
     let ringer!: BellRinger;
-    const world = arena((parts) => [(ringer = new BellRinger(bellRingerConfig, at(parts, x)))], { random });
+    const world = arena((parts) => [(ringer = new BellRinger({ ...bellRingerConfig, dormant: null }, at(parts, x)))], {
+      random,
+    });
     return { ...world, ringer };
   };
 
