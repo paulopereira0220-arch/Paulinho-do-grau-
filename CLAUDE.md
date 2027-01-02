@@ -17,7 +17,7 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
 **Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.3. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
-Aprovado: lobisomem (B1 a B3). Aguardando aprovação: **morcego gigante** (`bat`, B4 a B6 e sala T11), já diminuído a pedido do dono, e o conserto das travadinhas. Depois de todos, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
+Aprovado: lobisomem (B1 a B3), morcego gigante (`bat`, B4 a B6) no tamanho menor e o conserto das travadinhas. Esperando os GIFs do próximo inimigo. Depois de todos, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
 
