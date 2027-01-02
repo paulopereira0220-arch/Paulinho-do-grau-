@@ -23,6 +23,7 @@ import { Vitals } from './services/Vitals';
 import { Blessings } from './blessings/Blessings';
 import { Armory } from './weapons/Armory';
 import { UiRoot } from './ui/UiRoot';
+import { portalFilm } from './world/bossFilms';
 import { rooms, START_ROOM_ID } from './world/roomRegistry';
 
 /** Monta todas as peças e controla o caminho título -> jogo -> título. */
@@ -227,13 +228,17 @@ export class App {
     this.ui.show('title');
   }
 
-  /** O portal do chefe leva à escolha de mundo. Na primeira vez, as correntes do próximo se quebram. */
+  /**
+   * O portal do chefe leva à escolha de mundo. Na primeira vez, as correntes do próximo se quebram.
+   * O portal que tem filme mostra tudo sempre, primeiro o filme e depois as correntes.
+   */
   private leaveByPortal(flag: string, first: boolean): void {
     const { flags } = this.services.state.progress;
     const saved = this.savingEnabled;
     this.showTitle();
     const note = saved ? null : 'Sala de teste: isto não fica salvo';
-    this.ui.arriveByPortal(flags, first ? flag : null, note);
+    const film = portalFilm(flag);
+    this.ui.arriveByPortal(flags, first || film ? flag : null, note, film);
   }
 
   private canvasSize(): { width: number; height: number } {

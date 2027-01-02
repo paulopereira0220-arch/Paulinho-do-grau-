@@ -27,18 +27,12 @@ import { HERO_FRAME, HERO_SHEET, heroFrame } from '../player/sprites/heroArt';
 import { drawGiantTree, GIANT_FRAME, GIANTS, paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
 import { ENEMY_ART, enemySource, type EnemyArt, type EnemyArtId } from '../enemies/sprites/enemyArt';
 import { victimParts, VICTIMS } from '../enemies/sprites/victimParts';
-import { demonParts } from '../enemies/sprites/demonParts';
+import { createDemonTexture } from '../enemies/bell-ringer/demonArt';
+import { demonParts } from '../enemies/bell-ringer/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
 import { BEELZEBUB, createBeelzebubTexture, EATEN_FRAMES, eatenHero } from '../enemies/beelzebub/beelzebubArt';
 import { createFiendTexture, FIEND_ART, fiendParts } from '../enemies/fiend/fiendArt';
-import {
-  createWidowTextures,
-  MELT_FRAMES,
-  meltedHero,
-  skeletonParts,
-  WIDOW,
-  widowParts,
-} from '../enemies/widow/widowArt';
+import { createWidowTextures, MELT_FRAMES, meltedHero, skeletonParts, WIDOW } from '../enemies/widow/widowArt';
 import { createShotTextures } from '../enemies/projectiles/shotArt';
 import type { FiendKind } from '../data';
 import { createLootTextures } from '../weapons/lootArt';
@@ -339,16 +333,15 @@ const RIGS: Partial<Record<EnemyKind, readonly EnemyArtId[]>> = {
   imp: ['flailBrute', 'clubBrute'],
   impFlying: ['heretic'],
   shieldBearer: ['brownPikeman', 'blackPikeman'],
-  bellRinger: ['hornedDemon'],
 };
 
 function createEnemyTextures(textures: Textures, kind: EnemyKind): void {
   for (const id of RIGS[kind] ?? []) createRigTextures(textures, id);
   if (kind === 'bellRinger') {
+    createDemonTexture(textures);
     addParts(textures, TEXTURES.demonParts, demonParts());
   } else if (kind === 'widow') {
     createWidowTextures(textures);
-    addParts(textures, WIDOW.parts, widowParts());
     addParts(textures, WIDOW.skeleton, skeletonParts());
     addSheet(textures, WIDOW.melt, HERO_FRAME, strip(MELT_FRAMES, meltedHero), 7);
   } else if (kind === 'beelzebub') {

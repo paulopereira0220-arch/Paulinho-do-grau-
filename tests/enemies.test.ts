@@ -481,7 +481,7 @@ describe('demônio de chifres', () => {
     return { ...world, ringer };
   };
 
-  it('martelada: avisa por 0,70 s e causa 20', () => {
+  it('soco: avisa por 0,70 s e causa 20', () => {
     const { ringer, until, vitals } = setup(245);
     const before = vitals.health.current;
     until(() => ringer.state === 'hammer');
@@ -501,6 +501,15 @@ describe('demônio de chifres', () => {
       step(36);
       expect(vitals.health.current).toBe(jumps ? before : before - 20);
     }
+  });
+
+  it('investida: corre e, ao chegar, dá o soco', () => {
+    const { ringer, until, vitals } = setup(400, 0);
+    until(() => ringer.state === 'charge');
+    const from = ringer.x;
+    until(() => vitals.health.current < vitals.health.max, 3);
+    expect(from - ringer.x).toBeGreaterThan(60);
+    expect(ringer.attackPhase).toBe('active');
   });
 
   it('investida: se bater na parede, fica tonto', () => {

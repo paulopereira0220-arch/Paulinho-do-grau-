@@ -25,8 +25,8 @@ export interface EnemySprite {
 
 /** Ritmo do tremor da brasa que avisa do golpe. */
 const WARNING_SPEED = 32;
-/** Golpes em arco. A estocada da lança e a investida não deixam rastro. */
-const SWINGS = new Set(['punch', 'hammer', 'rake', 'spin']);
+/** Golpes em arco. A estocada da lança não deixa rastro. */
+const SWINGS = new Set(['punch', 'spin']);
 /** Meias-voltas por segundo de quem gira com a arma. */
 const SPIN_RATE = 15;
 /** Tiros que saem da boca ou do cajado. */
@@ -34,7 +34,7 @@ const SHOTS = new Set(['spit', 'volley', 'pyre']);
 
 /** Desenho comum dos inimigos: quadro, clarão, brasa de aviso, rastro, barrinhas e queda. */
 export class SpriteEnemyView implements EnemyView {
-  protected readonly image: Phaser.GameObjects.Image;
+  private readonly image: Phaser.GameObjects.Image;
   /** Brasa na arma durante a preparação: é o aviso do golpe. */
   private readonly glow: Phaser.GameObjects.Image;
   private readonly swing: Phaser.GameObjects.Image;
@@ -160,7 +160,7 @@ export class SpriteEnemyView implements EnemyView {
   }
 
   /** Cai de costas e some. Os pedaços e a poça ficam por conta do sangue. */
-  protected die(dt: number): void {
+  private die(dt: number): void {
     this.dying = Math.min(1, this.dying + dt / this.sprite.dyingTime);
     this.grabbed?.setAlpha(Math.min(1, (1 - this.dying) * 2.5));
     const fall = Math.min(1, this.dying * 1.8);

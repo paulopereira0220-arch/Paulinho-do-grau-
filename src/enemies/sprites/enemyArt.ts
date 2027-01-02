@@ -5,8 +5,7 @@ import brownPikeman from './brown-pikeman.png?inline';
 import clubBrute from './club-brute.png?inline';
 import flailBrute from './flail-brute.png?inline';
 import heretic from './heretic.png?inline';
-import hornedDemon from './horned-demon.png?inline';
-import { DEMON_POSES, IMP_POSES, PIKE_POSES } from './poses';
+import { IMP_POSES, PIKE_POSES } from './poses';
 import type { Pose, SpriteRig } from './rig';
 
 // Desenhos feitos pelo dono do projeto (references/inimigos-fase1.jpg), copiados pixel por pixel e virados para a direita.
@@ -95,19 +94,6 @@ export const ENEMY_ART = {
       held: [25, 13, 39, 27],
     },
     poses: PIKE_POSES,
-  },
-  hornedDemon: {
-    url: hornedDemon,
-    scale: 2,
-    rig: {
-      width: 40,
-      height: 62,
-      centerX: 21,
-      legs: [leg(7, 15, 52), leg(27, 35, 54)],
-      weapon: [18, 3],
-      mouth: [25, 33],
-    },
-    poses: DEMON_POSES,
   },
 } satisfies Record<string, EnemyArt>;
 

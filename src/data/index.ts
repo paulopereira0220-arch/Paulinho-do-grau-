@@ -380,9 +380,12 @@ const bellRingerSchema = obj({
   dormant: nullable(obj({ distance: num(1), time: num(0.1) })),
   nearDistance: num(1),
   hammer: attack,
-  quake: obj({ windup: num(0), recovery: num(0) }),
+  quake: attack,
+  /** Segundos no ar antes de cravar os punhos no chão. */
+  quakeFlight: num(0.1),
+  /** O soco no fim da corrida. */
   charge: attack,
-  chargeSpeed: num(1),
+  chargeRun: obj({ windup: num(0), time: num(0.1), speed: num(1) }),
   /** Tempo tonto depois de bater na parede. */
   crashStun: num(0),
   /** Com menos vida do que `below`, ele ruge e luta mais rápido. */
@@ -394,6 +397,7 @@ const bellRingerSchema = obj({
   leapFlight: obj({ time: num(0.1), maxSpeed: num(1) }),
   geyser: obj({
     windup: num(0),
+    active: num(0.1),
     recovery: num(0),
     count: num(1),
     rageCount: num(1),
@@ -466,8 +470,6 @@ const widowMove = obj({
   fury: bool(),
   /** Puxa o Paulinho para perto, com esta velocidade. 0 = empurra, como os outros. */
   pull: num(0),
-  /** Poças que ficam no chão. */
-  pools: nullable(obj({ count: num(1), from: num(), spacing: num(0), every: num(0) })),
   /** Gotas que caem do teto em volta do Paulinho. */
   rain: nullable(obj({ count: num(1), gap: num(10), every: num(0), damage: num(0) })),
   /** Arrastando-se, deixa uma poça a cada tantos pixels. 0 = não deixa. */

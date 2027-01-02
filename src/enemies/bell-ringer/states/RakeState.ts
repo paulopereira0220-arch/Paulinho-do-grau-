@@ -1,6 +1,6 @@
 import type { RingerState } from './types';
 
-/** Garras em sequência, avançando. Duas; com fúria, três. Qualquer uma pode ser aparada. */
+/** Socos em sequência, avançando: um de braços abertos, outro reto. Duas; com fúria, três. Qualquer uma pode ser aparada. */
 export const RakeState: RingerState = {
   name: 'rake',
   enter(ringer) {

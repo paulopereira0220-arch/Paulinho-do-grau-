@@ -292,10 +292,10 @@ export abstract class BaseEnemy<Config extends EnemyConfig, Name extends string>
     return this.timeline?.isDone ?? true;
   }
 
-  /** Machuca quem estiver na frente. Devolve true se acertou agora. */
-  strike(): boolean {
+  /** Machuca quem estiver na frente, ou em `place`. Devolve true se acertou agora. */
+  strike(place?: Rect): boolean {
     if (!this.swing) return false;
-    const area = attackArea(this.swing.attack, this.x, this.y, this.config.body.width, this.facing);
+    const area = place ?? attackArea(this.swing.attack, this.x, this.y, this.config.body.width, this.facing);
     return this.parts.system.strike(this.swing, area) > 0;
   }
 

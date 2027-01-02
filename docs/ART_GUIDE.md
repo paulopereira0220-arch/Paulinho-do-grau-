@@ -32,8 +32,9 @@ Desenhos do dono, em `src/enemies/sprites/`, iguais a `references/inimigos-fase1
 | `flail-brute`, `club-brute` | 27x34, 24x33 | 1,5x | Brutamontes do chão |
 | `heretic` | 37x51 | 1,5x | Herege voador |
 | `brown-pikeman`, `black-pikeman` | 40x36, 40x35 | 1,5x | Lanceiros |
-| `horned-demon` | 40x62 | 2x | Minichefe |
 | `projectile` | 34x28 | 1x | `fireball`, `shockwave` (desenhados por código) |
+
+O Demônio de Chifres tem folha própria, feita dos GIFs do dono: `src/enemies/bell-ringer/images/demon.webp`, na escala 2x. Não repintar.
 
 As animações só deslocam partes inteiras (`poses.ts`). Todo golpe tem três quadros: preparação (com uma **brasa laranja** na arma), acerto e recuperação.
 Para trocar um desenho, substitua o PNG e confira em `enemyArt.ts` o tamanho, o centro e as caixas das pernas.
@@ -113,7 +114,7 @@ Pintado por nós no estilo das referências do dono, que são de outros autores 
 - **Pedras:** `<ambiente>-tiles.webp`, 32 colunas (pedaços de um desenho de 128x64) por 19 linhas: 16 bordas, sombra, breu e a franja que pende.
 - **Peças vivas:** `props.webp` e `propsAtlas.json`. `livingSpots.json` diz onde cada uma fica no fundo.
 - **Monstros:** `src/enemies/fiend/images/`, uma folha e um JSON por monstro.
-- **Chefe:** `src/enemies/widow/images/widow.png` é o GIF do dono, pixel por pixel. Não repintar. Ácido, garras, cabelo e ossos são folhas separadas, pintadas por nós.
+- **Chefe:** `widow.png` e `moves.webp`, em `src/enemies/widow/images/`, são os GIFs do dono, pixel por pixel. Não repintar. Ácido, garras, cabelo e ossos são folhas separadas, pintadas por nós.
 - **Ninho:** `nest.webp` (casulos, teias e ovos).
 - Regra do lugar: textura em tudo, sangue em tudo e sempre algo se mexendo.
 

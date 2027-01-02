@@ -14,8 +14,7 @@ import { ChargeState } from './states/ChargeState';
 import { DevourState } from './states/DevourState';
 import { GeyserState } from './states/GeyserState';
 import { HammerState } from './states/HammerState';
-import { LeapState } from './states/LeapState';
-import { QuakeState } from './states/QuakeState';
+import { LeapState, QuakeState } from './states/LeapState';
 import { RakeState } from './states/RakeState';
 import { RoarState } from './states/RoarState';
 import { StalkState } from './states/StalkState';
@@ -80,7 +79,7 @@ export class BellRinger extends BaseEnemy<BellRingerConfig, RingerStateName> {
     return false;
   }
 
-  /** De perto usa as garras; de longe, a investida e o salto. Nunca repete o mesmo golpe. */
+  /** De perto usa os punhos; de longe, a investida e o salto. Nunca repete o mesmo golpe. */
   chooseMove(): RingerMove | 'roar' {
     const { nearDistance, rage } = this.config;
     if (!this.isEnraged && this.health.current <= this.health.max * rage.below) return 'roar';

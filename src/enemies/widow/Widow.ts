@@ -1,4 +1,5 @@
 import type { Combatant } from '../../core/combat/CombatSystem';
+import type { Rect } from '../../core/geometry';
 import type { FiendMove, WidowConfig } from '../../data';
 import type { EnemyParts } from '../Enemy';
 import { Fiend } from '../fiend/Fiend';
@@ -7,14 +8,19 @@ import { entranceState, lurkingState } from '../shared/entranceStates';
 import { BOSS_FILMS } from '../../world/bossFilms';
 import { DevourState } from './states/DevourState';
 import { RoarState } from './states/RoarState';
+import moves from './images/moves.json';
 
 type WidowMove = WidowConfig['moves'][number];
+/** Onde o ácido do desenho fere, quadro por quadro: esquerda, topo, direita e base, a partir dos pés. */
+const ACID: Record<string, number[][][]> = moves.hits;
+/** Cada pixel do desenho vale isto na tela. Use múltiplos de 0,5. */
+export const WIDOW_SCALE = 1.5;
 /** As gotas não caem em linha perfeita. */
 const SCATTER = [0, 9, -7, 4, -11, 6, -3, 10] as const;
 
 /**
  * Chefe do Vale do Enxofre. Luta com a mesma lista de golpes dos monstros do Vale (data/enemies/widow.json),
- * e acrescenta o puxão de cabelo, as poças, a chuva de ácido e a fúria com metade da vida.
+ * e acrescenta o puxão de cabelo, o jato e os espinhos de ácido, a chuva de ácido e a fúria com metade da vida.
  */
 export class Widow extends Fiend {
   readonly bossName = 'Viúva do Enxofre';
@@ -70,17 +76,8 @@ export class Widow extends Fiend {
 
   override release(): void {
     super.release();
-    const { pools, rain } = this.act;
+    const { rain } = this.act;
     const { projectiles, player } = this.parts;
-    if (pools)
-      for (let i = 0; i < pools.count; i++)
-        projectiles.spill(
-          this,
-          this.x + this.facing * (pools.from + i * pools.spacing),
-          this.y,
-          i * pools.every,
-          this.facing,
-        );
     if (rain)
       for (let i = 0; i < rain.count; i++) {
         // A primeira cai em cima dele; as outras se espalham para os dois lados.
@@ -88,6 +85,23 @@ export class Widow extends Fiend {
         const x = player.x + side * rain.gap + SCATTER[i % SCATTER.length]!;
         projectiles.drip(this, x, this.y, i * rain.every, rain.damage);
       }
+  }
+
+  /** O jato e os espinhos ferem exatamente onde o desenho mostra o ácido. */
+  override strike(place?: Rect): boolean {
+    const frames = place ? undefined : ACID[this.move.name];
+    if (!frames) return super.strike(place);
+    const boxes = frames[Math.min(frames.length - 1, Math.floor(this.attackProgress * frames.length))]!;
+    return boxes.some(([left, top, right, bottom]) => {
+      const width = (right! - left!) * WIDOW_SCALE;
+      const near = this.x + this.facing * left! * WIDOW_SCALE;
+      return super.strike({
+        x: this.facing === 1 ? near : near - width,
+        y: this.y + top! * WIDOW_SCALE,
+        width,
+        height: (bottom! - top!) * WIDOW_SCALE,
+      });
+    });
   }
 
   /** Chefe não sente por inteiro o gelo e as raízes. */

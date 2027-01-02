@@ -1,5 +1,6 @@
 import type { SwordId } from '../data';
 import type { Services } from '../services';
+import type { FilmId } from '../services/EventBus';
 import { BlessingScreen } from './blessings/BlessingScreen';
 import { DebugPanel } from './DebugPanel';
 import { writeInBlood } from './bloodText';
@@ -199,10 +200,12 @@ export class UiRoot {
     this.refresh();
   }
 
-  /** Título já aberto, direto na escolha de mundo. */
-  arriveByPortal(flags: readonly string[], freed: string | null, note: string | null): void {
+  /** Título já aberto, direto na escolha de mundo, com um filme antes se houver. */
+  arriveByPortal(flags: readonly string[], freed: string | null, note: string | null, film: FilmId | null): void {
     this.show('title');
-    this.title.arriveByPortal(flags, freed, note);
+    const arrive = () => this.title.arriveByPortal(flags, freed, note);
+    if (film) this.film.open(film, arrive);
+    else arrive();
   }
 
   showToast(text: string): void {

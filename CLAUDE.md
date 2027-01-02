@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** cenário do Inferno Absoluto, o último mundo. Esperando as imagens do dono; primeiro só o cenário, depois os monstros, um por um, e o chefe.
-Aprovado na versão 0.12.0: tela de início, escolha de herói e barraca da loja.
+**Etapa atual:** movimentos novos do Demônio de Chifres e da Viúva e a cutscene do portal do Belzebu (0.13.0), esperando aprovação.
+Depois: cenário do Inferno Absoluto, o último mundo. Esperando as imagens do dono; primeiro só o cenário, depois os monstros, um por um, e o chefe.
 Mais à frente: polimento (opções, copiar o save) e o APK.
 
 ## Comandos
@@ -131,9 +131,13 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   O minotauro (`scale` 0,5) não tem GIF andando: no `walk`, as pernas do próprio desenho mudam de lugar, linha por linha, sem pixel novo. A B7 é a arena dele: três hordas (2, 2 e 3), que não voltam depois de vencidas, para não atrapalhar quem morre no chefe. `cuts` aceita várias caixas por pedaço.
   **Quem voa** tem `flight` no JSON (altura, subida, tempo da batida de asas; `null` em quem anda) e usa `HoverState` no lugar de `StalkState`: paira ao alcance da espada, contorna plataformas e sai dos cantos.
   O golpe `swoop` (`SwoopState`) recua subindo, mergulha em diagonal e passa rasgando. Golpe comum não derruba; aparo e postura quebrada, sim. `plunge`, em `fiendArt.ts`, leva a queda da morte desenhada até o chão de verdade.
-- **Chefe do Vale:** `src/enemies/widow/`. `Widow` é um `Fiend` com golpes extras (puxão de cabelo, poças, chuva de ácido, rastro) em `data/enemies/widow.json`; `fury: true` só depois do rugido, com metade da vida.
-  `widow.png` é o **GIF do dono, pixel por pixel** (`references/chefe-vale.gif`). **Não repintar nem redesenhar**: ele recusou uma versão refeita. O corpo só inclina, afunda ou treme inteiro;
-  ácido, cabelo, veias de ouro e sangue são desenhos à parte (`fx`, `gold`, `acid`, `wound`, `skeleton`), por cima ou por trás. `cutWidow` corta o corpo para a morte dela.
+- **Demônio de Chifres:** `src/enemies/bell-ringer/`. `demon.webp` são os **GIFs do dono, pixel por pixel** (`references/chefe-fase1-*.gif`): corrida e soco, salto e rugido. **Não repintar nem redesenhar.**
+  `demonArt.ts` lê a folha e `DemonView` escolhe o quadro. A subida do salto saiu do desenho e é feita pela física. `demonParts.ts` corta o quadro parado para a morte dele.
+  Folhas de GIF com `cells` e `anims` usam `enemies/sprites/gifSheet.ts`.
+- **Chefe do Vale:** `src/enemies/widow/`. `Widow` é um `Fiend` com golpes extras (puxão de cabelo, chuva de ácido, rastro) em `data/enemies/widow.json`; `fury: true` só depois do rugido, com metade da vida.
+  São os **GIFs do dono, pixel por pixel**. **Não repintar nem redesenhar**: ele recusou uma versão refeita. Há duas folhas: `widow.png` (`references/chefe-vale.gif`) é ela parada, e serve às garras, ao cabelo e ao salto, só inclinando o corpo inteiro;
+  `moves.webp` (`chefe-vale-jato`, `-espinhos`, `-mergulho` e `-morte.gif`) tem o jato, os espinhos, o grito, o mergulho e a morte. As manchas cinza e escuras no corpo vêm dos GIFs dele: não tirar.
+  `hits`, em `moves.json`, é a área de dano do jato e dos espinhos em cada quadro. `WidowView.show` corta o desenho na parede da arena. Cabelo, auras e gotas continuam sendo desenhos à parte (`fx`, `gold`, `acid`, `skeleton`).
   Poças e gotas ficam em `projectiles/Puddle.ts` e `AcidDrop.ts`. A cena em que ela derrete o Paulinho é `effects/Melting.ts` (tempos em `meltTimes.ts`); `finisher` no chefe escolhe a cena.
   Enfeites do ninho (`cocoon`, `web`, `eggs`) são `props` da sala, desenhados por `world/vale/NestView.ts`. Testes em `tests/widow.test.ts`.
 - **Belzebu (duas formas):** `src/enemies/beelzebub/`. `Beelzebub` é a base (golpes que se repetem em `beats`, fúria, fim); `BeelzebubMan`, o homem; `BeelzebubFly`, a mosca. Números das duas em `data/enemies/beelzebub.json`.
@@ -142,6 +146,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   Conversa: `data/bossTalks.json` e `world/bossSpeech.ts` (inteira na primeira vez, uma frase nas outras; marca `ouviu:<chefe>:<cena>`). O chefe emite `boss:speak` e a sala abre o `TalkPanel`. Durante a fala a sala continua viva, sem regra nenhuma andando.
   **Cutscene do dono:** depois da fala da transformação passa o vídeo dele (`references/belzebu-cutscene.mp4`), inteiro e com som, e só então vem o GIF. `ui/film/FilmPlayer.ts` toca; eventos `film:prepare` e `film:play`; o motivo de pausa é `film`.
   Os vídeos baixam uma sala antes do chefe (`filmsNear`, em `world/bossFilms.ts`), fora da lista do `sw.js`, que os guarda depois. Pular pede dois toques. Se falhar, a luta segue. Filme novo: `.mp4` e `.webm` em `ui/film/videos`, o nome em `FilmId` e o chefe em `BOSS_FILMS`.
+- **Cutscene do portal do Belzebu:** `portalFilm`, em `world/bossFilms.ts`. `UiRoot.arriveByPortal` passa o filme (`absoluteHell`) e só depois as correntes do Inferno se quebram. Passa toda vez que se entra no portal, para quem já tinha entrado antes de ela existir também ver.
 - **Entrada dos chefes com cutscene:** o Demônio de Chifres e a Viúva esperam parados e sem barra (`dormant`, no JSON deles). Chegar perto (ou acertar de longe) passa o filme do dono, ele ruge e a luta começa.
   Estados em `enemies/shared/entranceStates.ts`. Passa toda vez que a luta recomeça. Testes em `tests/bossEntrance.test.ts`; nos testes do celular, `meetBoss`.
 - **Outro chefe falante:** falas em `bossTalks.json`, o rosto em `ui/talk/images` e o nome em `TalkPanel`. `effects/Feasting.ts` é a cena em que as moscas comem o Paulinho; `effects/FlyCloud.ts`, a nuvem. Testes em `tests/beelzebub.test.ts`.
@@ -179,7 +184,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Espinhos** ferem até durante o dash e devolvem ao último chão seguro. Inimigo que cai neles morre.
 - **Frasco** só é gasto no fim do gole; dash ou dano interrompem.
 - **Vencer o demônio** quebra o selo da porta da torre (S3 para S7), no lugar de dar o pulo duplo. Cinzas ainda não compram nada (ver `docs/IDEAS.md`).
-- **Demônio de Chifres:** 420 de vida e seis golpes (martelada, garras, colunas de sangue, onda, investida, salto). Com metade da vida ruge e fica mais rápido.
+- **Demônio de Chifres:** 420 de vida e seis golpes (soco, sequência de socos, rugido com colunas de sangue, salto no lugar com ondas, corrida que acaba em soco, salto em cima do Paulinho). Com metade da vida ruge e fica mais rápido.
 - **Morrer com o demônio vivo** mostra a cena dele; um toque pula.
 - **S6**: entra pela esquerda e o atalho fica à direita. A S9 foi tirada junto com o Azhariel, e o portal do fim da fase fica também na S8. O segredo da S10 é a relíquia.
 - **Barra de vida embaixo**, com anjo e demônio, pedido do dono a partir de uma arte de fã assinada. A nossa moldura foi pintada do zero; não copiar a original.
@@ -218,18 +223,19 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 ## Personagens (imagens oficiais)
 
 - `references/inimigos-fase1.jpg`: os seis inimigos, para usar **exatamente** como estão. Mangual e clava: brutamontes (`imp`).
-  Chapéu e cajado: herege voador (`impFlying`). Capuz marrom e preto: lanceiros (`shieldBearer`). Grandão: minichefe (`bellRinger`).
+  Chapéu e cajado: herege voador (`impFlying`). Capuz marrom e preto: lanceiros (`shieldBearer`). Grandão: minichefe (`bellRinger`), hoje com os GIFs novos.
 
 - `references/paulinho-espada.mp4`: **Paulinho do Grau** atual: loiro, armadura negra, capa com asas douradas e roxas e espadona de energia roxa.
   `references/protagonista.jpg` é o visual antigo, de vermelho, que não é mais usado.
 - `references/inicio-demonio.gif`: o demônio da tela de início, para usar **exatamente** como está.
 - `references/paulinho-3d.png`: o Paulinho 3D da escolha de herói e do perfil. `references/tela-inicial.jpg`: modelo da tela de início antiga.
-- `references/chefe-vale.gif`: a chefe do Vale, para usar **exatamente** como está.
+- `references/chefe-fase1-*.gif`: o Demônio de Chifres (corrida e soco, salto, rugido), para usar **exatamente** como está.
+- `references/chefe-vale*.gif`: a chefe do Vale (parada, jato, espinhos, mergulho, morte), para usar **exatamente** como está.
 - `references/lobisomem-*.gif`: o lobisomem (garras, salto, corrida e morte), para usar **exatamente** como está.
 - `references/morcego-*.gif`: o morcego gigante (voo, mergulho e morte), para usar **exatamente** como está.
 - `references/minotauro-*.gif`: o minotauro (machadada, salto e morte), para usar **exatamente** como está.
 - `references/belzebu-*.gif`: o Belzebu, chefe do terceiro mundo, para usar **exatamente** como está (`1` = primeira forma, `2` = a mosca, com a morte). Cada pixel do desenho tem 3 x 3 no GIF.
-- `references/chefe-fase1-cutscene.mp4` e `chefe-vale-cutscene.mp4`: cutscenes de entrada do Demônio de Chifres e da Viúva.
+- `references/chefe-fase1-cutscene.mp4` e `chefe-vale-cutscene.mp4`: cutscenes de entrada do Demônio de Chifres e da Viúva. `inferno-cutscene.mp4`: a do portal do Belzebu.
 - `references/aneis.jpg`: os 40 anéis de conquista, para usar **exatamente** como estão.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.

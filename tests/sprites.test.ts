@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PixelCanvas } from '../src/art/PixelCanvas';
 import { ENEMY_ART, type EnemyArt } from '../src/enemies/sprites/enemyArt';
-import { cutDemon } from '../src/enemies/sprites/demonParts';
+import { demonIdle, DEMON } from '../src/enemies/bell-ringer/demonArt';
+import { cutDemon } from '../src/enemies/bell-ringer/demonParts';
+import moves from '../src/enemies/widow/images/moves.json';
 import { cutVictim, VICTIMS } from '../src/enemies/sprites/victimParts';
 import { drawPose, frameOf } from '../src/enemies/sprites/rig';
 import { combatConfig, playerViewConfig } from '../src/data';
@@ -18,8 +20,29 @@ function numbered(width: number, height: number): PixelCanvas {
 const arts = Object.entries<EnemyArt>(ENEMY_ART);
 
 describe('desenhos do dono', () => {
+  it.each([
+    [
+      'demônio',
+      DEMON,
+      ['idle', 'walk', 'charge', 'punch', 'rake', 'leap', 'leapEnd', 'geyser', 'roar', 'hold', 'tear'],
+    ],
+    ['viúva', moves, ['spit', 'vomit', 'spikes', 'scream', 'swim', 'dive', 'death']],
+  ] as const)('%s: toda animação existe e só usa recortes da folha', (_name, { cells, anims }, needed) => {
+    const known: Record<string, number[]> = anims;
+    for (const name of needed) expect(Object.keys(known)).toContain(name);
+    for (const [name, list] of Object.entries(known)) {
+      expect(list.length, name).toBeGreaterThan(0);
+      for (const index of list) expect(cells[index], name).toHaveLength(6);
+    }
+  });
+
+  it('o ácido da Viúva tem uma área de dano para cada quadro do golpe', () => {
+    expect(moves.hits.vomit).toHaveLength(moves.anims.vomit.length);
+    expect(moves.hits.spikes).toHaveLength(moves.anims.spikes.length);
+  });
+
   it('os pedaços da morte do demônio, juntos, são o desenho original', () => {
-    const { width, height } = ENEMY_ART.hornedDemon.rig;
+    const { width, height } = demonIdle();
     const source = numbered(width, height);
     const pieces = cutDemon(source);
     source.data.forEach((value, i) => {

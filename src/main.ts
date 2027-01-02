@@ -1,4 +1,5 @@
 import { App } from './App';
+import { loadDemonArt } from './enemies/bell-ringer/demonArt';
 import { loadBeelzebubArt } from './enemies/beelzebub/beelzebubArt';
 import { loadEnemyArt } from './enemies/sprites/enemyArt';
 import { loadFiendArt } from './enemies/fiend/fiendArt';
@@ -43,6 +44,7 @@ await Promise.all([
   loadLootArt(),
   loadValeArt(),
   loadVomitArt(),
+  loadDemonArt(),
   loadWidowArt(),
   loadBeelzebubArt(),
 ]);

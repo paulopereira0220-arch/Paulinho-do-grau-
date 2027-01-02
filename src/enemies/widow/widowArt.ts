@@ -4,15 +4,19 @@ import { grain } from '../../art/noise';
 import { loadPixels } from '../../core/loadPixels';
 import { bodyPart, type BodyPart } from '../../effects/bodyPart';
 import { heroFrame } from '../../player/sprites/heroArt';
+import { addGifFrames, gifFrame, type GifSheet } from '../sprites/gifSheet';
+import { WIDOW_SCALE } from './Widow';
 import acid from './images/acid.webp';
 import fx from './images/fx.webp';
 import gold from './images/gold.webp';
 import skeleton from './images/skeleton.webp';
-import wound from './images/wound.webp';
 import sheet from './images/widow.png';
+import atlas from './images/moves.json';
+import movesSheet from './images/moves.webp';
 
-// A chefe é o desenho animado do dono (references/chefe-vale.gif), copiado pixel por pixel: 8 quadros.
-// Não retocar nem repintar. Os golpes só inclinam e deslocam o desenho inteiro; o resto entra por cima ou por trás.
+// A chefe são os GIFs do dono (references/chefe-vale*.gif), copiados pixel por pixel. Não retocar nem repintar.
+// `widow.png` é ela parada, em 8 quadros: as garras, o cabelo e o salto só inclinam o desenho inteiro.
+// `moves.webp` tem os golpes que o dono animou (jato, espinhos, grito, mergulho) e a morte.
 
 export const WIDOW_ART = {
   width: 173,
@@ -20,8 +24,7 @@ export const WIDOW_ART = {
   frames: 8,
   /** Coluna que fica em cima do ponto dela no chão. */
   centerX: 88,
-  /** Cada pixel do desenho vale isto na tela. Use múltiplos de 0,5. */
-  scale: 1.5,
+  scale: WIDOW_SCALE,
 } as const;
 /** Inclinações prontas, em pixels do desenho, no alto do corpo. Os pés nunca saem do lugar. */
 export const LEANS = [-12, -8, -4, 0, 4, 8, 12, 16] as const;
@@ -31,14 +34,16 @@ const PAD = 18;
 
 export const WIDOW = {
   body: 'widow',
+  moves: 'widow-moves',
   fx: 'widow-fx',
   acid: 'widow-acid',
   gold: 'widow-gold',
-  parts: 'widow-parts',
   skeleton: 'hero-skeleton',
   melt: 'hero-melt',
 } as const;
 export const WIDOW_ORIGIN = { x: (WIDOW_ART.centerX + PAD) / (WIDOW_ART.width + PAD * 2), y: 1 } as const;
+export const WIDOW_MOVES: GifSheet = atlas;
+export const MOVES_FRAME = gifFrame(WIDOW_MOVES);
 /** Os efeitos foram pintados em volta dela, neste quadro. */
 const FX_FRAME = { width: 273, height: 165, left: 50, top: 30, columns: 6 } as const;
 export const FX_ORIGIN = {
@@ -48,7 +53,6 @@ export const FX_ORIGIN = {
 /** Nome do efeito -> [primeiro quadro, quantos]. */
 export const WIDOW_FX = {
   lash: [0, 4],
-  vomit: [4, 4],
   claw: [8, 3],
   coilBack: [11, 4],
   coilFront: [15, 4],
@@ -62,10 +66,7 @@ const DROP = { width: 16, height: 24 } as const;
 const COLUMN = { width: 48, height: 96, frames: 6 } as const;
 
 const images = new Map<string, HTMLImageElement>();
-let pixels: PixelCanvas;
 let bones: PixelCanvas;
-/** Costelas e tripas que aparecem quando os pedaços dela são arrancados. Esta parte foi pintada por nós. */
-let insides: PixelCanvas;
 const BONES = ['farArm', 'farLeg', 'nearLeg', 'pelvis', 'ribs', 'nearArm', 'skull'] as const;
 export type Bone = (typeof BONES)[number];
 
@@ -77,11 +78,10 @@ export async function loadWidowArt(): Promise<void> {
     images.set(key, image);
   };
   const { width, height } = heroSize;
-  [pixels, bones, insides] = await Promise.all([
-    loadPixels(sheet, WIDOW_ART.width, WIDOW_ART.height),
+  [bones] = await Promise.all([
     loadPixels(skeleton, width * BONES.length, height),
-    loadPixels(wound, WIDOW_ART.width, WIDOW_ART.height),
     load(WIDOW.body, sheet),
+    load(WIDOW.moves, movesSheet),
     load(WIDOW.fx, fx),
     load(WIDOW.acid, acid),
     load(WIDOW.gold, gold),
@@ -115,6 +115,8 @@ export function createWidowTextures(textures: Phaser.Textures.TextureManager): v
   });
   body.refresh();
 
+  addGifFrames(textures.addImage(WIDOW.moves, images.get(WIDOW.moves)!)!, WIDOW_MOVES, MOVES_FRAME);
+
   const effects = textures.addImage(WIDOW.fx, images.get(WIDOW.fx)!)!;
   for (const [name, [start, count]] of Object.entries(WIDOW_FX))
     for (let i = 0; i < count; i++) {
@@ -131,47 +133,6 @@ export function createWidowTextures(textures: Phaser.Textures.TextureManager): v
   for (let i = 0; i < COLUMN.frames; i++)
     columns.add(`geyser-${i}`, 0, i * COLUMN.width, 0, COLUMN.width, COLUMN.height);
 }
-
-/** Da parte de trás para a da frente. O ninho é o que sobra: ele derrete no lugar. */
-export const WIDOW_PARTS = ['nest', 'tail', 'torso', 'armBack', 'hair', 'hand'] as const;
-type Cut = (typeof WIDOW_PARTS)[number];
-export type WidowPart = Cut | 'wound';
-type Outline = readonly (readonly [x: number, y: number])[];
-/** Contorno de cada pedaço no primeiro quadro, do que é cortado primeiro para o último. */
-// prettier-ignore
-const OUTLINES: readonly (readonly [Cut, Outline])[] = [
-  ['hand', [[152, 34], [175, 34], [175, 66], [149, 66], [149, 50], [152, 45]]],
-  ['hair', [[84, 16], [112, -2], [162, -2], [162, 40], [152, 47], [152, 65], [130, 65], [128, 47], [119, 44], [112, 30], [108, 20], [96, 19]]],
-  ['armBack', [[56, 28], [76, 26], [77, 42], [103, 44], [103, 64], [84, 64], [66, 52], [56, 46]]],
-  ['tail', [[18, 40], [56, 40], [84, 58], [84, 72], [52, 82], [30, 92], [18, 80]]],
-  ['torso', [[56, 2], [100, 2], [132, 18], [132, 64], [112, 76], [96, 78], [78, 66], [76, 40], [56, 28]]],
-];
-
-function inside(outline: Outline, x: number, y: number): boolean {
-  let odd = false;
-  outline.forEach(([ax, ay], i) => {
-    const [bx, by] = outline[(i + 1) % outline.length]!;
-    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
-  });
-  return odd;
-}
-
-/** Corta o primeiro quadro em pedaços. Nenhum pixel muda, some ou se repete. */
-export function cutWidow(source: PixelCanvas): { name: Cut; canvas: PixelCanvas }[] {
-  const pieces = new Map(WIDOW_PARTS.map((name) => [name, new PixelCanvas(source.width, source.height)]));
-  source.data.forEach((value, i) => {
-    const [x, y] = [i % source.width, Math.floor(i / source.width)];
-    // Borda rasgada: os cortes nunca são retos.
-    const [jx, jy] = [(grain(y, 3, 1) - 0.5) * 3, (grain(x, 5, 2) - 0.5) * 3];
-    const name = OUTLINES.find(([, outline]) => inside(outline, x + jx, y + jy))?.[0] ?? 'nest';
-    pieces.get(name)!.data[i] = value;
-  });
-  return [...pieces].map(([name, canvas]) => ({ name, canvas }));
-}
-
-let parts: BodyPart[] | null = null;
-export const widowParts = (): BodyPart[] =>
-  (parts ??= [bodyPart('wound', insides), ...cutWidow(pixels).map(({ name, canvas }) => bodyPart(name, canvas))]);
 
 let frame: BodyPart[] | null = null;
 /** O esqueleto do Paulinho, na mesma posição do quadro parado dele. */

@@ -3,8 +3,9 @@ import { bellRingerConfig, widowConfig } from '../src/data';
 import { BellRinger } from '../src/enemies/bell-ringer/BellRinger';
 import type { EnemyParts } from '../src/enemies/Enemy';
 import { Widow } from '../src/enemies/widow/Widow';
-import { filmsNear } from '../src/world/bossFilms';
+import { filmsNear, portalFilm } from '../src/world/bossFilms';
 import { rooms } from '../src/world/roomRegistry';
+import { worldFlag } from '../src/world/worlds';
 import { arena, FLOOR } from './arena';
 
 const BOSSES = {
@@ -70,6 +71,12 @@ describe('filmes baixados antes da hora', () => {
     expect(near('V8')).toEqual(['widow']);
     expect(near('B7')).toEqual(['metamorphosis']);
     expect(near('S1')).toEqual([]);
+  });
+  it('na sala do Belzebu também vem o filme do portal, mesmo com ele vencido', () => {
+    expect(near('B8')).toEqual(['metamorphosis', 'absoluteHell']);
+    expect(near('B8', ['belzebu-derrotado'])).toEqual(['absoluteHell']);
+    expect(portalFilm(worldFlag('vomit'))).toBe('absoluteHell');
+    expect(portalFilm(worldFlag('blood'))).toBeNull();
   });
   it('chefe vencido não gasta internet', () => expect(near('S6', ['demonio-derrotado'])).toEqual([]));
 });

@@ -13,7 +13,7 @@ interface Place {
 }
 
 /** Filmes que passam no meio do jogo (ui/film). */
-export type FilmId = 'hornedDemon' | 'widow' | 'metamorphosis';
+export type FilmId = 'hornedDemon' | 'widow' | 'metamorphosis' | 'absoluteHell';
 
 /** Todos os eventos do jogo e o que cada um carrega. */
 export interface GameEvents {

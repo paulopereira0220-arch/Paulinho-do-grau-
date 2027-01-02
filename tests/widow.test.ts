@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PixelCanvas } from '../src/art/PixelCanvas';
 import { projectilesConfig, widowConfig } from '../src/data';
 import { SCREAM_AT } from '../src/effects/meltTimes';
 import { Widow } from '../src/enemies/widow/Widow';
-import { cutWidow, WIDOW_ART } from '../src/enemies/widow/widowArt';
 import { arena, FLOOR } from './arena';
 
 /** A Viúva a `distance` do Paulinho, sabendo só os golpes `only`. */
@@ -104,13 +102,23 @@ describe('Viúva do Enxofre', () => {
     expect(widow.attackPhase).toBeNull();
   });
 
-  it('os pedaços da morte, juntos, são o desenho do dono, sem perder nem repetir pixel', () => {
-    const source = new PixelCanvas(WIDOW_ART.width, WIDOW_ART.height);
-    source.data.forEach((_, i) => (source.data[i] = i + 1));
-    const pieces = cutWidow(source);
-    source.data.forEach((value, i) => {
-      const found = pieces.map(({ canvas }) => canvas.data[i]).filter((pixel) => pixel !== 0);
-      if (found.length !== 1 || found[0] !== value) throw new Error(`pixel ${i}: ${found.join()}`);
-    });
+  it('o jato passa por cima de quem está perto e fere onde cai', () => {
+    const near = face(300, ['vomit']);
+    near.until(() => near.widow.attackPhase === 'active', 3);
+    near.body.x = near.widow.x - 170;
+    near.until(() => near.widow.attackPhase === 'recovery', 3);
+    expect(near.vitals.health.current).toBe(near.vitals.health.max);
+    const far = face(345, ['vomit']);
+    far.until(() => far.widow.attackPhase === 'recovery', 4);
+    expect(far.vitals.health.current).toBeLessThan(far.vitals.health.max);
+  });
+
+  it('os espinhos saem em fila: o mais longe demora mais', () => {
+    const time = (distance: number) => {
+      const { widow, until, vitals } = face(distance, ['spikes']);
+      until(() => widow.attackPhase === 'active', 3);
+      return until(() => vitals.health.current < vitals.health.max, 2);
+    };
+    expect(time(350)).toBeGreaterThan(time(110) + 0.15);
   });
 });

@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, locks, arena, werewolf, bat, minotaur, melted, beelzebub, feasted)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, locks, arena, werewolf, bat, minotaur, melted, beelzebub, hellPortal, feasted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -1015,6 +1015,31 @@ async function watchFilm(phone) {
   check('e termina sozinha', await phone.waitFor(async () => !(await film.isVisible()), 20000), `${await time()} s`);
 }
 
+/** O portal do Belzebu: passa a cutscene do dono, e só depois as correntes do Inferno Absoluto se quebram. */
+async function hellPortal() {
+  const phone = await openSave({ ...AT_THE_FOUNTAIN, flags: [...FREED, 'limpa:B7', 'belzebu-derrotado'] });
+  const { page } = phone;
+  check('dá para chegar ao portal dele', await phone.reach(616));
+  await phone.tap('interact');
+  const film = page.locator('.film');
+  check('a cutscene passa', await phone.waitFor(() => film.isVisible(), 8000));
+  const time = () => page.locator('.film-video').evaluate((video) => video.currentTime);
+  check('e o vídeo anda', await phone.waitFor(async () => (await time()) > 3, 15000), `${await time()} s`);
+  await phone.shot('55-cutscene-do-inferno');
+  check('as correntes esperam o filme', (await page.locator('.freed').count()) === 0);
+  check('o filme termina sozinho', await phone.waitFor(async () => !(await film.isVisible()), 25000));
+  await page.locator('.freed.is-broken').waitFor({ timeout: 20000 });
+  await phone.wait(150);
+  await phone.shot('56-correntes-do-inferno');
+  const text = await page.locator('.freed').textContent();
+  check('as correntes do Inferno Absoluto se quebram', text.includes('Inferno Absoluto desbloqueado'), text);
+  check('e fica salvo', (await phone.saved()).flags.includes('mundo-vencido:vomit'));
+  await page.locator('.freed').waitFor({ state: 'detached', timeout: 20000 });
+  await phone.wait(900);
+  check('nenhum mundo continua preso', (await page.locator('.world.is-locked').count()) === 0);
+  await phone.shot('57-mundos-livres');
+}
+
 /** O Belzebu inteiro, com vida infinita: a conversa, a primeira forma, a transformação, a mosca e o portal. */
 async function beelzebub() {
   const phone = await openSave(AT_THE_FOUNTAIN);
@@ -1433,6 +1458,7 @@ const scenarios = {
   minotaur,
   melted,
   beelzebub,
+  hellPortal,
   feasted,
   horde,
   grab,

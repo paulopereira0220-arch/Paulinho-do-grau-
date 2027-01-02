@@ -6,7 +6,7 @@
   "hurtTime": 0.2,
   "parriedTime": 1.7,
   "brokenTime": 3.2,
-  "dyingTime": 7.2,
+  "dyingTime": 5.4,
   "gore": 2,
   "ashes": 120,
   "coins": 2000,
@@ -86,7 +86,6 @@
       "strikesAt": 0,
       "fury": false,
       "pull": 0,
-      "pools": null,
       "rain": null,
       "trail": 0
     },
@@ -123,22 +122,21 @@
       "strikesAt": 0,
       "fury": false,
       "pull": 250,
-      "pools": null,
       "rain": null,
       "trail": 0
     },
     {
       "name": "vomit",
       "kind": "strike",
-      "near": 60,
-      "far": 230,
+      "near": 240,
+      "far": 400,
       "weight": 3,
       "attack": {
         "damage": 24,
         "posture": 0,
-        "windup": 0.8,
-        "active": 0.9,
-        "recovery": 0.6,
+        "windup": 0.7,
+        "active": 1.32,
+        "recovery": 0.3,
         "range": 165,
         "top": -112,
         "height": 112,
@@ -146,8 +144,8 @@
         "hitStop": 0.07
       },
       "ember": {
-        "x": 74,
-        "y": -112
+        "x": 96,
+        "y": -126
       },
       "slams": false,
       "around": false,
@@ -160,12 +158,6 @@
       "strikesAt": 0,
       "fury": false,
       "pull": 0,
-      "pools": {
-        "count": 2,
-        "from": 150,
-        "spacing": 54,
-        "every": 0.35
-      },
       "rain": null,
       "trail": 0
     },
@@ -188,8 +180,8 @@
         "hitStop": 0.07
       },
       "ember": {
-        "x": 74,
-        "y": -112
+        "x": 104,
+        "y": -126
       },
       "slams": false,
       "around": false,
@@ -199,8 +191,8 @@
         "count": 5,
         "spread": 0.2,
         "look": "acid",
-        "x": 74,
-        "y": -104
+        "x": 104,
+        "y": -126
       },
       "spout": null,
       "speed": 0,
@@ -208,7 +200,6 @@
       "strikesAt": 0,
       "fury": false,
       "pull": 0,
-      "pools": null,
       "rain": null,
       "trail": 0
     },
@@ -245,7 +236,6 @@
       "strikesAt": 0,
       "fury": false,
       "pull": 0,
-      "pools": null,
       "rain": {
         "count": 8,
         "gap": 46,
@@ -255,17 +245,17 @@
       "trail": 0
     },
     {
-      "name": "roots",
-      "kind": "cast",
-      "near": 60,
-      "far": 700,
-      "weight": 2,
+      "name": "spikes",
+      "kind": "strike",
+      "near": 40,
+      "far": 390,
+      "weight": 3,
       "attack": {
-        "damage": 0,
+        "damage": 22,
         "posture": 0,
-        "windup": 0.7,
-        "active": 0.25,
-        "recovery": 0.7,
+        "windup": 0.8,
+        "active": 1.26,
+        "recovery": 0.36,
         "range": 10,
         "top": -10,
         "height": 10,
@@ -273,27 +263,20 @@
         "hitStop": 0.07
       },
       "ember": {
-        "x": -40,
-        "y": -176
+        "x": 92,
+        "y": -12
       },
       "slams": true,
       "around": false,
       "combo": null,
       "quake": null,
       "shots": null,
-      "spout": {
-        "count": 7,
-        "from": 76,
-        "spacing": 46,
-        "every": 0.11,
-        "damage": 18
-      },
+      "spout": null,
       "speed": 0,
       "time": 0,
       "strikesAt": 0,
       "fury": false,
       "pull": 0,
-      "pools": null,
       "rain": null,
       "trail": 0
     },
@@ -332,7 +315,6 @@
       "strikesAt": 0,
       "fury": false,
       "pull": 0,
-      "pools": null,
       "rain": null,
       "trail": 0
     },
@@ -345,7 +327,7 @@
       "attack": {
         "damage": 26,
         "posture": 0,
-        "windup": 0.6,
+        "windup": 0.65,
         "active": 0.3,
         "recovery": 0.75,
         "range": 54,
@@ -375,7 +357,6 @@
       "strikesAt": 0,
       "fury": false,
       "pull": 0,
-      "pools": null,
       "rain": null,
       "trail": 0
     },
@@ -398,8 +379,8 @@
         "hitStop": 0.07
       },
       "ember": {
-        "x": 74,
-        "y": -112
+        "x": 96,
+        "y": -140
       },
       "slams": false,
       "around": true,
@@ -412,7 +393,6 @@
       "strikesAt": 0,
       "fury": true,
       "pull": 0,
-      "pools": null,
       "rain": {
         "count": 6,
         "gap": 70,
@@ -454,7 +434,6 @@
       "strikesAt": 0,
       "fury": true,
       "pull": 0,
-      "pools": null,
       "rain": null,
       "trail": 64
     }

@@ -3,6 +3,8 @@ import type { Services } from '../../services';
 import { writeInBlood } from '../bloodText';
 import { el } from '../dom';
 import './film.css';
+import absoluteHellMp4 from './videos/absoluteHell.mp4';
+import absoluteHellWebm from './videos/absoluteHell.webm';
 import hornedDemonMp4 from './videos/hornedDemon.mp4';
 import hornedDemonWebm from './videos/hornedDemon.webm';
 import metamorphosisMp4 from './videos/metamorphosis.mp4';
@@ -14,6 +16,7 @@ import widowWebm from './videos/widow.webm';
 const FILMS: Record<FilmId, { mp4: string; webm: string }> = {
   hornedDemon: { mp4: hornedDemonMp4, webm: hornedDemonWebm },
   widow: { mp4: widowMp4, webm: widowWebm },
+  absoluteHell: { mp4: absoluteHellMp4, webm: absoluteHellWebm },
   metamorphosis: { mp4: metamorphosisMp4, webm: metamorphosisWebm },
 };
 const VOLUME = 0.9;
@@ -41,6 +44,7 @@ export class FilmPlayer {
   private askedAt = -Infinity;
   private moved = { at: 0, time: 0 };
   private loaded = false;
+  private onEnd: () => void = () => undefined;
 
   constructor(private readonly services: Services) {
     this.video.playsInline = true;
@@ -83,7 +87,9 @@ export class FilmPlayer {
     return loading;
   }
 
-  open(film: FilmId): void {
+  /** `onEnd` roda quando o filme acaba, é pulado ou falha. */
+  open(film: FilmId, onEnd: () => void = () => undefined): void {
+    this.onEnd = onEnd;
     clearInterval(this.timer);
     this.services.pause.set('film', true);
     this.element.classList.remove('is-leaving', 'is-asking');
@@ -154,6 +160,7 @@ export class FilmPlayer {
     this.video.pause();
     this.element.classList.add('is-leaving');
     this.services.pause.set('film', false);
+    this.onEnd();
     window.setTimeout(() => {
       if (!this.element.classList.contains('is-leaving')) return;
       this.element.hidden = true;

@@ -1,6 +1,6 @@
 import type { RingerState } from './types';
 
-/** Arrasta o sino na direção do jogador até escolher o próximo golpe. */
+/** Anda na direção do jogador até escolher o próximo golpe. */
 export const StalkState: RingerState = {
   name: 'stalk',
   update(ringer, dt) {
