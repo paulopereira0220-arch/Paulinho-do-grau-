@@ -8,14 +8,15 @@
   "doors": [
     {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "B7", "door": "east"}, "gate": null, "seal": null, "needs": null}
   ],
-  "enemies": [],
+  "enemies": [
+    {"kind": "beelzebub", "x": 38, "y": 17, "once": "belzebu-derrotado"}
+  ],
   "hordes": [],
   "props": [
-    {"kind": "fountain", "x": 31, "y": 17, "flag": null, "needs": null}
+    {"kind": "fountain", "x": 31, "y": 17, "flag": null, "needs": null},
+    {"kind": "portal", "x": 38, "y": 17, "flag": "mundo-vencido:vomit", "needs": "belzebu-derrotado"}
   ],
-  "hints": [
-    {"x": 24, "w": 16, "text": "A fonte ainda está com sede..."}
-  ],
+  "hints": [],
   "lends": [],
   "tiles": [
     "############################################################",

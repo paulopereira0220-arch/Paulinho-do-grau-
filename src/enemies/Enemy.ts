@@ -4,6 +4,7 @@ import type { Combatant, CombatSystem } from '../core/combat/CombatSystem';
 import type { Health } from '../core/components/Health';
 import type { Posture } from '../core/components/Posture';
 import type { PhysicsBody } from '../player/PlayerMotor';
+import type { EnemyKind } from '../world/roomData';
 import type { EventBus } from '../services/EventBus';
 import type { Projectiles } from './projectiles/Projectiles';
 import type { Pack } from './shared/Pack';
@@ -26,8 +27,12 @@ export interface Enemy extends Combatant {
   readonly bossName?: string;
   /** Chefe que tem uma cena própria ao matar o jogador. */
   devour?(): void;
-  /** Qual é a cena: despedaçar (o comum) ou derreter. */
-  readonly finisher?: 'melt';
+  /** Qual é a cena: despedaçar (o comum), derreter ou ser comido pelas moscas. */
+  readonly finisher?: 'melt' | 'swarm';
+  /** Ainda não acordou: a barra do chefe espera. */
+  readonly isAsleep?: boolean;
+  /** Ao sumir, dá lugar a este: é a segunda forma de um chefe. */
+  readonly heir?: EnemyKind;
   readonly holdTime?: number | null;
   /** Segundos desde que o Paulinho o agarrou; null = está solto. */
   readonly grabTime?: number | null;

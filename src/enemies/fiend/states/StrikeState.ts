@@ -12,7 +12,7 @@ export const StrikeState: FiendState = {
     const { attack, combo, around, slams } = fiend.move;
     fiend.motor.walk(0, dt);
     if (fiend.advanceAttack(dt)) {
-      fiend.motor.velocityX = fiend.canWalk(fiend.facing) ? fiend.facing * attack.lunge : 0;
+      fiend.motor.velocityX = fiend.canWalk(fiend.facing) ? fiend.facing * fiend.lunge : 0;
       if (slams) fiend.slam();
       fiend.release();
     }

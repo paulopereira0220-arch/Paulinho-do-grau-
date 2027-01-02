@@ -58,6 +58,37 @@
     ]
   },
   {
+    "id": "beelzebubDead",
+    "group": "event",
+    "once": true,
+    "flag": "belzebu-derrotado",
+    "unless": null,
+    "deaths": 0,
+    "killer": null,
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "O zumbido parou. Há quarenta anos eu durmo com ele... e agora parou."
+      },
+      {
+        "who": "hero",
+        "text": "De nada. Era só uma mosca com mania de grandeza."
+      },
+      {
+        "who": "ringer",
+        "text": "Ele vomitou o próprio nome antes de cair?"
+      },
+      {
+        "who": "hero",
+        "text": "Não deu tempo. A cabeça foi embora antes."
+      },
+      {
+        "who": "ringer",
+        "text": "Então só resta o fundo, menino. O Inferno Absoluto."
+      }
+    ]
+  },
+  {
     "id": "widowDead",
     "group": "event",
     "once": true,
@@ -480,6 +511,98 @@
       {
         "who": "ringer",
         "text": "Antes de mergulhar ele recua e sobe. Passe por baixo com o dash, ou apare: sem equilíbrio, ele despenca."
+      }
+    ]
+  },
+  {
+    "id": "beelzebub1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "beelzebub",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "As moscas voltaram gordas. Foi Belzebu que o comeu."
+      },
+      {
+        "who": "hero",
+        "text": "Começaram pelo nariz. Logo pelo nariz."
+      },
+      {
+        "who": "ringer",
+        "text": "Ele bate três vezes seguidas: dois socos e um chute. Apare um deles. E se ele virar moscas, olhe para trás."
+      }
+    ]
+  },
+  {
+    "id": "beelzebub2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "beelzebub",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ouvi os seus ossos caírem diante da fonte."
+      },
+      {
+        "who": "hero",
+        "text": "Ele fala demais e come de boca aberta."
+      },
+      {
+        "who": "ringer",
+        "text": "A espada corta as moscas dele no ar. E quando o chão ferver, não fique parado."
+      }
+    ]
+  },
+  {
+    "id": "beelzebubFly1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "beelzebubFly",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Então você viu o que mora debaixo da pele dele."
+      },
+      {
+        "who": "hero",
+        "text": "Vi. Preferia a versão com capuz."
+      },
+      {
+        "who": "ringer",
+        "text": "Quando a mosca subir em cima de você, corra. Ela crava no chão e fica presa: é a hora de bater."
+      }
+    ]
+  },
+  {
+    "id": "beelzebubFly2",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "beelzebubFly",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "A mosca outra vez. Ela suga o sangue do ar antes de estourar."
+      },
+      {
+        "who": "hero",
+        "text": "E eu achando que era carinho."
+      },
+      {
+        "who": "ringer",
+        "text": "Se ela ficar vermelha, fuja para longe. Se ela recuar, venha com o dash por dentro dela."
       }
     ]
   },

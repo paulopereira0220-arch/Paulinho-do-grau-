@@ -20,6 +20,8 @@ export const ENEMY_KINDS = [
   'bat',
   'minotaur',
   'widow',
+  'beelzebub',
+  'beelzebubFly',
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 

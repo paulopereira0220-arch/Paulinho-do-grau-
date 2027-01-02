@@ -16,6 +16,11 @@ export class PauseController {
     return this.reasons.size > 0;
   }
 
+  /** Só uma conversa parou o jogo: a sala continua viva atrás dela. */
+  get onlyTalking(): boolean {
+    return this.reasons.size === 1 && this.reasons.has('talk');
+  }
+
   has(reason: PauseReason): boolean {
     return this.reasons.has(reason);
   }

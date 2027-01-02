@@ -14,7 +14,7 @@ import { snap } from '../core/pixelSnap';
 const VIOLET = 0x8a3ffc;
 const CRITICAL = 0xffd23e;
 /** Cor das faíscas de cada tiro que se desfaz. */
-const BURSTS = { fireball: 0xff8a2a, skull: 0xd8c890, acid: 0xb4e028 } as const;
+const BURSTS = { fireball: 0xff8a2a, skull: 0xd8c890, acid: 0xb4e028, fly: 0x726483, gore: 0xe61326 } as const;
 
 /** O fundo escurece enquanto o golpe especial acontece. */
 const SPECIAL_GLOOM = 0.7;

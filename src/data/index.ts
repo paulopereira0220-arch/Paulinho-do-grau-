@@ -18,6 +18,8 @@ import impJson from './enemies/imp.json';
 import projectilesJson from './enemies/projectiles.json';
 import shieldBearerJson from './enemies/shieldBearer.json';
 import trainingDummyJson from './enemies/trainingDummy.json';
+import beelzebubJson from './enemies/beelzebub.json';
+import bossTalksJson from './bossTalks.json';
 import dialoguesJson from './dialogues.json';
 import effectsJson from './effects.json';
 import playerJson from './player.json';
@@ -379,7 +381,7 @@ const bellRingerSchema = obj({
 /** Um golpe de um monstro do Vale. `name` é também o nome da animação. */
 const fiendMoveShape = {
   name: str(),
-  kind: oneOf(['strike', 'cast', 'pounce', 'rush', 'burrow', 'swoop']),
+  kind: oneOf(['strike', 'cast', 'pounce', 'rush', 'burrow', 'swoop', 'vanish', 'sweep', 'plunge']),
   /** Distâncias do Paulinho em que ele serve. */
   near: num(0),
   far: num(1),
@@ -395,7 +397,9 @@ const fiendMoveShape = {
   combo: nullable(obj({ hits: num(2), windup: num(0) })),
   /** Solta uma onda para cada lado, a esta distância. */
   quake: nullable(obj({ from: num() })),
-  shots: nullable(obj({ count: num(1), spread: num(0), look: oneOf(['skull', 'acid']), x: num(), y: num() })),
+  shots: nullable(
+    obj({ count: num(1), spread: num(0), look: oneOf(['skull', 'acid', 'fly', 'gore']), x: num(), y: num() }),
+  ),
   /** Fila de colunas de ácido para a frente. */
   spout: nullable(obj({ count: num(1), from: num(), spacing: num(20), every: num(0), damage: num(0) })),
   speed: num(0),
@@ -450,6 +454,38 @@ const widowSchema = obj({
   devour: obj({ speed: num(1), reach: num(1), maxTime: num(0.1) }),
 });
 
+/** Golpe do Belzebu: tudo o que os monstros fazem, e mais o que se repete durante o golpe. */
+const beelzebubMove = obj({
+  ...fiendMoveShape,
+  /** Só com a fúria acesa. */
+  fury: bool(),
+  /** Quantas vezes o golpe solta o que tem, espalhadas pelo tempo dele. */
+  beats: num(1),
+  /** Quanto a mira balança de um tiro para o outro, em radianos. */
+  sway: num(0),
+  /** Coluna de sangue embaixo do Paulinho a cada vez; `lead` é quanto ela se adianta para onde ele foge. */
+  pyre: nullable(obj({ damage: num(0), lead: num(0) })),
+  /** Gotas de sangue que caem do teto em volta dele, a cada vez. */
+  rain: nullable(obj({ count: num(1), gap: num(10), every: num(0), damage: num(0) })),
+  /** Quantas vezes atravessa a arena. Com fúria, uma a mais. */
+  passes: num(1),
+});
+const beelzebubForm = obj({
+  ...fiendShape,
+  moves: list(beelzebubMove),
+  rage: obj({ below: num(0, 1), restScale: num(0, 1), roarTime: num(0.1) }),
+  /** Chega até o Paulinho caído, para a cena da morte. */
+  devour: obj({ speed: num(1), reach: num(1), maxTime: num(0.1) }),
+  /**
+   * A transformação. Com a vida em `below` nada mais o fere: ele fala em `speakAt`, começa a mudar em `startAt`, leva `time`,
+   * e a mosca rompe o corpo em `burstAt`, empurrando o Paulinho com a força `push`. null = já é a última forma.
+   */
+  change: nullable(
+    obj({ below: num(0, 1), speakAt: num(0), startAt: num(0), time: num(0.1), burstAt: num(0), push: num(0) }),
+  ),
+});
+const beelzebubSchema = obj({ man: beelzebubForm, fly: beelzebubForm });
+
 const shot = obj({
   speed: num(1),
   damage: num(0),
@@ -458,11 +494,16 @@ const shot = obj({
   /** Depois de aparado, volta assim. */
   returnSpeed: num(1),
   returnDamage: num(0),
+  /** Persegue o Paulinho: quanto consegue virar, em radianos por segundo. 0 = linha reta. */
+  homing: num(0),
 });
 const projectilesSchema = obj({
   fireball: shot,
   skull: shot,
   acid: shot,
+  /** Mosca e sangue do Belzebu. */
+  fly: shot,
+  gore: shot,
   /** Coluna de sangue que sai do chão. `warning` é o tempo de aviso. */
   geyser: obj({ damage: num(0), width: num(1), height: num(1), warning: num(0), life: num(0.05) }),
   shockwave: obj({ speed: num(1), damage: num(0), width: num(1), height: num(1), life: num(0.1) }),
@@ -512,6 +553,10 @@ const cameraSchema = obj({
     bossDeathTime: num(0),
     time: num(0.01),
     height: num(0),
+    /** Numa conversa com o chefe, o quanto ele sobe na tela para o painel não o cobrir. */
+    talkDrop: num(0),
+    /** Enquanto ele acorda ou muda de forma, com os botões ainda na tela. */
+    focusDrop: num(0),
   }),
   minViewWidth: num(1),
   maxViewWidth: num(1),
@@ -681,6 +726,7 @@ export type ShieldBearerConfig = Parsed<typeof shieldBearerSchema>;
 export type BellRingerConfig = Parsed<typeof bellRingerSchema>;
 export type FiendConfig = Parsed<typeof fiendSchema>;
 export type WidowConfig = Parsed<typeof widowSchema>;
+export type BeelzebubConfig = Parsed<typeof beelzebubForm>;
 export type FiendMove = FiendConfig['moves'][number];
 export type ProjectilesConfig = Parsed<typeof projectilesSchema>;
 const enemyBaseSchema = obj(enemyBase);
@@ -705,7 +751,7 @@ const blessingsSchema = list(
   }),
 );
 
-const dialogueLine = obj({ who: oneOf(['ringer', 'hero']), text: str() });
+const dialogueLine = obj({ who: oneOf(['ringer', 'hero', 'beelzebub']), text: str() });
 /** Conversas da sineira, da mais importante à mais comum (ver world/dialogue.ts). */
 const dialoguesSchema = list(
   obj({
@@ -724,9 +770,21 @@ const dialoguesSchema = list(
   }),
 );
 
+/** O que os chefes falam antes da luta (`meet`) e antes de mudar de forma (`change`). */
+const bossTalksSchema = list(
+  obj({
+    boss: str(),
+    scene: oneOf(['meet', 'change']),
+    /** A conversa inteira, da primeira vez. As outras são curtas e se revezam a cada volta. */
+    first: bool(),
+    lines: list(dialogueLine),
+  }),
+);
+
 export type BlessingConfig = Parsed<typeof blessingsSchema>[number];
 export type BlessingId = BlessingConfig['id'];
 export type DialogueConfig = Parsed<typeof dialoguesSchema>[number];
+export type BossScene = Parsed<typeof bossTalksSchema>[number]['scene'];
 export type DialogueLine = Parsed<typeof dialogueLine>;
 export type SwordConfig = Parsed<typeof swordsSchema>[number];
 export type WorldConfig = Parsed<typeof worldsSchema>[number];
@@ -737,6 +795,7 @@ export const effectsConfig = effectsSchema(effectsJson, 'effects');
 export const sceneryConfig = scenerySchema(sceneryJson, 'scenery');
 export const blessingsConfig = blessingsSchema(blessingsJson, 'blessings');
 export const dialoguesConfig = dialoguesSchema(dialoguesJson, 'dialogues');
+export const bossTalksConfig = bossTalksSchema(bossTalksJson, 'bossTalks');
 export const swordsConfig = swordsSchema(swordsJson, 'swords');
 export const combatConfig = combatSchema(combatJson, 'combat');
 export const trainingDummyConfig = trainingDummySchema(trainingDummyJson, 'enemies/trainingDummy');
@@ -755,6 +814,7 @@ export const fiendConfigs = {
   minotaur: fiendSchema(minotaurJson, 'enemies/minotaur'),
 } as const;
 export const widowConfig = widowSchema(widowJson, 'enemies/widow');
+export const beelzebubConfigs = beelzebubSchema(beelzebubJson, 'enemies/beelzebub');
 export type FiendKind = keyof typeof fiendConfigs;
 export const projectilesConfig = projectilesSchema(projectilesJson, 'enemies/projectiles');
 export const touchConfig = touchSchema(touchJson, 'touch');

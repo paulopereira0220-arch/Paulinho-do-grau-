@@ -15,6 +15,7 @@ import type { EventBus } from '../services/EventBus';
 import { TEXTURES } from '../world/placeholderTextures';
 import { BrokenBody } from './BrokenBody';
 import { POUR, SCREAM_AT } from './meltTimes';
+import { COLLAPSE } from './skeletonFall';
 import { holdEquipped, type DeathScene, type Holder } from './deathScene';
 import { snap } from '../core/pixelSnap';
 
@@ -31,17 +32,6 @@ const SKIP_AT = 1.6;
 /** Distância dela até ele, e o quanto as veias o levantam. */
 const REACH = 100;
 const LIFT = 14;
-
-/** Como cada osso cai. */
-const COLLAPSE: readonly { at: number; bone: Bone; vx: number; vy: number }[] = [
-  { at: 0, bone: 'farArm', vx: -40, vy: -60 },
-  { at: 0.05, bone: 'nearArm', vx: 70, vy: -50 },
-  { at: 0.1, bone: 'ribs', vx: 12, vy: -30 },
-  { at: 0.12, bone: 'skull', vx: 46, vy: -170 },
-  { at: 0.16, bone: 'pelvis', vx: -14, vy: -20 },
-  { at: 0.2, bone: 'nearLeg', vx: 34, vy: -30 },
-  { at: 0.22, bone: 'farLeg', vx: -30, vy: -30 },
-];
 
 /** A Viúva prende o Paulinho com as veias de ouro e vomita ácido em cima dele, até sobrarem só os ossos. */
 export class Melting implements DeathScene {

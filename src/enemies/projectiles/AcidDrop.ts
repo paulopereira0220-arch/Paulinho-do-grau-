@@ -2,9 +2,9 @@ import type { CombatSystem, HitOutcome, Swing } from '../../core/combat/CombatSy
 import { bodyRect, type Rect } from '../../core/geometry';
 import type { ProjectilesConfig } from '../../data';
 import type { EventBus } from '../../services/EventBus';
-import type { Projectile } from './Projectile';
+import type { DropLook, Projectile } from './Projectile';
 
-/** Gota que cai do teto. O chão brilha onde ela vai cair: a resposta é sair dali. */
+/** Gota de ácido ou de sangue que cai do teto. O chão brilha onde ela vai cair: a resposta é sair dali. */
 export class AcidDrop implements Projectile {
   readonly kind = 'drop';
   readonly team = 'enemy';
@@ -30,6 +30,7 @@ export class AcidDrop implements Projectile {
     delay: number,
     damage: number,
     readonly breed: string | undefined,
+    readonly look: DropLook = 'acid',
   ) {
     const { height, size, warning } = config;
     this.y = floor - height;
@@ -75,6 +76,6 @@ export class AcidDrop implements Projectile {
   private burst(): void {
     if (this.isGone) return;
     this.isGone = true;
-    this.bus.emit('projectile:burst', { x: this.x, y: this.y - 4, look: 'acid' });
+    this.bus.emit('projectile:burst', { x: this.x, y: this.y - 4, look: this.look === 'blood' ? 'gore' : 'acid' });
   }
 }

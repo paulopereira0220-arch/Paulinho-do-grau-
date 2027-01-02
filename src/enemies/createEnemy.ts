@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import {
+  beelzebubConfigs,
   bellRingerConfig,
   fiendConfigs,
   type FiendKind,
@@ -11,6 +12,9 @@ import {
 } from '../data';
 import type { EnemyKind } from '../world/roomData';
 import { ROAR_AT, TEARS } from '../effects/Devouring';
+import { BeelzebubFly } from './beelzebub/BeelzebubFly';
+import { BeelzebubMan } from './beelzebub/BeelzebubMan';
+import { BeelzebubView } from './beelzebub/BeelzebubView';
 import { BellRinger } from './bell-ringer/BellRinger';
 import { DemonView } from './bell-ringer/DemonView';
 import type { Enemy, EnemyParts, EnemyView } from './Enemy';
@@ -138,6 +142,14 @@ const FACTORIES: Record<EnemyKind, Factory> = {
   widow: (scene, parts) => {
     const enemy = new Widow(widowConfig, parts);
     return { enemy, view: new WidowView(scene, enemy) };
+  },
+  beelzebub: (scene, parts) => {
+    const enemy = new BeelzebubMan(beelzebubConfigs.man, parts);
+    return { enemy, view: new BeelzebubView(scene, enemy, 'man') };
+  },
+  beelzebubFly: (scene, parts) => {
+    const enemy = new BeelzebubFly(beelzebubConfigs.fly, parts);
+    return { enemy, view: new BeelzebubView(scene, enemy, 'fly') };
   },
 };
 

@@ -13,6 +13,7 @@ const PICKUP = { x: 20, y: 44 };
 const FALLEN: Record<string, string> = {
   'demonio-derrotado': 'O selo da torre, no Refúgio, se quebrou!',
   'viuva-derrotada': 'A Viúva do Enxofre derreteu!',
+  'belzebu-derrotado': 'Belzebu apodreceu de vez!',
 };
 /** Espaço livre entre o portal e o que mais se usa na sala. */
 const PORTAL_GAP = 60;

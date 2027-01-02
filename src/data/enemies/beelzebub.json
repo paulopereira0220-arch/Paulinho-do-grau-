@@ -1,0 +1,577 @@
+{
+  "man": {
+    "maxHealth": 620,
+    "maxPosture": 200,
+    "postureRecovery": 9,
+    "postureDelay": 3,
+    "hurtTime": 0.2,
+    "brokenTime": 3.2,
+    "gore": 2,
+    "push": 6,
+    "gravity": 1300,
+    "steady": true,
+    "grab": {
+      "below": 0,
+      "head": {
+        "x": 0,
+        "y": 0
+      },
+      "lay": 0,
+      "thick": 0,
+      "belly": 0,
+      "raise": 0
+    },
+    "parriedTime": 1.6,
+    "dyingTime": 1,
+    "ashes": 0,
+    "coins": 0,
+    "body": {
+      "width": 52,
+      "height": 112
+    },
+    "walkSpeed": 74,
+    "rest": {
+      "min": 0.45,
+      "max": 0.9
+    },
+    "keep": 74,
+    "flight": null,
+    "dormant": {
+      "distance": 270,
+      "time": 1.5
+    },
+    "rage": {
+      "below": 0.55,
+      "restScale": 0.45,
+      "roarTime": 0.9
+    },
+    "devour": {
+      "speed": 260,
+      "reach": 70,
+      "maxTime": 1.6
+    },
+    "change": {
+      "below": 0.1,
+      "speakAt": 0.7,
+      "startAt": 0.95,
+      "time": 3.15,
+      "burstAt": 2.0,
+      "push": 300
+    },
+    "moves": [
+      {
+        "name": "combo",
+        "kind": "strike",
+        "near": 0,
+        "far": 104,
+        "weight": 3.2,
+        "attack": {
+          "damage": 16,
+          "posture": 20,
+          "windup": 0.4,
+          "active": 0.13,
+          "recovery": 0.42,
+          "range": 56,
+          "top": -112,
+          "height": 112,
+          "lunge": 200,
+          "hitStop": 0.05
+        },
+        "ember": {
+          "x": 36,
+          "y": -98
+        },
+        "slams": false,
+        "around": false,
+        "combo": {
+          "hits": 3,
+          "windup": 0.27
+        },
+        "quake": null,
+        "shots": null,
+        "spout": null,
+        "speed": 0,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 1,
+        "sway": 0,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "kick",
+        "kind": "rush",
+        "near": 104,
+        "far": 360,
+        "weight": 2.4,
+        "attack": {
+          "damage": 22,
+          "posture": 30,
+          "windup": 0.5,
+          "active": 0.62,
+          "recovery": 0.46,
+          "range": 46,
+          "top": -96,
+          "height": 80,
+          "lunge": 0,
+          "hitStop": 0.07
+        },
+        "ember": {
+          "x": 40,
+          "y": -80
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": null,
+        "shots": null,
+        "spout": null,
+        "speed": 470,
+        "time": 1.3,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 1,
+        "sway": 0,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "swarm",
+        "kind": "cast",
+        "near": 110,
+        "far": 800,
+        "weight": 2,
+        "attack": {
+          "damage": 0,
+          "posture": 0,
+          "windup": 0.95,
+          "active": 1.1,
+          "recovery": 0.42,
+          "range": 1,
+          "top": 0,
+          "height": 1,
+          "lunge": 0,
+          "hitStop": 0.05
+        },
+        "ember": {
+          "x": 36,
+          "y": -90
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": null,
+        "shots": {
+          "count": 2,
+          "spread": 1.3,
+          "look": "fly",
+          "x": 34,
+          "y": -92
+        },
+        "spout": null,
+        "speed": 0,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 4,
+        "sway": 0.5,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "ritual",
+        "kind": "cast",
+        "near": 0,
+        "far": 800,
+        "weight": 1.5,
+        "attack": {
+          "damage": 16,
+          "posture": 0,
+          "windup": 0.95,
+          "active": 1.5,
+          "recovery": 0.45,
+          "range": 62,
+          "top": -110,
+          "height": 110,
+          "lunge": 0,
+          "hitStop": 0.05
+        },
+        "ember": {
+          "x": 0,
+          "y": -20
+        },
+        "slams": false,
+        "around": true,
+        "combo": null,
+        "quake": null,
+        "shots": null,
+        "spout": null,
+        "speed": 0,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 6,
+        "sway": 0,
+        "pyre": {
+          "damage": 16,
+          "lead": 22
+        },
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "vanish",
+        "kind": "vanish",
+        "near": 120,
+        "far": 900,
+        "weight": 2,
+        "attack": {
+          "damage": 0,
+          "posture": 0,
+          "windup": 0.38,
+          "active": 0.1,
+          "recovery": 0.3,
+          "range": 1,
+          "top": 0,
+          "height": 1,
+          "lunge": 0,
+          "hitStop": 0.05
+        },
+        "ember": {
+          "x": 0,
+          "y": -70
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": null,
+        "shots": null,
+        "spout": null,
+        "speed": 0,
+        "time": 0.5,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 1,
+        "sway": 0,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      }
+    ]
+  },
+  "fly": {
+    "maxHealth": 780,
+    "maxPosture": 230,
+    "postureRecovery": 9,
+    "postureDelay": 3,
+    "hurtTime": 0.2,
+    "brokenTime": 3.2,
+    "gore": 2,
+    "push": 6,
+    "gravity": 1300,
+    "steady": true,
+    "grab": {
+      "below": 0,
+      "head": {
+        "x": 0,
+        "y": 0
+      },
+      "lay": 0,
+      "thick": 0,
+      "belly": 0,
+      "raise": 0
+    },
+    "parriedTime": 1.9,
+    "dyingTime": 5.6,
+    "ashes": 150,
+    "coins": 2000,
+    "body": {
+      "width": 104,
+      "height": 132
+    },
+    "walkSpeed": 105,
+    "rest": {
+      "min": 0.4,
+      "max": 0.85
+    },
+    "keep": 175,
+    "flight": {
+      "height": 22,
+      "climb": 110,
+      "beat": 0.7
+    },
+    "dormant": null,
+    "rage": {
+      "below": 0.5,
+      "restScale": 0.45,
+      "roarTime": 1.3
+    },
+    "devour": {
+      "speed": 280,
+      "reach": 84,
+      "maxTime": 1.6
+    },
+    "change": null,
+    "moves": [
+      {
+        "name": "spit",
+        "kind": "cast",
+        "near": 60,
+        "far": 800,
+        "weight": 3,
+        "attack": {
+          "damage": 0,
+          "posture": 0,
+          "windup": 0.42,
+          "active": 1.5,
+          "recovery": 0.35,
+          "range": 1,
+          "top": 0,
+          "height": 1,
+          "lunge": 0,
+          "hitStop": 0.05
+        },
+        "ember": {
+          "x": 74,
+          "y": -112
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": null,
+        "shots": {
+          "count": 1,
+          "spread": 0,
+          "look": "gore",
+          "x": 72,
+          "y": -112
+        },
+        "spout": null,
+        "speed": 0,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 8,
+        "sway": 0.24,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "burst",
+        "kind": "cast",
+        "near": 0,
+        "far": 250,
+        "weight": 2.4,
+        "attack": {
+          "damage": 24,
+          "posture": 0,
+          "windup": 1.05,
+          "active": 0.55,
+          "recovery": 0.6,
+          "range": 80,
+          "top": -150,
+          "height": 150,
+          "lunge": 0,
+          "hitStop": 0.07
+        },
+        "ember": {
+          "x": 0,
+          "y": -100
+        },
+        "slams": false,
+        "around": true,
+        "combo": null,
+        "quake": {
+          "from": 0
+        },
+        "shots": {
+          "count": 12,
+          "spread": 0.5236,
+          "look": "gore",
+          "x": 0,
+          "y": -100
+        },
+        "spout": null,
+        "speed": 0,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 1,
+        "sway": 0,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "sweep",
+        "kind": "sweep",
+        "near": 0,
+        "far": 900,
+        "weight": 2.2,
+        "attack": {
+          "damage": 22,
+          "posture": 30,
+          "windup": 0.85,
+          "active": 0.2,
+          "recovery": 0.4,
+          "range": 24,
+          "top": -104,
+          "height": 104,
+          "lunge": 0,
+          "hitStop": 0.06
+        },
+        "ember": {
+          "x": 60,
+          "y": -90
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": null,
+        "shots": null,
+        "spout": null,
+        "speed": 560,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 1,
+        "sway": 0,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "plunge",
+        "kind": "plunge",
+        "near": 0,
+        "far": 800,
+        "weight": 2,
+        "attack": {
+          "damage": 28,
+          "posture": 0,
+          "windup": 0.95,
+          "active": 0.25,
+          "recovery": 1.25,
+          "range": 40,
+          "top": -120,
+          "height": 120,
+          "lunge": 0,
+          "hitStop": 0.08
+        },
+        "ember": {
+          "x": 0,
+          "y": -20
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": {
+          "from": 0
+        },
+        "shots": null,
+        "spout": null,
+        "speed": 720,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 1,
+        "sway": 0,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      },
+      {
+        "name": "rain",
+        "kind": "cast",
+        "near": 0,
+        "far": 900,
+        "weight": 1.6,
+        "attack": {
+          "damage": 0,
+          "posture": 0,
+          "windup": 0.7,
+          "active": 1.5,
+          "recovery": 0.4,
+          "range": 1,
+          "top": 0,
+          "height": 1,
+          "lunge": 0,
+          "hitStop": 0.05
+        },
+        "ember": {
+          "x": 0,
+          "y": -170
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": null,
+        "shots": null,
+        "spout": null,
+        "speed": 0,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 4,
+        "sway": 0,
+        "pyre": null,
+        "rain": {
+          "count": 3,
+          "gap": 84,
+          "every": 0.14,
+          "damage": 14
+        },
+        "passes": 1
+      },
+      {
+        "name": "brood",
+        "kind": "cast",
+        "near": 100,
+        "far": 900,
+        "weight": 1.6,
+        "attack": {
+          "damage": 0,
+          "posture": 0,
+          "windup": 0.6,
+          "active": 1.2,
+          "recovery": 0.4,
+          "range": 1,
+          "top": 0,
+          "height": 1,
+          "lunge": 0,
+          "hitStop": 0.05
+        },
+        "ember": {
+          "x": -40,
+          "y": -50
+        },
+        "slams": false,
+        "around": false,
+        "combo": null,
+        "quake": null,
+        "shots": {
+          "count": 1,
+          "spread": 0,
+          "look": "fly",
+          "x": -46,
+          "y": -44
+        },
+        "spout": null,
+        "speed": 0,
+        "time": 0,
+        "strikesAt": 0,
+        "fury": false,
+        "beats": 6,
+        "sway": 1.1,
+        "pyre": null,
+        "rain": null,
+        "passes": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,107 @@
+[
+  {
+    "boss": "beelzebub",
+    "scene": "meet",
+    "first": true,
+    "lines": [
+      {
+        "who": "beelzebub",
+        "text": "Está ouvindo? Não é o vento. São elas... lavando as patas na carne de quem entrou antes de você."
+      },
+      {
+        "who": "beelzebub",
+        "text": "Cada mosca desta casa já teve um nome. Já teve mãe. Já gritou por ela, bem aqui, onde você pisa."
+      },
+      {
+        "who": "hero",
+        "text": "Bonito discurso. Ensaiou sozinho ou foi com as larvas?"
+      },
+      {
+        "who": "beelzebub",
+        "text": "Ria. Vou pôr os meus filhos na sua boca ainda viva. Você vai sentir cada um deles nascer."
+      },
+      {
+        "who": "beelzebub",
+        "text": "De joelhos diante de BELZEBU. Aqui, até a morte apodrece."
+      }
+    ]
+  },
+  {
+    "boss": "beelzebub",
+    "scene": "meet",
+    "first": false,
+    "lines": [
+      {
+        "who": "beelzebub",
+        "text": "De novo? Os meus filhos ainda estão digerindo o seu último corpo."
+      }
+    ]
+  },
+  {
+    "boss": "beelzebub",
+    "scene": "meet",
+    "first": false,
+    "lines": [
+      {
+        "who": "beelzebub",
+        "text": "Você voltou. Ainda sinto o gosto da sua língua na boca de cada mosca."
+      }
+    ]
+  },
+  {
+    "boss": "beelzebub",
+    "scene": "meet",
+    "first": false,
+    "lines": [
+      {
+        "who": "beelzebub",
+        "text": "Morra quantas vezes quiser. Fome nunca falta nesta casa."
+      }
+    ]
+  },
+  {
+    "boss": "beelzebub",
+    "scene": "change",
+    "first": true,
+    "lines": [
+      {
+        "who": "beelzebub",
+        "text": "Sangue... o MEU sangue. Faz mil anos que eu não sentia esse gosto."
+      },
+      {
+        "who": "beelzebub",
+        "text": "Esta pele era só um casulo, menino. Foi de um santo que também achou que tinha vencido."
+      },
+      {
+        "who": "hero",
+        "text": "Então dava para ficar mais feio. Bom saber."
+      },
+      {
+        "who": "beelzebub",
+        "text": "Escute o zumbido. É a última coisa que você vai ouvir aqui... e a primeira que vai ouvir no inferno."
+      }
+    ]
+  },
+  {
+    "boss": "beelzebub",
+    "scene": "change",
+    "first": false,
+    "lines": [
+      {
+        "who": "beelzebub",
+        "text": "O casulo rachou outra vez. Reze... elas adoram quem reza."
+      }
+    ]
+  },
+  {
+    "boss": "beelzebub",
+    "scene": "change",
+    "first": false,
+    "lines": [
+      {
+        "who": "beelzebub",
+        "text": "Olhe bem para este rosto. Ele vai cair de novo."
+      }
+    ]
+  }
+]

@@ -1,17 +1,23 @@
 import type { DialogueLine } from '../../data';
 import type { Action } from '../../input/actions';
 import type { Services } from '../../services';
+import { writeInBlood } from '../bloodText';
 import { el } from '../dom';
 import hero from '../title/images/hero.webp';
+import beelzebub from './images/beelzebub.webp';
 import ringer from './images/ringer.webp';
 import './talk.css';
 
 /** Letras por segundo, e de quantas em quantas a voz faz um som. */
 const SPEED = 46;
 const VOICE_EVERY = 4;
-const NAMES = { ringer: 'Raimundinha', hero: 'Paulinho do Grau' } as const;
+const NAMES: Record<DialogueLine['who'], string> = {
+  ringer: 'Raimundinha',
+  hero: 'Paulinho do Grau',
+  beelzebub: 'Belzebu',
+};
 
-/** Conversa com a sineira. Um toque completa a fala; outro passa para a próxima. */
+/** Conversa com a sineira, ou com um chefe antes da luta. Um toque completa a fala; outro passa para a próxima. */
 export class TalkPanel {
   private readonly name = el('b', 'talk-name');
   private readonly shown = el('span', '');
@@ -31,12 +37,13 @@ export class TalkPanel {
       picture.style.backgroundImage = `url(${image})`;
       return picture;
     };
-    this.faces = { ringer: face('ringer', ringer), hero: face('hero', hero) };
+    this.faces = { ringer: face('ringer', ringer), hero: face('hero', hero), beelzebub: face('beelzebub', beelzebub) };
     this.element = el(
       'section',
       'talk',
       this.faces.hero,
       this.faces.ringer,
+      this.faces.beelzebub,
       el('div', 'talk-box', this.name, el('p', 'talk-text', this.shown, this.rest), el('i', 'talk-next')),
     );
     this.element.hidden = true;
@@ -48,7 +55,13 @@ export class TalkPanel {
   }
 
   open(lines: readonly DialogueLine[]): void {
+    if (lines.length === 0) return;
     this.lines = lines;
+    // Diante de um chefe, a conversa inteira fica vermelha.
+    this.element.classList.toggle(
+      'is-boss',
+      lines.some(({ who }) => who === 'beelzebub'),
+    );
     this.element.hidden = false;
     this.services.pause.set('talk', true);
     this.say(0);
@@ -76,7 +89,9 @@ export class TalkPanel {
   private say(index: number): void {
     this.index = index;
     const { who } = this.lines[index]!;
-    this.name.textContent = NAMES[who];
+    this.name.classList.remove('bloody');
+    if (who === 'beelzebub') writeInBlood(this.name, NAMES[who]);
+    else this.name.textContent = NAMES[who];
     this.element.dataset.who = who;
     for (const [id, face] of Object.entries(this.faces)) face.classList.toggle('is-talking', id === who);
     this.reveal(0);

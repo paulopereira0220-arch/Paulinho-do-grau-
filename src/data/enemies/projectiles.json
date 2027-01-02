@@ -5,7 +5,8 @@
     "size": 10,
     "life": 6,
     "returnSpeed": 240,
-    "returnDamage": 45
+    "returnDamage": 45,
+    "homing": 0
   },
   "geyser": {
     "damage": 16,
@@ -27,7 +28,8 @@
     "size": 13,
     "life": 5,
     "returnSpeed": 280,
-    "returnDamage": 34
+    "returnDamage": 34,
+    "homing": 0
   },
   "acid": {
     "speed": 175,
@@ -35,7 +37,26 @@
     "size": 11,
     "life": 4,
     "returnSpeed": 280,
-    "returnDamage": 30
+    "returnDamage": 30,
+    "homing": 0
+  },
+  "fly": {
+    "speed": 115,
+    "damage": 9,
+    "size": 12,
+    "life": 5,
+    "returnSpeed": 300,
+    "returnDamage": 36,
+    "homing": 1.5
+  },
+  "gore": {
+    "speed": 255,
+    "damage": 12,
+    "size": 12,
+    "life": 3,
+    "returnSpeed": 320,
+    "returnDamage": 30,
+    "homing": 0
   },
   "puddle": {
     "damage": 8,

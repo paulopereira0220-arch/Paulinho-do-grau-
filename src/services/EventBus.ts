@@ -3,7 +3,7 @@ import type { AfflictionKind } from '../core/combat/Afflictions';
 import type { HitStrength, Team } from '../core/combat/CombatSystem';
 import type { Action, InputDevice } from '../input/actions';
 
-import type { BlessingConfig, BlessingId, DialogueLine, SwordId } from '../data';
+import type { BlessingConfig, BlessingId, BossScene, DialogueLine, SwordId } from '../data';
 import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { Waits } from '../player/waits';
 
@@ -138,7 +138,13 @@ export interface GameEvents {
   'enemy:roar': Place;
   /** Uma coluna de sangue ou de ácido saiu do chão. */
   'enemy:geyser': Place & { look: GeyserLook };
-  'enemy:shot': undefined;
+  'enemy:shot': { look: ShotLook };
+  /** Zumbido do enxame. */
+  'enemy:buzz': undefined;
+  /** O chefe vai falar: a sala escolhe as falas. */
+  'boss:speak': { boss: string; scene: BossScene };
+  /** A câmera fica no chefe por este tempo. */
+  'boss:focus': { seconds: number };
   'enemy:laugh': undefined;
   /** Pancada que treme o chão. `small` é a dos brutamontes. */
   'enemy:slam': Place & { small?: boolean };

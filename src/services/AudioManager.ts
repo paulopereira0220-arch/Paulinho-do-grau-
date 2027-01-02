@@ -1,4 +1,5 @@
-import type { AudioConfig, SwordId } from '../data';
+import type { AudioConfig, DialogueLine, SwordId } from '../data';
+import type { ShotLook } from '../enemies/projectiles/Projectile';
 import type { PlayerAttackName } from '../player/PlayerCombat';
 import type { EventBus } from './EventBus';
 
@@ -41,6 +42,13 @@ const BEAT_SOUNDS: Partial<Record<SwordId, string>> = {
   spider: 'swordHeavy',
 };
 
+const SHOT_SOUNDS: Partial<Record<ShotLook, string>> = { fly: 'buzz', gore: 'spit' };
+const VOICES: Record<DialogueLine['who'], string> = {
+  hero: 'voiceHero',
+  ringer: 'voiceRinger',
+  beelzebub: 'voiceBeelzebub',
+};
+
 /**
  * Toca sons pelo nome. Se houver um arquivo em public/assets/sounds, usa o arquivo;
  * se não houver (ou ele falhar), usa o som provisório gerado por código.
@@ -72,7 +80,9 @@ export class AudioManager {
     bus.on('combat:parried', () => this.play('parry'));
     bus.on('combat:posture-broken', () => this.play('postureBreak'));
     bus.on('combat:blocked', () => this.play('block'));
-    bus.on('enemy:shot', () => this.play('fireball'));
+    bus.on('enemy:shot', ({ look }) => this.play(SHOT_SOUNDS[look] ?? 'fireball'));
+    bus.on('enemy:buzz', () => this.play('buzz'));
+    bus.on('boss:speak', () => this.play('bellLow'));
     bus.on('enemy:laugh', () => this.play('laugh'));
     bus.on('enemy:slam', () => this.play('slam'));
     bus.on('projectile:burst', () => this.play('burst'));
@@ -131,7 +141,7 @@ export class AudioManager {
       for (const sound of ['heartbeat', 'bellLow', 'altar', 'heal']) this.play(sound);
     });
     bus.on('npc:talk', () => this.play('bellHigh'));
-    bus.on('npc:voice', ({ who }) => this.play(who === 'hero' ? 'voiceHero' : 'voiceRinger'));
+    bus.on('npc:voice', ({ who }) => this.play(VOICES[who]));
     bus.on('altar:used', () => this.play('altar'));
     for (const event of ['lever:pulled', 'doors:closed', 'doors:opened'] as const)
       bus.on(event, () => this.play('lever'));

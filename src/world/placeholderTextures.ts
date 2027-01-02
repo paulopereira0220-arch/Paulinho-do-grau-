@@ -29,6 +29,7 @@ import { ENEMY_ART, enemySource, type EnemyArt, type EnemyArtId } from '../enemi
 import { victimParts, VICTIMS } from '../enemies/sprites/victimParts';
 import { demonParts } from '../enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
+import { BEELZEBUB, createBeelzebubTexture, EATEN_FRAMES, eatenHero } from '../enemies/beelzebub/beelzebubArt';
 import { createFiendTexture, FIEND_ART, fiendParts } from '../enemies/fiend/fiendArt';
 import {
   createWidowTextures,
@@ -348,6 +349,10 @@ function createEnemyTextures(textures: Textures, kind: EnemyKind): void {
     addParts(textures, WIDOW.parts, widowParts());
     addParts(textures, WIDOW.skeleton, skeletonParts());
     addSheet(textures, WIDOW.melt, HERO_FRAME, strip(MELT_FRAMES, meltedHero), 7);
+  } else if (kind === 'beelzebub') {
+    createBeelzebubTexture(textures);
+    addParts(textures, BEELZEBUB.skeleton, skeletonParts());
+    addSheet(textures, BEELZEBUB.eaten, HERO_FRAME, strip(EATEN_FRAMES, eatenHero), 7);
   } else if (kind in FIEND_ART) {
     createFiendTexture(textures, kind as FiendKind);
     addParts(textures, victimTexture(kind), fiendParts(kind as FiendKind));

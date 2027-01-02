@@ -8,7 +8,7 @@ interface Spot {
 }
 
 /** Chefes: com um deles vivo na sala, ninguém sai. */
-const BOSSES: readonly EnemyKind[] = ['bellRinger', 'widow'];
+const BOSSES: readonly EnemyKind[] = ['bellRinger', 'widow', 'beelzebub', 'beelzebubFly'];
 /** Boneco de treino não prende ninguém. */
 const DUMMIES: readonly EnemyKind[] = ['trainingDummy', 'trainingDummyArmed'];
 /** Perto da grade aparece o aviso; só longe dela ele pode aparecer de novo. */

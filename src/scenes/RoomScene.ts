@@ -9,6 +9,7 @@ import { CoinShower } from '../effects/CoinShower';
 import { CombatEffects } from '../effects/CombatEffects';
 import { Devouring } from '../effects/Devouring';
 import type { DeathScene } from '../effects/deathScene';
+import { Feasting } from '../effects/Feasting';
 import { Melting } from '../effects/Melting';
 import { MovementEffects } from '../effects/MovementEffects';
 import { SpecialsView } from '../effects/SpecialsView';
@@ -24,6 +25,7 @@ import type { PhysicsBody } from '../player/PlayerMotor';
 import { PlayerView } from '../player/PlayerView';
 import type { Services } from '../services';
 import { smooth } from '../world/cameraMath';
+import { bossLines } from '../world/bossSpeech';
 import { CameraRig } from '../world/CameraRig';
 import { Exploration } from '../world/Exploration';
 import { Hordes } from '../world/Hordes';
@@ -95,7 +97,7 @@ export class RoomScene extends Phaser.Scene {
   private devouring: DeathScene | null = null;
   private skipCinema = false;
   /** Chefe morrendo: a câmera fica nele por um tempo. */
-  private spotlight: { enemy: Enemy; left: number } | null = null;
+  private spotlight: { enemy: Enemy; left: number; drop?: number } | null = null;
   private movement!: MovementEffects;
   private scenery!: LivingScenery;
   private rig!: CameraRig;
@@ -220,16 +222,19 @@ export class RoomScene extends Phaser.Scene {
     this.time.delayedCall(EXPLAIN_MS, () => this.exploration.locks.explain());
   }
 
-  private addEnemy(data: RoomData['enemies'][number], horde = false): void {
+  private addEnemy(data: RoomData['enemies'][number], horde = false, at = tileToWorld(data)): void {
     // Alterna entre os desenhos do mesmo tipo.
     const variant = this.enemies.filter(({ data: { kind } }) => kind === data.kind).length;
-    const parts = { ...this.enemyParts, ...tileToWorld(data), kind: data.kind };
+    const parts = { ...this.enemyParts, ...at, kind: data.kind };
     this.enemies.push({ data, horde, ...createEnemy(data.kind, this, parts, variant) });
   }
 
   override update(_time: number, delta: number): void {
-    if (this.services.pause.paused) return;
-    const alpha = this.leaving ? 1 : this.stepper.advance(delta, () => this.step());
+    const { pause } = this.services;
+    // Durante uma conversa ninguém anda, mas o fogo, o vento e o chefe continuam se mexendo.
+    const talking = pause.onlyTalking;
+    if (pause.paused && !talking) return;
+    const alpha = this.leaving || talking ? 1 : this.stepper.advance(delta, () => this.step());
     const dt = Math.min(delta, 100) / 1000;
     const now = this.feet();
     // Desenha entre o passo anterior e o atual: movimento liso também em telas de 90 e 120 Hz.
@@ -238,7 +243,7 @@ export class RoomScene extends Phaser.Scene {
     const y = Phaser.Math.Linear(this.previous.y, now.y, actorAlpha);
     // Na parada do golpe (hit stop) os personagens congelam, mas os efeitos continuam.
     const actorDt = this.hitStop > 0 ? 0 : dt;
-    if (!this.crossing) this.playerView.render(x, y, actorDt);
+    if (!this.crossing) this.playerView.render(x, y, talking ? 0 : actorDt);
     this.renderDevouring(actorDt, { x, y });
     for (const { view } of this.enemies) view.render(actorDt, actorAlpha);
     this.projectilesView.render(actorDt, actorAlpha);
@@ -277,7 +282,9 @@ export class RoomScene extends Phaser.Scene {
     const star = holder ?? spotlight?.enemy;
     const captive = this.player.grab?.captive;
     const tall = star && 'finisher' in star;
-    const height = tall ? closeUp.meltHeight : closeUp.height;
+    // O painel da conversa cobre a parte de baixo: o chefe sobe na tela.
+    const drop = this.services.pause.onlyTalking ? closeUp.talkDrop : (!holder && spotlight?.drop) || 0;
+    const height = (tall ? closeUp.meltHeight : closeUp.height) - drop;
     const zoom = holder
       ? tall && !devouring?.showsRemains
         ? closeUp.melt
@@ -295,14 +302,14 @@ export class RoomScene extends Phaser.Scene {
     else if (star) this.rig.follow(star.x, star.y - height, 0, dt, shakeOffset);
     else if (captive) this.rig.follow((captive.x + x) / 2, y - closeUp.height / 2, 0, dt, shakeOffset);
     else this.rig.follow(x, y, this.player.facing, dt, shakeOffset);
-    if (!spotlight) return;
+    if (!spotlight || this.services.pause.onlyTalking) return;
     spotlight.left -= dt;
     if (spotlight.left <= 0) this.spotlight = null;
   }
 
   /** A barra grande do chefe só existe enquanto ele está na sala. */
   private announceBoss(): void {
-    const boss = this.enemies.find(({ enemy }) => enemy.bossName && !enemy.health.isEmpty)?.enemy;
+    const boss = this.enemies.find(({ enemy }) => enemy.bossName && !enemy.isAsleep && !enemy.health.isEmpty)?.enemy;
     const health = boss ? boss.health.current / boss.health.max : null;
     if (health === this.bossHealth) return;
     this.bossHealth = health;
@@ -372,12 +379,14 @@ export class RoomScene extends Phaser.Scene {
   /** Tira da sala quem já se desfez. */
   private clearFallen(): void {
     if (!this.enemies.some(({ enemy }) => enemy.isGone)) return;
-    for (const { enemy, view, data } of this.enemies) {
-      if (!enemy.isGone) continue;
-      view.destroy();
-      if (data.once) this.exploration.openPortal(enemy.x);
-    }
+    const gone = this.enemies.filter(({ enemy }) => enemy.isGone);
     this.enemies = this.enemies.filter(({ enemy }) => !enemy.isGone);
+    for (const { enemy, view, data, horde } of gone) {
+      view.destroy();
+      // Segunda forma do chefe: entra no mesmo lugar, e a luta continua.
+      if (enemy.heir) this.addEnemy({ ...data, kind: enemy.heir }, horde, { x: enemy.x, y: enemy.y });
+      else if (data.once) this.exploration.openPortal(enemy.x);
+    }
   }
 
   private leave(door: DoorData): void {
@@ -405,7 +414,7 @@ export class RoomScene extends Phaser.Scene {
     boss.devour?.();
     this.services.bus.emit('cinema:start');
     const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
-    const Scene = boss.finisher === 'melt' ? Melting : Devouring;
+    const Scene = boss.finisher === 'melt' ? Melting : boss.finisher === 'swarm' ? Feasting : Devouring;
     this.devouring = new Scene(this, this.services.bus, boss, solidAt, this.services.armory.equipped);
   }
 
@@ -479,6 +488,14 @@ export class RoomScene extends Phaser.Scene {
         this.services.armory.reward(coins);
         const boss = this.enemies.find(({ enemy }) => enemy.bossName && enemy.state === 'dying')?.enemy;
         if (boss) this.spotlight ??= { enemy: boss, left: cameraConfig.closeUp.bossDeathTime };
+      }),
+      bus.on('boss:focus', ({ seconds }) => {
+        const boss = this.enemies.find(({ enemy }) => enemy.bossName)?.enemy;
+        if (boss) this.spotlight = { enemy: boss, left: seconds, drop: cameraConfig.closeUp.focusDrop };
+      }),
+      bus.on('boss:speak', ({ boss, scene }) => {
+        const lines = bossLines(this.services.state, boss, scene, this.room.map !== null);
+        bus.emit('npc:talk', { lines });
       }),
       bus.on('portal:entered', ({ flag, first }) => this.crossPortal(flag, first)),
       bus.on('cinema:skip', () => (this.skipCinema = true)),

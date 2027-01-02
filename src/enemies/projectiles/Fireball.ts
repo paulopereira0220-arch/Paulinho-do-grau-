@@ -17,7 +17,7 @@ const attackOf = (damage: number, size: number): AttackConfig => ({
   hitStop: 0.03,
 });
 
-/** Bola de fogo, caveira ou ácido. As garras a destroem, e o aparo a devolve para quem atirou. */
+/** Bola de fogo, caveira, ácido, mosca ou sangue. As garras a destroem, e o aparo a devolve para quem atirou. */
 export class Fireball implements Projectile {
   readonly isCounterOpen = false;
   readonly isExecutable = false;
@@ -37,8 +37,9 @@ export class Fireball implements Projectile {
     public x: number,
     public y: number,
     public velocityX: number,
-    private velocityY: number,
+    public velocityY: number,
     readonly kind: ShotLook = 'fireball',
+    private readonly prey: Combatant | null = null,
   ) {
     this.previous = { x, y };
     this.life = config.life;
@@ -57,11 +58,25 @@ export class Fireball implements Projectile {
 
   fixedUpdate(dt: number): void {
     this.previous = { x: this.x, y: this.y };
+    this.chase(dt);
     this.x += this.velocityX * dt;
     this.y += this.velocityY * dt;
     this.life -= dt;
     if (this.life <= 0 || this.solidAt(this.x, this.y)) this.burst();
     else if (this.system.strike(this.swing, this.hurtbox) > 0) this.burst();
+  }
+
+  /** Vira aos poucos para o lado da presa: dá para despistar correndo para o outro lado. */
+  private chase(dt: number): void {
+    const { homing } = this.config;
+    if (homing === 0 || !this.prey || this.team === 'player') return;
+    const now = Math.atan2(this.velocityY, this.velocityX);
+    const want = Math.atan2(this.prey.y - 20 - this.y, this.prey.x - this.x);
+    const gap = Math.atan2(Math.sin(want - now), Math.cos(want - now));
+    const angle = now + Math.max(-homing * dt, Math.min(homing * dt, gap));
+    const speed = Math.hypot(this.velocityX, this.velocityY);
+    this.velocityX = Math.cos(angle) * speed;
+    this.velocityY = Math.sin(angle) * speed;
   }
 
   takeHit(_hit: Hit): HitOutcome {

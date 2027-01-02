@@ -137,6 +137,11 @@ export class Fiend extends BaseEnemy<FiendConfig, FiendStateName> implements Pac
     return chosen.kind;
   }
 
+  /** Com que velocidade avança na hora da pancada. */
+  get lunge(): number {
+    return this.move.attack.lunge;
+  }
+
   /** Acabou o golpe, ou foi interrompido: passa a vez e descansa. */
   rested(): void {
     this.endAttack();

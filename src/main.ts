@@ -1,4 +1,5 @@
 import { App } from './App';
+import { loadBeelzebubArt } from './enemies/beelzebub/beelzebubArt';
 import { loadEnemyArt } from './enemies/sprites/enemyArt';
 import { loadFiendArt } from './enemies/fiend/fiendArt';
 import { loadShotArt } from './enemies/projectiles/shotArt';
@@ -40,6 +41,7 @@ await Promise.all([
   loadValeArt(),
   loadVomitArt(),
   loadWidowArt(),
+  loadBeelzebubArt(),
 ]);
 new App(
   document.querySelector<HTMLElement>('#game')!,

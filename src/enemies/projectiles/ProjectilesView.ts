@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../../world/placeholderTextures';
+import { BEELZEBUB, LOOSE_FRAMES } from '../beelzebub/beelzebubArt';
 import { WIDOW } from '../widow/widowArt';
 import { AcidDrop } from './AcidDrop';
 import { Geyser } from './Geyser';
 import { Puddle } from './Puddle';
-import type { Projectile } from './Projectile';
+import type { DropLook, Projectile } from './Projectile';
 import { GEYSER_FRAMES, PROJECTILE_FRAME, PROJECTILE_FRAMES } from './projectileArt';
 import type { Projectiles } from './Projectiles';
 import { snap } from '../../core/pixelSnap';
@@ -16,6 +17,8 @@ const GLOWS = {
   shockwave: 0xff7a2a,
   skull: 0xc8e838,
   acid: 0xa8e020,
+  fly: 0xff3a30,
+  gore: 0xff2030,
   puddle: 0xa8e020,
   drop: 0xa8e020,
 } as const;
@@ -67,13 +70,15 @@ export class ProjectilesView {
       image.setVisible(projectile !== undefined);
       this.glows[i]!.setVisible(projectile !== undefined);
       if (!projectile) return;
+      image.setRotation(0);
       if (projectile instanceof Geyser) return this.placeGeyser(image, this.glows[i]!, projectile, sparkNow && dt > 0);
       if (projectile instanceof Puddle) return this.placePuddle(image, this.glows[i]!, projectile);
       if (projectile instanceof AcidDrop) return this.placeDrop(image, this.glows[i]!, projectile, alpha);
-      this.place(image, projectile, alpha, sparkNow && dt > 0);
+      if (projectile.kind === 'fly' || projectile.kind === 'gore') this.placeLoose(image, projectile, alpha, i);
+      else this.place(image, projectile, alpha, sparkNow && dt > 0);
       const pulse = 1.5 + Math.sin(this.time * 18 + i) * 0.12;
       this.glows[i]!.setPosition(image.x, image.y)
-        .setScale(pulse)
+        .setScale(projectile.kind === 'fly' ? pulse * 0.5 : pulse)
         .setTint(projectile.kind === 'geyser' ? 0xff7a2a : GLOWS[projectile.kind]);
     });
   }
@@ -124,13 +129,15 @@ export class ProjectilesView {
   private placeDrop(
     image: Phaser.GameObjects.Image,
     glow: Phaser.GameObjects.Image,
-    { x, y, floor, age, warning, previous }: AcidDrop,
+    { x, y, floor, age, warning, previous, look }: AcidDrop,
     alpha: number,
   ): void {
     image
       .setVisible(age >= 0)
-      .setTexture(WIDOW.acid, `drop-${Math.floor(this.time * 12 + x) % 4}`)
-      .setOrigin(0.5, 1)
+      .setTexture(...this.dropLook(look, x))
+      .setOrigin(look === 'blood' ? 1 : 0.5, look === 'blood' ? 0.5 : 1)
+      // O pingo de sangue é o tiro do GIF de cabeça para baixo.
+      .setRotation(look === 'blood' ? Math.PI / 2 : 0)
       .setPosition(snap(x), snap(Phaser.Math.Linear(previous.y, y, alpha)))
       .setScale(1)
       .clearTint();
@@ -140,6 +147,30 @@ export class ProjectilesView {
       .setPosition(x, floor - 2)
       .setScale(0.4 + heat * 0.5, 0.2 + heat * 0.2)
       .setTint(0xff7a1e);
+  }
+
+  private dropLook(look: DropLook, x: number): [texture: string, frame: string] {
+    const frame = Math.abs(Math.floor(this.time * 12 + x)) % 4;
+    return look === 'blood' ? [BEELZEBUB.sheet, `gore-${frame}`] : [WIDOW.acid, `drop-${frame}`];
+  }
+
+  /** Mosca e tiro de sangue, recortados dos GIFs do dono. O tiro aponta para onde vai; a mosca fica de pé. */
+  private placeLoose(image: Phaser.GameObjects.Image, shot: Projectile, alpha: number, i: number): void {
+    const { kind, previous, velocityX, velocityY = 0, team } = shot;
+    const isFly = kind === 'fly';
+    const count = isFly ? LOOSE_FRAMES.fly : LOOSE_FRAMES.gore;
+    const sway = isFly ? Math.sin(this.time * 13 + i) * 2 : 0;
+    image
+      .setTexture(BEELZEBUB.sheet, `${kind}-${Math.floor(this.time * 17 + i) % count}`)
+      .setPosition(
+        snap(Phaser.Math.Linear(previous.x, shot.x, alpha)),
+        snap(Phaser.Math.Linear(previous.y, shot.y, alpha) + sway),
+      )
+      .setOrigin(isFly ? 0.5 : 0.8, 0.5)
+      .setScale(1)
+      .setRotation(isFly ? 0 : Math.atan2(velocityY, velocityX));
+    if (team === 'player') image.setTint(0xff9a9a);
+    else image.clearTint();
   }
 
   private place(image: Phaser.GameObjects.Image, projectile: Projectile, alpha: number, spark: boolean): void {
