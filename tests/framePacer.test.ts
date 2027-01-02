@@ -68,7 +68,7 @@ describe('castOf', () => {
   it('junta os ambientes e os monstros de todas as salas do mundo', () => {
     const { themes, kinds } = castOf(rooms.get('B1')!, rooms.values());
     expect([...themes].sort()).toEqual(['belfry', 'fountain', 'terrace']);
-    expect([...kinds].sort()).toEqual(['bat', 'minotaur', 'werewolf']);
+    expect([...kinds].sort()).toEqual(['bat', 'beelzebub', 'minotaur', 'werewolf']);
   });
 
   it('inclui quem só aparece nas hordas', () => {

@@ -171,3 +171,7 @@
     translate: -2px 0;
   }
 }
+.talk-name.bloody {
+  padding-left: 0;
+  text-align: left;
+}

@@ -47,7 +47,7 @@
     },
     "devour": {
       "speed": 260,
-      "reach": 70,
+      "reach": 98,
       "maxTime": 1.6
     },
     "change": {
@@ -312,7 +312,7 @@
     },
     "devour": {
       "speed": 280,
-      "reach": 84,
+      "reach": 104,
       "maxTime": 1.6
     },
     "change": null,

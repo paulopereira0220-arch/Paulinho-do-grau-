@@ -17,6 +17,9 @@ const NAMES: Record<DialogueLine['who'], string> = {
   beelzebub: 'Belzebu',
 };
 
+/** Tempo em que os toques ainda não contam, depois de abrir, em milissegundos. */
+const GRACE = 700;
+
 /** Conversa com a sineira, ou com um chefe antes da luta. Um toque completa a fala; outro passa para a próxima. */
 export class TalkPanel {
   private readonly name = el('b', 'talk-name');
@@ -27,6 +30,7 @@ export class TalkPanel {
   readonly element: HTMLElement;
   private lines: readonly DialogueLine[] = [];
   private index = 0;
+  private openedAt = 0;
   private letters = 0;
   private frame = 0;
   private last = 0;
@@ -62,6 +66,7 @@ export class TalkPanel {
       'is-boss',
       lines.some(({ who }) => who === 'beelzebub'),
     );
+    this.openedAt = performance.now();
     this.element.hidden = false;
     this.services.pause.set('talk', true);
     this.say(0);
@@ -79,6 +84,8 @@ export class TalkPanel {
   }
 
   private advance(): void {
+    // Quem estava batendo sem parar não pula a primeira fala sem querer.
+    if (performance.now() - this.openedAt < GRACE) return;
     const line = this.lines[this.index];
     if (!line) return;
     if (this.letters < line.text.length) this.reveal(line.text.length);

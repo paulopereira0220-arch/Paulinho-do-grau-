@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, locks, arena, werewolf, bat, minotaur, melted)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, locks, arena, werewolf, bat, minotaur, melted, beelzebub, feasted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -939,6 +939,88 @@ async function melted() {
   check('e volta ao altar do Vale', await phone.waitFor(async () => (await phone.stats()).room === 'V8'));
 }
 
+const AT_THE_FOUNTAIN = { ...IN_THE_VOMIT, flags: [...FREED, 'limpa:B7'], roomId: 'B8', altarRoomId: 'B7' };
+const TALKING = '.talk.is-boss:not([hidden])';
+
+/** Lê a conversa do chefe até o fim, tocando no painel. Devolve quem falou. */
+async function hearBoss(phone) {
+  const talk = phone.page.locator(TALKING);
+  await phone.wait(900);
+  const voices = new Set();
+  for (let i = 0; i < 24 && (await talk.count()) > 0; i++) {
+    voices.add(await talk.getAttribute('data-who').catch(() => null));
+    await phone.page.touchscreen.tap(300, 340);
+    await phone.wait(160);
+  }
+  return voices;
+}
+
+/** O Belzebu inteiro, com vida infinita: a conversa, a primeira forma, a transformação, a mosca e o portal. */
+async function beelzebub() {
+  const phone = await openSave(AT_THE_FOUNTAIN);
+  const { page } = phone;
+  for (const label of ['Debug', /Invencível/, 'Debug']) await page.getByRole('button', { name: label }).tap();
+  const talk = page.locator(TALKING);
+  await page.keyboard.down('ArrowRight');
+  check('ele fala antes da luta', await phone.waitFor(async () => (await talk.count()) > 0, 12000));
+  await page.keyboard.up('ArrowRight');
+  await phone.wait(1700);
+  await phone.shot('51-belzebu-fala');
+  const voices = await hearBoss(phone);
+  check('e o Paulinho responde', voices.has('beelzebub') && voices.has('hero'), [...voices].join());
+  check('a barra dele aparece', await phone.waitFor(() => page.locator('.boss.is-visible').isVisible()));
+  const won = async () => (await phone.saved()).flags.includes('belzebu-derrotado');
+  const limit = Date.now() + 140000;
+  let toward = 'ArrowRight';
+  let last = -1;
+  let changed = false;
+  while (Date.now() < limit && !(await won())) {
+    if ((await talk.count()) > 0) {
+      changed = true;
+      await phone.wait(1000);
+      await phone.shot('52-belzebu-muda');
+      await hearBoss(phone);
+      await phone.wait(3300);
+      await phone.shot('53-belzebu-mosca');
+    }
+    await page.keyboard.down(toward);
+    await phone.wait(240);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('KeyJ', { delay: 40 }).then(() => phone.wait(70));
+    await page.keyboard.up(toward);
+    const { x } = await phone.stats();
+    if (Math.abs(x - last) < 4 || x < 150) toward = toward === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
+    last = x;
+  }
+  check('ele fala de novo antes de mudar de forma', changed);
+  check('dá para vencer as duas formas', await won(), `terminou em ${JSON.stringify(await phone.stats())}`);
+  await phone.shot('54-belzebu-morto');
+  const portalText = page.getByText('Um portal se abriu');
+  check('e o portal para o último mundo se abre', await phone.waitFor(() => portalText.isVisible(), 14000));
+  check('ele vale 2.000 moedas', (await phone.saved()).coins >= 2000);
+}
+
+/** Morrer para o Belzebu: as moscas comem o Paulinho. Na volta, a fala é curta. */
+async function feasted() {
+  const phone = await openSave({
+    ...AT_THE_FOUNTAIN,
+    flags: [...AT_THE_FOUNTAIN.flags, 'ouviu:beelzebub:meet'],
+    health: 5,
+  });
+  const { page } = phone;
+  await page.keyboard.down('ArrowRight');
+  check('ele provoca quem volta', await phone.waitFor(async () => (await page.locator(TALKING).count()) > 0, 12000));
+  await page.keyboard.up('ArrowRight');
+  const voices = await hearBoss(phone);
+  check('com uma frase só', voices.size === 1 && voices.has('beelzebub'));
+  const cinema = page.locator('.cinema');
+  check('morrer para ele abre a cena das moscas', await phone.waitFor(() => cinema.isVisible(), 25000));
+  await phone.wait(4200);
+  await phone.shot('55-devorado-pelas-moscas');
+  const fallen = page.locator('.fallen.is-visible');
+  check('a cena termina no aviso', await phone.waitFor(() => fallen.isVisible(), 9000));
+  check('e volta ao altar da arena', await phone.waitFor(async () => (await phone.stats()).room === 'B7'));
+}
+
 async function horde() {
   const phone = await openSave({ roomId: 'S2', doorId: 'east', abilities: ['doubleJump'] });
   await phone.page.locator('.debug-button').first().tap();
@@ -1236,6 +1318,8 @@ const scenarios = {
   bat,
   minotaur,
   melted,
+  beelzebub,
+  feasted,
   horde,
   grab,
   devour,

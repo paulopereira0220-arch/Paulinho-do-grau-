@@ -16,12 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.5. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
-Aprovado: lobisomem (B1 a B3), morcego gigante (`bat`, B4 a B6) no tamanho menor e o conserto das travadinhas. Aguardando aprovação: **minotauro** (`minotaur`, B6, arena da B7 e sala T12), já diminuído a pedido do dono, e as grades nas portas. Depois, o chefe na B8.
-**Chefe do Vômito do Belzebu: Belzebu**, o primeiro com **duas formas** (plano do dono, ainda sem código; ele está mandando os GIFs aos poucos, espere ele dizer que acabou):
-1. Forma base: golpes de perto. GIFs recebidos: dois socos e um chute (`belzebu-1-socos-e-chute.gif`), enxame de moscas com o círculo ritual (`belzebu-1-moscas.gif`) e agachado, com chifres crescendo e anéis vermelhos (`belzebu-1-chifres.gif`). Vida de chefe.
-2. Com a vida no fim, toca a transformação (`belzebu-transformacao.gif`) e a barra enche de novo.
-3. Segunda forma: **mosca gigante**, que voa. GIFs recebidos: cuspe de bolas de sangue em sequência (`belzebu-2-cuspe.gif`) e explosão, em que suga sangue, fica vermelha e estoura em anel e onda no chão (`belzebu-2-explosao.gif`). Falta o GIF da morte.
+**Etapa atual:** chefe do Vômito do Belzebu, versão 0.10.0. O cenário (B1 a B8) e os inimigos comuns (lobisomem, morcego e minotauro) estão prontos.
+Aguardando aprovação: **Belzebu**, o primeiro chefe com **duas formas** e o primeiro que **fala** (plano e GIFs do dono). Depois dele, o dono escolhe o próximo passo.
 Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
@@ -129,6 +125,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   ácido, cabelo, veias de ouro e sangue são desenhos à parte (`fx`, `gold`, `acid`, `wound`, `skeleton`), por cima ou por trás. `cutWidow` corta o corpo para a morte dela.
   Poças e gotas ficam em `projectiles/Puddle.ts` e `AcidDrop.ts`. A cena em que ela derrete o Paulinho é `effects/Melting.ts` (tempos em `meltTimes.ts`); `finisher` no chefe escolhe a cena.
   Enfeites do ninho (`cocoon`, `web`, `eggs`) são `props` da sala, desenhados por `world/vale/NestView.ts`. Testes em `tests/widow.test.ts`.
+- **Belzebu (duas formas):** `src/enemies/beelzebub/`. `Beelzebub` é a base (golpes que se repetem em `beats`, fúria, fim); `BeelzebubMan`, o homem; `BeelzebubFly`, a mosca. Números das duas em `data/enemies/beelzebub.json`.
+  `beelzebub.webp` são os **GIFs do dono, pixel por pixel** (`references/belzebu-*.gif`). **Não repintar nem redesenhar.** O corpo só se inclina e treme; moscas soltas, tiros, anéis (`waves.ts`) e rastros são desenhos à parte.
+  O homem não morre: `health.floor` segura a vida, o estado `change` toca a transformação e enche a barra, e `heir` diz quem entra no lugar dele (`RoomScene.clearFallen`). Só a mosca dá moedas, marca a vitória e abre o portal.
+  Conversa: `data/bossTalks.json` e `world/bossSpeech.ts` (inteira na primeira vez, uma frase nas outras; marca `ouviu:<chefe>:<cena>`). O chefe emite `boss:speak` e a sala abre o `TalkPanel`. Durante a fala a sala continua viva, sem regra nenhuma andando.
+  Outro chefe falante: falas em `bossTalks.json`, o rosto em `ui/talk/images` e o nome em `TalkPanel`. `effects/Feasting.ts` é a cena em que as moscas comem o Paulinho; `effects/FlyCloud.ts`, a nuvem. Testes em `tests/beelzebub.test.ts`.
 - **Letras de sangue:** avisos, dicas e nomes de sala passam por `ui/bloodText.ts` (fonte Nosifer, licença livre em `public/assets/fonts/`). Textos longos, menus e números continuam na fonte normal, para dar para ler.
 - **Cenário do Vale:** `src/world/vale/`. `ValeBackdrop` desenha as camadas e as peças vivas do fundo (`livingSpots.json`); `scenery/valeOrnaments.ts`, os enfeites presos à sala. `isValeTheme` e `isOutdoors` ficam em `roomData.ts`.
   As pedras são um desenho grande cortado em tiles (`valeTiles.ts`), por isso a textura continua de um tile para o outro.
@@ -172,6 +173,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Raimundinha** (nome dado pelo dono), a sineira cega, fica no Refúgio e também na Gruta das velas, no Vale, e conversa com o Paulinho, que responde debochado. O sininho em cima dela avisa que há novidade.
 - **Relíquia** (S10): +20 de vida máxima para sempre, marca `relicario`. Novo jogo recomeça sem ela.
 - **Viúva do Enxofre** (nome nosso, o dono pode trocar): 820 de vida, dez golpes, 2.000 moedas. Aparece igual ao GIF do dono. Vencê-la abre o portal para o Vômito do Belzebu.
+- **Belzebu:** homem com 620 de vida e cinco golpes (dois socos e um chute, voadora, enxame, ritual com colunas de sangue, sumir em moscas e aparecer nas costas); mosca com 780 e seis (cuspe, explosão, travessia, mergulho, chuva de sangue, ninhada). 2.000 moedas.
+  Os golpes que não estão nos GIFs foram ideia nossa, feitos com o desenho dele. Com a barra em 10% ele fala e se transforma.
 - **Mundos:** Banho Sangrento (a fase 1), Vale do Enxofre, Vômito do Belzebu e, embaixo, Inferno Absoluto. Save novo começa só com o primeiro aberto.
   Quem abre o próximo é o Demônio de Chifres, pelo portal que surge onde ele morreu (pedido do dono). Em saves em que ele já morreu, o portal espera no meio da sala. O Azhariel foi descartado pelo dono. Emblemas pintados por nós no estilo da referência do dono.
 - **Hordas** em S2, S4, S5, S7, V2, V5, V7 e B7. Voltam (menos a da B7) ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
@@ -188,7 +191,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. Só se vai para a próxima sala depois de derrotar todos da sala atual; da sala do chefe, só se sai depois de vencê-lo (pedido do dono). Voltar para a esquerda é sempre possível, e sala já vencida continua aberta.
-- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T9` (Viúva), `T10` (lobisomem), `T11` (morcego), `T12` (minotauro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
+- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T9` (Viúva), `T10` (lobisomem), `T11` (morcego), `T12` (minotauro), `T13` (Belzebu inteiro), `T14` (só a mosca), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
 - **Vômito do Belzebu:** três ambientes a partir das imagens do dono (adro com lua laranja, campanário com sinos, salão da fonte de sangue), pintados por nós no mesmo estilo. As referências parecem ser de jogos comerciais: não copiar para o projeto. Ele quer bastante sombra, textura e sangue.
 
@@ -206,7 +209,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/lobisomem-*.gif`: o lobisomem (garras, salto, corrida e morte), para usar **exatamente** como está.
 - `references/morcego-*.gif`: o morcego gigante (voo, mergulho e morte), para usar **exatamente** como está.
 - `references/minotauro-*.gif`: o minotauro (machadada, salto e morte), para usar **exatamente** como está.
-- `references/belzebu-*.gif`: o Belzebu, chefe do terceiro mundo, para usar **exatamente** como está (`1` = primeira forma, `2` = a mosca). Cada pixel do desenho tem 3 x 3 no GIF.
+- `references/belzebu-*.gif`: o Belzebu, chefe do terceiro mundo, para usar **exatamente** como está (`1` = primeira forma, `2` = a mosca, com a morte). Cada pixel do desenho tem 3 x 3 no GIF.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.
 - As imagens mandam sobre o texto do GDD.

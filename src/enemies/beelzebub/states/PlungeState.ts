@@ -5,7 +5,7 @@ const RISING = 0;
 const FALLING = 1;
 export const STUCK = 2;
 /** Altura em que ela espera em cima do Paulinho, e a velocidade com que o acompanha. */
-const ABOVE = 112;
+const ABOVE = 86;
 const TRACK = 330;
 /** Nesta parte final do aviso ela para de acompanhar: é a hora de sair de baixo. */
 const LOCKED = 0.78;
