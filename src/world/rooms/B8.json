@@ -3,7 +3,7 @@
   "name": "Fonte dos três mortos",
   "world": "vomit",
   "theme": "fountain",
-  "map": {"x": 12, "y": -3},
+  "map": {"x": 13, "y": -3},
   "spawn": {"x": 4, "y": 17},
   "doors": [
     {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "B7", "door": "east"}, "gate": null, "seal": null, "needs": null}

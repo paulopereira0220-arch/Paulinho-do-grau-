@@ -77,6 +77,9 @@ export interface GameEvents {
   'relic:taken': Place & { bonus: number; health: number };
   'altar:used': undefined;
   'lever:pulled': undefined;
+  /** As grades da sala do chefe caíram; as grades da sala se abriram. */
+  'doors:closed': undefined;
+  'doors:opened': undefined;
   /** Tocou em um mundo fechado. */
   'world:refused': undefined;
   /** Escolheu um mundo aberto. */

@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, werewolf, bat, minotaur, melted)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, locks, arena, werewolf, bat, minotaur, melted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -847,7 +847,8 @@ const IN_THE_VOMIT = { ...IN_THE_NEST, world: 'Vômito do Belzebu', flags: FREED
 
 /** O terceiro mundo: descansar no altar, seguir para a direita e ver o mapa dele. */
 async function vomit() {
-  const phone = await openSave({ ...IN_THE_VOMIT, roomId: 'B1', altarRoomId: 'B1', camps: ['S8', 'V8'] });
+  const flags = [...FREED, 'limpa:B1'];
+  const phone = await openSave({ ...IN_THE_VOMIT, flags, roomId: 'B1', altarRoomId: 'B1', camps: ['S8', 'V8'] });
   await phone.shot('46-adro');
   check('o Vômito do Belzebu tem um altar na entrada', await phone.reach(216));
   await phone.tap('interact');
@@ -859,6 +860,52 @@ async function vomit() {
   await phone.page.getByRole('button', { name: 'Mapa' }).tap();
   await phone.wait(300);
   await phone.shot('47-mapa-do-vomito');
+}
+
+/** Grades: a saída só abre com a sala vencida, e a do chefe prende dos dois lados. */
+async function locks() {
+  const pushes = async (save, key, warning) => {
+    const phone = await openSave(save);
+    const { page } = phone;
+    await page.keyboard.down(key);
+    const notice = page.getByText(warning);
+    check(`${save.roomId}: a grade explica por que está fechada`, await phone.waitFor(() => notice.isVisible(), 8000));
+    await phone.wait(1200);
+    await page.keyboard.up(key);
+    check(`${save.roomId}: e não deixa passar`, (await phone.stats()).room === save.roomId);
+    await phone.shot(`49-grade-${save.roomId}`);
+  };
+  await pushes({ ...IN_THE_VOMIT, roomId: 'B1', doorId: 'east' }, 'ArrowRight', /^Fechado! Falta/);
+  await pushes({ roomId: 'S6' }, 'ArrowLeft', /^As grades caíram/);
+}
+
+/** A arena do minotauro, com vida infinita: as três hordas e depois o caminho para o salão. */
+async function arena() {
+  const phone = await openSave({ ...IN_THE_VOMIT, roomId: 'B7', altarRoomId: 'B7' });
+  const { page } = phone;
+  for (const label of ['Debug', /Invencível/, 'Debug']) await page.getByRole('button', { name: label }).tap();
+  const won = async () => (await phone.saved()).flags.includes('limpa:B7');
+  const limit = Date.now() + 130000;
+  let toward = 'ArrowRight';
+  let last = -1;
+  while (Date.now() < limit && !(await won())) {
+    await page.keyboard.down(toward);
+    await phone.wait(300);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('KeyJ', { delay: 50 }).then(() => phone.wait(90));
+    await page.keyboard.up(toward);
+    await page.keyboard.press('KeyO', { delay: 50 });
+    const { x } = await phone.stats();
+    if (x > 980 || x < 240 || Math.abs(x - last) < 6) toward = x > 610 ? 'ArrowLeft' : 'ArrowRight';
+    last = x;
+  }
+  check('dá para vencer as três hordas de minotauros', await won(), `${(await phone.stats()).enemies} de pé`);
+  await phone.shot('50-arena-vencida');
+  await page.keyboard.down('ArrowRight');
+  check(
+    'e a grade abre o caminho do salão',
+    await phone.waitFor(async () => (await phone.stats()).room === 'B8', 20000),
+  );
+  await page.keyboard.up('ArrowRight');
 }
 
 /** Cada ambiente do terceiro mundo abre pelas suas portas. */
@@ -1183,6 +1230,8 @@ const scenarios = {
   widowPortal,
   vomit,
   vomitRooms,
+  locks,
+  arena,
   werewolf,
   bat,
   minotaur,

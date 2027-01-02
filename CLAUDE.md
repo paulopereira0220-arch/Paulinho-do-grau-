@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.4. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
-Aprovado: lobisomem (B1 a B3), morcego gigante (`bat`, B4 a B6) no tamanho menor e o conserto das travadinhas. Aguardando aprovação: **minotauro** (`minotaur`, B6, B7 e sala T12), o último comum. Depois, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
+**Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.5. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
+Aprovado: lobisomem (B1 a B3), morcego gigante (`bat`, B4 a B6) no tamanho menor e o conserto das travadinhas. Aguardando aprovação: **minotauro** (`minotaur`, B6, arena da B7 e sala T12), já diminuído a pedido do dono, e as grades nas portas. Depois, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
 
@@ -80,7 +80,9 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   Cada mundo abre com a marca `worldFlag(id)` do anterior no save, gravada ao entrar no portal do chefe (objeto `portal` da sala, com `flag` e `needs`). Mundo aberto com `start: null` avisa que ainda está sendo criado.
 - **Portal do chefe:** regra em `Exploration` (`openPortal`, `cross`), desenho em `world/PortalView.ts`. Depois do escuro, `App.leaveByPortal` abre a escolha de mundo e
   `ui/worlds/ChainBreak.ts` mostra as correntes do próximo mundo se quebrando (`brokenChains.ts` corta a imagem em pedaços). Só na primeira vez.
-- **Hordas:** `hordes` no arquivo da sala; regra em `world/Hordes.ts`, desenho em `effects/Summoning.ts`. A sala cria os monstros em `RoomScene.addEnemy`.
+- **Hordas:** `hordes` no arquivo da sala; regra em `world/Hordes.ts`, desenho em `effects/Summoning.ts`. A sala cria os monstros em `RoomScene.addEnemy`. `again: false` é horda que não volta depois de vencida.
+- **Grades nas portas:** regra em `world/Locks.ts`, desenho em `RoomProps` (`bars`). A saída da direita só abre sem monstros nem hordas; a marca `limpa:<sala>` no save a deixa aberta para sempre. Com chefe vivo, fecham todas as portas.
+  Chefe novo: ponha o nome em `BOSSES` e um `once` na sala. Salas de teste nunca fecham. `tests/world.test.ts` garante que todo monstro é alcançável.
 - **Agarrão:** botão Agarrar. Apertado no meio de um golpe, emenda nele. A mão conta até a borda do corpo nos monstros largos. Regra em `PlayerCombat` (`beginGrab`, `advanceGrab`) e `GrabState`; o inimigo fica no estado `grabbed`. Momentos em `grab`, no `combat.json`.
   O movimento da cena é calculado em `core/combat/grabScript.ts`, igual para a regra e o desenho. `effects/GrabbedBody.ts` mostra o inimigo em pedaços (`sprites/victimParts.ts`)
   e `player/GrabArm.ts`, o braço. Inimigo novo só pode ser agarrado se tiver `head` no `rig` de `enemyArt.ts`.
@@ -114,7 +116,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   A folha (`fiend/images/werewolf.webp`) tem os quadros recortados, e o JSON tem `cells` (lugar na folha e no quadro) e `anims` (lista de quadros). Nomes: `<golpe>Ready`, `<golpe>`, `<golpe>End`; `<golpe>2` para o segundo da sequência; `death` toca a morte desenhada no lugar dos pedaços.
   Nos quadros do salto, a subida do GIF foi tirada do desenho e é feita pela física (`gravity` e `time` iguais aos do GIF). `strikesAt` diz quando as garras começam a ferir. `backlight`, em `fiendArt.ts`, é uma luz atrás do corpo, para bicho preto não sumir no escuro.
   `scale`, em `fiendArt.ts`, muda só o tamanho na sala: o morcego usa 0,75, com os pixels misturados para não perder linhas. O desenho não muda.
-  O minotauro (`scale` 0,6) não tem GIF andando: no `walk`, as pernas do próprio desenho mudam de lugar, linha por linha, sem pixel novo. O da B7 guarda a entrada, antes do altar, e não volta depois de morto (`guardiao-derrotado`). `cuts` aceita várias caixas por pedaço.
+  O minotauro (`scale` 0,5) não tem GIF andando: no `walk`, as pernas do próprio desenho mudam de lugar, linha por linha, sem pixel novo. A B7 é a arena dele: três hordas (2, 2 e 3), que não voltam depois de vencidas, para não atrapalhar quem morre no chefe. `cuts` aceita várias caixas por pedaço.
   **Quem voa** tem `flight` no JSON (altura, subida, tempo da batida de asas; `null` em quem anda) e usa `HoverState` no lugar de `StalkState`: paira ao alcance da espada, contorna plataformas e sai dos cantos.
   O golpe `swoop` (`SwoopState`) recua subindo, mergulha em diagonal e passa rasgando. Golpe comum não derruba; aparo e postura quebrada, sim. `plunge`, em `fiendArt.ts`, leva a queda da morte desenhada até o chão de verdade.
 - **Chefe do Vale:** `src/enemies/widow/`. `Widow` é um `Fiend` com golpes extras (puxão de cabelo, poças, chuva de ácido, rastro) em `data/enemies/widow.json`; `fury: true` só depois do rugido, com metade da vida.
@@ -167,7 +169,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Viúva do Enxofre** (nome nosso, o dono pode trocar): 820 de vida, dez golpes, 2.000 moedas. Aparece igual ao GIF do dono. Vencê-la abre o portal para o Vômito do Belzebu.
 - **Mundos:** Banho Sangrento (a fase 1), Vale do Enxofre, Vômito do Belzebu e, embaixo, Inferno Absoluto. Save novo começa só com o primeiro aberto.
   Quem abre o próximo é o Demônio de Chifres, pelo portal que surge onde ele morreu (pedido do dono). Em saves em que ele já morreu, o portal espera no meio da sala. O Azhariel foi descartado pelo dono. Emblemas pintados por nós no estilo da referência do dono.
-- **Hordas** em S2, S4, S5 e S7. Não trancam as portas, voltam ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
+- **Hordas** em S2, S4, S5, S7, V2, V5, V7 e B7. Voltam (menos a da B7) ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
 - **Golpes dos inimigos:** brutamontes: murro, salto esmagador, giro, mergulho e fogo. Herege: fogo, leque, colunas, mergulho e giro. Lanceiro: estocada, estocada dupla e investida.
   As chances ficam em `chance`, nos arquivos de cada inimigo. Continua valendo: 2 atacam ao mesmo tempo e 1 atira.
 - **Vida dos monstros comuns** (pedido do dono): "quantidade razoável", para dar tempo de agarrar. Brutamontes 45, herege 40, lanceiro 60 (o Corte ainda o mata), cão 80, açougueiro 100, lobisomem 110, morcego 90, minotauro 130, túmulo 110, verme 120. Uma sequência de três golpes enche a barra amarela. No primeiro mundo não há barra: dá para agarrar desde o começo. Chefes ficam de fora. A bola de fogo devolvida pelo aparo causa 45, para continuar matando quem atirou.
@@ -180,7 +182,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Perfil:** só mostra coisas que existem no jogo; nada de enfeite sem função.
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
-- **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
+- **Inimigos mortos** voltam quando se entra de novo na sala. Só se vai para a próxima sala depois de derrotar todos da sala atual; da sala do chefe, só se sai depois de vencê-lo (pedido do dono). Voltar para a esquerda é sempre possível, e sala já vencida continua aberta.
 - Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T9` (Viúva), `T10` (lobisomem), `T11` (morcego), `T12` (minotauro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
 - **Vômito do Belzebu:** três ambientes a partir das imagens do dono (adro com lua laranja, campanário com sinos, salão da fonte de sangue), pintados por nós no mesmo estilo. As referências parecem ser de jogos comerciais: não copiar para o projeto. Ele quer bastante sombra, textura e sangue.

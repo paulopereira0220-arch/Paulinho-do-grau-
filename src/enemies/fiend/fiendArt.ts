@@ -143,8 +143,8 @@ export const FIEND_ART: Record<FiendKind, FiendArt> = {
       legFront: [193, 229, 242, 308],
     },
     hip: { x: 172, y: 214 },
-    barsHeight: 118,
-    scale: 0.6,
+    barsHeight: 100,
+    scale: 0.5,
     backlight: 0x8a5a78,
   },
 };

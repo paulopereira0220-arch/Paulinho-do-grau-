@@ -3,6 +3,7 @@ import type { EventBus } from '../services/EventBus';
 import type { GameState } from '../services/GameState';
 import type { Blessings } from '../blessings/Blessings';
 import { PortalView } from './PortalView';
+import { isLocked } from './Locks';
 import { RelicView, RingerView, ShrineView, type SacredView } from './SacredViews';
 import { TEXTURES } from './placeholderTextures';
 import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
@@ -13,6 +14,7 @@ import { snap } from '../core/pixelSnap';
 
 const CANDLE = 0xffd088;
 const MOTES = 3;
+const BARS_HEIGHT = 4 * TILE_SIZE;
 
 /** Desenho de altares, alavancas, portal, passagens, espinhos, água e cinzas caídas. As regras ficam em Exploration. */
 export class RoomProps {
@@ -24,6 +26,8 @@ export class RoomProps {
   private readonly ashes: Phaser.GameObjects.Image[] = [];
   private readonly sacred: SacredView[] = [];
   private readonly nest: NestView[] = [];
+  /** Grades de quem ainda tem luta pela frente. */
+  private readonly bars: Phaser.GameObjects.Image[] = [];
   private fountain: FountainView | null = null;
   private portal: PortalView | null = null;
   private readonly stop: () => void;
@@ -37,9 +41,9 @@ export class RoomProps {
     blessings: Blessings,
   ) {
     for (const door of room.doors) {
-      if (door.seal && !state.hasFlag(door.seal)) {
-        this.addImage(tileToWorld({ x: door.area.x, y: door.area.y + door.area.h - 1 }), 'seal', 7.8);
-      }
+      const foot = tileToWorld({ x: door.area.x, y: door.area.y + door.area.h - 1 });
+      if (door.seal && !state.hasFlag(door.seal)) this.addImage(foot, 'seal', 7.8);
+      else if (isLocked(room, door, state)) this.bars.push(this.addImage(foot, 'seal', 7.8));
       if (!door.gate) continue;
       const place = tileToWorld({ x: door.area.x + (door.area.w - 1) / 2, y: door.area.y + door.area.h - 1 });
       this.addSwitch(place, door.gate, 'gate-closed', 'gate-open', 2);
@@ -67,6 +71,8 @@ export class RoomProps {
     this.refresh();
     const cancel = [
       bus.on('lever:pulled', () => this.refresh()),
+      bus.on('doors:closed', () => this.dropBars()),
+      bus.on('doors:opened', () => this.liftBars()),
       bus.on('portal:opened', ({ x, y }) => (this.portal = new PortalView(scene, x, y, true))),
       bus.on('portal:entered', () => this.portal?.swallow()),
       bus.on('altar:used', () => this.flare()),
@@ -139,6 +145,29 @@ export class RoomProps {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(7.6);
     this.glows.push({ image, phase: x, alpha: 0.34 });
+  }
+
+  /** As grades despencam atrás de quem entrou. */
+  private dropBars(): void {
+    for (const bar of this.bars) {
+      const { y } = bar;
+      bar.setY(y - BARS_HEIGHT);
+      this.scene.tweens.add({ targets: bar, y, duration: 420, delay: 180, ease: 'Bounce.out' });
+    }
+  }
+
+  /** Acabou a luta: elas sobem e somem. */
+  private liftBars(): void {
+    for (const bar of this.bars)
+      this.scene.tweens.add({
+        targets: bar,
+        y: bar.y - BARS_HEIGHT,
+        alpha: 0,
+        duration: 700,
+        ease: 'Quad.in',
+        onComplete: () => bar.destroy(),
+      });
+    this.bars.length = 0;
   }
 
   /** O altar responde com um clarão ao ser usado. */

@@ -133,7 +133,8 @@ export class AudioManager {
     bus.on('npc:talk', () => this.play('bellHigh'));
     bus.on('npc:voice', ({ who }) => this.play(who === 'hero' ? 'voiceHero' : 'voiceRinger'));
     bus.on('altar:used', () => this.play('altar'));
-    bus.on('lever:pulled', () => this.play('lever'));
+    for (const event of ['lever:pulled', 'doors:closed', 'doors:opened'] as const)
+      bus.on(event, () => this.play('lever'));
     bus.on('grab:cut', () => this.play('swordHeavy'));
     bus.on('grab:slam', ({ last }) => {
       this.play('slam');

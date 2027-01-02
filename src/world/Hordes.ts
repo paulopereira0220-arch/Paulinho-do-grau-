@@ -23,6 +23,11 @@ export class Hordes {
     this.waiting = new Set(hordes);
   }
 
+  /** Quantas ainda não foram vencidas. */
+  get left(): number {
+    return this.waiting.size + (this.active ? 1 : 0);
+  }
+
   get isActive(): boolean {
     return this.active !== null;
   }

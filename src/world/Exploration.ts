@@ -3,6 +3,7 @@ import type { GameState } from '../services/GameState';
 import type { Blessings } from '../blessings/Blessings';
 import type { Vitals } from '../services/Vitals';
 import { talk } from './dialogue';
+import { Locks } from './Locks';
 import { isSolidAt, isSpikeAt, TILE_SIZE, tileToWorld, type DoorData, type RoomData } from './roomData';
 
 /** Folga larga: no celular é difícil parar no ponto exato. */
@@ -12,7 +13,6 @@ const PICKUP = { x: 20, y: 44 };
 const FALLEN: Record<string, string> = {
   'demonio-derrotado': 'O selo da torre, no Refúgio, se quebrou!',
   'viuva-derrotada': 'A Viúva do Enxofre derreteu!',
-  'guardiao-derrotado': 'O guardião da garganta caiu!',
 };
 /** Espaço livre entre o portal e o que mais se usa na sala. */
 const PORTAL_GAP = 60;
@@ -41,6 +41,7 @@ export class Exploration {
   safe: { x: number; y: number };
   /** Portal do chefe. Fica invisível até o chefe morrer. */
   readonly portal: (Target & { ready: boolean }) | null = null;
+  readonly locks: Locks;
   private readonly targets: Target[];
   private hint: string | null = null;
   private warned = false;
@@ -54,6 +55,7 @@ export class Exploration {
     private readonly blessings: Blessings,
   ) {
     this.safe = { x: entry.x, y: entry.y };
+    this.locks = new Locks(room, state, bus);
     this.targets = [
       ...room.props.flatMap((prop) => {
         const place = tileToWorld(prop);
@@ -97,7 +99,12 @@ export class Exploration {
     this.warnSeal(x, y);
   }
 
-  isSealed({ seal }: DoorData): boolean {
+  /** Fechada por um selo antigo ou por quem ainda vive na sala. */
+  isSealed(door: DoorData): boolean {
+    return this.isBloodSealed(door) || this.locks.isClosed(door);
+  }
+
+  private isBloodSealed({ seal }: DoorData): boolean {
     return seal !== null && !this.state.hasFlag(seal);
   }
 
@@ -163,7 +170,7 @@ export class Exploration {
     if (this.warned) return;
     this.warned = this.room.doors.some((door) => {
       const spot = tileToWorld(door.arrive);
-      return this.isSealed(door) && Math.abs(spot.x - x) < 40 && Math.abs(spot.y - y) < 24;
+      return this.isBloodSealed(door) && Math.abs(spot.x - x) < 40 && Math.abs(spot.y - y) < 24;
     });
     if (this.warned) this.bus.emit('notice', { text: 'Selado com sangue. Só abre quando o demônio cair' });
   }

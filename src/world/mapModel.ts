@@ -1,4 +1,5 @@
 import type { GameState } from '../services/GameState';
+import { isLocked } from './Locks';
 import { TILE_SIZE, type DoorData, type RoomData } from './roomData';
 
 /** Uma tela do jogo, em tiles. É a unidade do mapa. */
@@ -50,6 +51,7 @@ export function buildMap(
     });
     for (const door of room.doors) {
       const closed =
+        isLocked(room, door, state) ||
         (door.seal !== null && !state.hasFlag(door.seal)) ||
         (door.gate !== null && !state.hasFlag(door.gate)) ||
         (door.needs !== null && !state.hasAbility(door.needs));

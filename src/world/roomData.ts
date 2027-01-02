@@ -1,5 +1,5 @@
 import { ABILITIES } from '../abilities/abilities';
-import { DataError, list, nullable, num, obj, oneOf, str, type Parsed } from '../data/schema';
+import { bool, DataError, list, nullable, num, obj, oneOf, str, type Parsed } from '../data/schema';
 
 export const TILE_SIZE = 16;
 /** Desenho de cada sala: um caractere por tile. Espinhos ferem; água é só enfeite. */
@@ -100,6 +100,8 @@ const propSchema = obj({
 });
 /** Emboscada: ao pisar na área, as ondas saem do chão, uma depois da outra. */
 const hordeSchema = obj({
+  /** Volta quando se entra de novo na sala, mesmo já vencida? */
+  again: bool(),
   area: obj({ x: num(0), y: num(0), w: num(1), h: num(1) }),
   waves: list(list(obj({ kind: oneOf(ENEMY_KINDS), x: num(0), y: num(0) }))),
 });

@@ -16,7 +16,7 @@
     {"kind": "hound", "x": 112, "y": 17, "once": null}
   ],
   "hordes": [
-    {"area": {"x": 60, "y": 10, "w": 18, "h": 8}, "waves": [[{"kind": "hound", "x": 62, "y": 17}, {"kind": "hound", "x": 75, "y": 17}], [{"kind": "bones", "x": 66, "y": 17}, {"kind": "worm", "x": 75, "y": 17}], [{"kind": "butcher", "x": 61, "y": 17}, {"kind": "butcher", "x": 75, "y": 17}]]}
+    {"again": true, "area": {"x": 60, "y": 10, "w": 18, "h": 8}, "waves": [[{"kind": "hound", "x": 62, "y": 17}, {"kind": "hound", "x": 75, "y": 17}], [{"kind": "bones", "x": 66, "y": 17}, {"kind": "worm", "x": 75, "y": 17}], [{"kind": "butcher", "x": 61, "y": 17}, {"kind": "butcher", "x": 75, "y": 17}]]}
   ],
   "props": [
     {"kind": "skulls", "x": 26, "y": 17, "flag": null, "needs": null},

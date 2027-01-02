@@ -7,6 +7,7 @@ import { GameState } from '../src/services/GameState';
 import { Vitals } from '../src/services/Vitals';
 import { Exploration } from '../src/world/Exploration';
 import { Hordes } from '../src/world/Hordes';
+import { clearedFlag, isFoe, isLocked } from '../src/world/Locks';
 import { buildMap } from '../src/world/mapModel';
 import { tileToWorld, type DoorData, type RoomData } from '../src/world/roomData';
 import { rooms, START_ROOM_ID } from '../src/world/roomRegistry';
@@ -113,6 +114,11 @@ describe('mundos', () => {
     if (!LATE.includes(id))
       it('sem o pulo duplo: o caminho principal é possível e o resto não', () => check([]), 20_000);
     it('com o pulo duplo: tudo é alcançável e ninguém fica preso', () => check(['doubleJump']), 20_000);
+    it('dá para chegar a todos os monstros, senão as grades nunca se abririam', () => {
+      const edges = explore(item, item.spawn, ['doubleJump']);
+      const foes = [...item.enemies, ...item.hordes.flatMap(({ waves }) => waves.flat())];
+      for (const { kind, x, y } of foes) expect(edges.has(`${x},${y}`), `${id}: ${kind} em ${x},${y}`).toBe(true);
+    }, 20_000);
   });
 
   it('a torre do sino não pode ser subida sem o pulo duplo', () => {
@@ -189,6 +195,84 @@ describe('altar, alavanca e atalho', () => {
     for (const x of [6, 7, 15, 25]) exploration.update(stand(x, 17));
     expect(shown).toHaveLength(3);
     expect(shown[2]).toBeNull();
+  });
+});
+
+describe('grades das salas', () => {
+  const door = (id: string, name: string) => room(id).doors.find((each) => each.id === name)!;
+  const foe = (x: number, y = 17) => tileToWorld({ x, y });
+
+  it('o caminho em frente só abre quando caem todos os monstros e todas as hordas, e fica aberto', () => {
+    const { exploration, state, notices, saves, stand, bus, vitals } = visit('S2');
+    const { locks } = exploration;
+    const [east, west] = [door('S2', 'east'), door('S2', 'west')];
+    expect([exploration.isSealed(east), exploration.isSealed(west)]).toEqual([true, false]);
+    locks.update(stand(60, 17), [foe(70)], 1);
+    locks.update(stand(60, 17), [], 1);
+    locks.update(stand(60, 17), [foe(70)], 0);
+    expect(exploration.isSealed(east)).toBe(true);
+    const saved = saves();
+    locks.update(stand(60, 17), [], 0);
+    expect(exploration.isSealed(east)).toBe(false);
+    expect(state.hasFlag(clearedFlag('S2'))).toBe(true);
+    expect([notices.length, saves() - saved]).toEqual([1, 1]);
+    const again = new Exploration(room('S2'), { x: 50, y: 288 }, state, vitals, bus, new Blessings(state, bus));
+    expect(again.isSealed(east)).toBe(false);
+  });
+
+  it('perto da grade, diz quantos faltam e para que lado, uma vez por aproximação', () => {
+    const { exploration, notices, stand } = visit('S2');
+    const at = (x: number, foes: { x: number; y: number }[], hordes = 0) =>
+      exploration.locks.update(stand(x, 17), foes, hordes);
+    for (let i = 0; i < 3; i++) at(116, [foe(70), foe(90)]);
+    at(100, [foe(70)]);
+    at(116, [foe(116, 5)]);
+    at(100, [foe(70)]);
+    at(116, [], 1);
+    expect(notices).toEqual([
+      'Fechado! Faltam 2 monstros, à esquerda',
+      'Fechado! Falta 1 monstro, acima',
+      'Fechado! Uma horda ainda espera lá atrás',
+    ]);
+  });
+
+  it.each([
+    ['S6', 'demonio-derrotado'],
+    ['V9', 'viuva-derrotada'],
+  ])('%s: ninguém sai da sala do chefe antes de vencê-lo', (id, once) => {
+    const { exploration, bus, stand, notices } = visit(id);
+    const log: string[] = [];
+    bus.on('doors:closed', () => log.push('fechou'));
+    bus.on('doors:opened', () => log.push('abriu'));
+    const west = door(id, 'west');
+    exploration.locks.announce();
+    exploration.locks.explain();
+    expect(notices).toHaveLength(1);
+    expect(exploration.isSealed(west)).toBe(true);
+    exploration.locks.update(stand(4, 17), [], 0);
+    expect(exploration.isSealed(west)).toBe(true);
+    exploration.defeat({ once });
+    exploration.locks.update(stand(4, 17), [], 0);
+    expect(exploration.isSealed(west)).toBe(false);
+    expect(log).toEqual(['fechou', 'abriu']);
+  });
+
+  it('toda sala com monstros fecha a saída; boneco, sala vazia e sala de teste, não', () => {
+    const fresh = new GameState('S1');
+    for (const each of phase) {
+      const fight = each.hordes.length > 0 || each.enemies.some(({ kind }) => isFoe(kind));
+      for (const exit of each.doors.filter(({ area, gate }) => area.x > 0 && !gate))
+        expect(isLocked(each, exit, fresh), `${each.id}.${exit.id}`).toBe(fight);
+    }
+    for (const exit of room('T12').doors) expect(isLocked(room('T12'), exit, fresh)).toBe(false);
+  });
+
+  it('a arena do minotauro tem três ondas, com três deles na última, e não se repete', () => {
+    const [horde, ...others] = room('B7').hordes;
+    expect(others).toEqual([]);
+    expect(horde!.again).toBe(false);
+    expect(horde!.waves.map((wave) => wave.length)).toEqual([2, 2, 3]);
+    expect(horde!.waves.flat().every(({ kind }) => kind === 'minotaur')).toBe(true);
   });
 });
 
@@ -349,6 +433,8 @@ describe('mapa', () => {
     const state = new GameState('S1');
     state.progress.abilities.length = 0;
     for (const id of ['S1', 'T3', 'S2']) state.enterRoom(id, null);
+    expect(draw(state).blocked).toHaveLength(2);
+    state.setFlag(clearedFlag('S2'));
     const map = draw(state);
     expect(map.rooms.map(({ id }) => id).sort()).toEqual(['S1', 'S2']);
     expect(map.player).not.toBeNull();
@@ -362,9 +448,10 @@ describe('mapa', () => {
     const state = new GameState('S1');
     for (const id of ['S3', 'S6']) state.enterRoom(id, null);
     expect(draw(state).shortcuts).toHaveLength(0);
-    expect(draw(state).blocked).toHaveLength(3);
+    // A entrada do demônio conta: com ele vivo, está fechada.
+    expect(draw(state).blocked).toHaveLength(4);
     state.setFlag('atalho-S6');
     expect(draw(state).shortcuts).toHaveLength(1);
-    expect(draw(state).blocked).toHaveLength(1);
+    expect(draw(state).blocked).toHaveLength(2);
   });
 });

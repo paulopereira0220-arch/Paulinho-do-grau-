@@ -20,7 +20,7 @@
   ],
   "hordes": [
     {
-      "area": {"x": 10, "y": 57, "w": 16, "h": 3},
+      "again": true, "area": {"x": 10, "y": 57, "w": 16, "h": 3},
       "waves": [
         [{"kind": "imp", "x": 6, "y": 59}, {"kind": "imp", "x": 26, "y": 59}, {"kind": "impFlying", "x": 18, "y": 59}],
         [{"kind": "imp", "x": 4, "y": 59}, {"kind": "imp", "x": 28, "y": 59}, {"kind": "impFlying", "x": 9, "y": 59}, {"kind": "impFlying", "x": 31, "y": 59}]

@@ -27,6 +27,7 @@ import { smooth } from '../world/cameraMath';
 import { CameraRig } from '../world/CameraRig';
 import { Exploration } from '../world/Exploration';
 import { Hordes } from '../world/Hordes';
+import { clearedFlag, isFoe } from '../world/Locks';
 import { GroundShadows } from '../world/GroundShadows';
 import { castOf } from '../world/cast';
 import { prepareTextures } from '../world/placeholderTextures';
@@ -37,6 +38,8 @@ import { buildRoom } from '../world/RoomView';
 import { LivingScenery } from '../world/scenery/LivingScenery';
 
 const FADE_MS = 160;
+/** Tempo de ler o nome da sala antes do recado das grades. */
+const EXPLAIN_MS = 2200;
 /** O portal engole o Paulinho e a tela se apaga. */
 const PORTAL_MS = 750;
 /** Botões que pulam a cena da morte. */
@@ -131,13 +134,14 @@ export class RoomScene extends Phaser.Scene {
     };
     this.body = createBody(entry.x, entry.y, playerConfig.body.width, playerConfig.body.height);
 
-    // Porta selada é parede.
+    // Porta selada é parede, até as grades subirem.
     for (const door of this.room.doors) {
       if (!this.exploration.isSealed(door)) continue;
+      const shut = () => this.exploration.isSealed(door);
       const { x, y, w, h } = door.area;
       const wall = this.add.zone(x * TILE_SIZE, y * TILE_SIZE, w * TILE_SIZE, h * TILE_SIZE).setOrigin(0);
       this.physics.add.existing(wall, true);
-      this.physics.add.collider(this.body.gameObject, wall);
+      this.physics.add.collider(this.body.gameObject, wall, undefined, shut);
     }
 
     const solidAt = (x: number, y: number) => isSolidAt(this.room, x, y);
@@ -176,7 +180,9 @@ export class RoomScene extends Phaser.Scene {
       // Minichefe vencido não volta.
       if (!data.once || !state.hasFlag(data.once)) this.addEnemy(data);
     }
-    this.hordes = new Hordes(this.room.hordes, bus, () => this.exploration.endHorde());
+    const isCleared = state.hasFlag(clearedFlag(this.room.id));
+    const ambushes = this.room.hordes.filter(({ again }) => again || !isCleared);
+    this.hordes = new Hordes(ambushes, bus, () => this.exploration.endHorde());
     this.summoning = new Summoning(this, bus);
     this.projectilesView = new ProjectilesView(this, this.projectiles);
     this.shadows = new GroundShadows(this, this.room);
@@ -210,6 +216,8 @@ export class RoomScene extends Phaser.Scene {
     blessings.announce();
     bus.emit('hint:show', { text: null });
     bus.emit('room:entered', { roomId: this.room.id, name: this.room.name });
+    this.exploration.locks.announce();
+    this.time.delayedCall(EXPLAIN_MS, () => this.exploration.locks.explain());
   }
 
   private addEnemy(data: RoomData['enemies'][number], horde = false): void {
@@ -345,6 +353,12 @@ export class RoomScene extends Phaser.Scene {
     exploration.update(player);
     const standing = this.enemies.filter(({ enemy, horde }) => horde && !enemy.health.isEmpty).length;
     for (const born of this.hordes.update(STEP_SECONDS, player, standing)) this.addEnemy({ ...born, once: null }, true);
+    const foes = this.enemies.filter(({ enemy, data }) => isFoe(data.kind) && !enemy.health.isEmpty);
+    exploration.locks.update(
+      player,
+      foes.map(({ enemy }) => enemy),
+      this.hordes.left,
+    );
     const target = exploration.target(player);
     if (this.canUse !== (target !== null)) {
       this.canUse = target !== null;

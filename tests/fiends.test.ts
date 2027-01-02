@@ -225,7 +225,7 @@ describe('monstros do Vale do Enxofre e do Vômito do Belzebu', () => {
   });
 
   it('a machadada do minotauro avisa por bastante tempo e acerta longe, mas não nas costas', () => {
-    const { fiend, until, vitals } = face('minotaur', 95, 'chop');
+    const { fiend, until, vitals } = face('minotaur', 80, 'chop');
     until(() => fiend.attackPhase === 'windup', 3);
     let warned = 0;
     until(() => {
@@ -250,14 +250,14 @@ describe('monstros do Vale do Enxofre e do Vômito do Belzebu', () => {
       top = Math.min(top, fiend.y);
       return !fiend.isAirborne;
     }, 2);
-    expect(FLOOR - top).toBeGreaterThan(56);
-    expect(FLOOR - top).toBeLessThan(64);
+    expect(FLOOR - top).toBeGreaterThan(46);
+    expect(FLOOR - top).toBeLessThan(54);
     expect(vitals.health.current).toBeLessThan(vitals.health.max);
     expect(Math.abs(fiend.x - player.x)).toBeGreaterThan(50);
   });
 
   it('golpe comum não interrompe o minotauro; quebrar a postura, sim', () => {
-    const { fiend, until } = face('minotaur', 90, 'chop');
+    const { fiend, until } = face('minotaur', 75, 'chop');
     until(() => fiend.attackPhase === 'windup', 3);
     fiend.takeHit(blow(5));
     expect(fiend.attackPhase).toBe('windup');

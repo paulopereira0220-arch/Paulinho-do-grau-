@@ -15,7 +15,7 @@
     {"kind": "hound", "x": 112, "y": 17, "once": null}
   ],
   "hordes": [
-    {"area": {"x": 74, "y": 10, "w": 16, "h": 8}, "waves": [[{"kind": "worm", "x": 72, "y": 17}], [{"kind": "bones", "x": 74, "y": 17}, {"kind": "hound", "x": 88, "y": 17}], [{"kind": "worm", "x": 74, "y": 17}, {"kind": "hound", "x": 88, "y": 17}]]}
+    {"again": true, "area": {"x": 74, "y": 10, "w": 16, "h": 8}, "waves": [[{"kind": "worm", "x": 72, "y": 17}], [{"kind": "bones", "x": 74, "y": 17}, {"kind": "hound", "x": 88, "y": 17}], [{"kind": "worm", "x": 74, "y": 17}, {"kind": "hound", "x": 88, "y": 17}]]}
   ],
   "props": [
     {"kind": "shrine", "x": 13, "y": 17, "flag": null, "needs": null},

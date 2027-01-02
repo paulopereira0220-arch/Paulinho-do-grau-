@@ -18,7 +18,7 @@
   ],
   "hordes": [
     {
-      "area": {"x": 62, "y": 14, "w": 8, "h": 4},
+      "again": true, "area": {"x": 62, "y": 14, "w": 8, "h": 4},
       "waves": [
         [{"kind": "shieldBearer", "x": 73, "y": 17}, {"kind": "imp", "x": 54, "y": 17}, {"kind": "imp", "x": 57, "y": 17}],
         [{"kind": "impFlying", "x": 58, "y": 17}, {"kind": "impFlying", "x": 72, "y": 17}, {"kind": "imp", "x": 75, "y": 17}],
