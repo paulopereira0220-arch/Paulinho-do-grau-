@@ -20,7 +20,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 Aprovado: lobisomem (B1 a B3), morcego gigante (`bat`, B4 a B6) no tamanho menor e o conserto das travadinhas. Aguardando aprovação: **minotauro** (`minotaur`, B6, arena da B7 e sala T12), já diminuído a pedido do dono, e as grades nas portas. Depois, o chefe na B8.
 **Chefe do Vômito do Belzebu: Belzebu**, o primeiro com **duas formas** (plano do dono, ainda sem código; ele está mandando os GIFs aos poucos, espere ele dizer que acabou):
 1. Forma base: golpes de perto. GIFs recebidos: dois socos e um chute (`belzebu-1-socos-e-chute.gif`), enxame de moscas com o círculo ritual (`belzebu-1-moscas.gif`) e agachado, com chifres crescendo e anéis vermelhos (`belzebu-1-chifres.gif`). Vida de chefe.
-2. Com a vida no fim, toca a transformação (GIF a receber), a barra enche de novo e começa a segunda forma (GIFs a receber).
+2. Com a vida no fim, toca a transformação (`belzebu-transformacao.gif`) e a barra enche de novo.
+3. Segunda forma: **mosca gigante**, que voa. GIFs recebidos: cuspe de bolas de sangue em sequência (`belzebu-2-cuspe.gif`) e explosão, em que suga sangue, fica vermelha e estoura em anel e onda no chão (`belzebu-2-explosao.gif`). Falta o GIF da morte.
 Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
@@ -205,7 +206,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/lobisomem-*.gif`: o lobisomem (garras, salto, corrida e morte), para usar **exatamente** como está.
 - `references/morcego-*.gif`: o morcego gigante (voo, mergulho e morte), para usar **exatamente** como está.
 - `references/minotauro-*.gif`: o minotauro (machadada, salto e morte), para usar **exatamente** como está.
-- `references/belzebu-*.gif`: o Belzebu, chefe do terceiro mundo, para usar **exatamente** como está (`1` = primeira forma). Cada pixel do desenho tem 3 x 3 no GIF.
+- `references/belzebu-*.gif`: o Belzebu, chefe do terceiro mundo, para usar **exatamente** como está (`1` = primeira forma, `2` = a mosca). Cada pixel do desenho tem 3 x 3 no GIF.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.
 - As imagens mandam sobre o texto do GDD.
