@@ -138,14 +138,19 @@ async function controls() {
   check('depois de Jogar vem a escolha de herói', await choose.isVisible());
   check('em jogo novo só existe a aba dos heróis', (await phone.page.locator('.hero-tab:visible').count()) === 1);
   const arrived = phone.page.locator('.figure.is-arriving .figure-body');
-  check('o Paulinho animado surge no meio', await phone.waitFor(() => arrived.isVisible(), 8000));
+  const appears = () =>
+    arrived.waitFor({ timeout: 8000 }).then(
+      () => true,
+      () => false,
+    );
+  check('o Paulinho animado surge no meio', await appears());
   const width = await arrived.evaluate((image) => image.naturalWidth);
   check('com o desenho do dono inteiro', width === 902, `${width}`);
   await phone.page.locator('.heroes-tile.is-soon').first().tap();
   check('herói em sombra esconde o Paulinho', !(await arrived.isVisible()));
   check('herói que não chegou não pode ser escolhido', await choose.isDisabled());
   await phone.page.locator('.heroes-tile').first().tap();
-  check('tocar nele de novo traz a animação de volta', await phone.waitFor(() => arrived.isVisible(), 8000));
+  check('tocar nele de novo traz a animação de volta', await appears());
   await phone.wait(900);
   await phone.shot('1-herois');
   await choose.tap();
