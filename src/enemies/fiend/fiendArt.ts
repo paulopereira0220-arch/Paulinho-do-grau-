@@ -11,6 +11,8 @@ import butcher from './images/butcher.json';
 import butcherSheet from './images/butcher.webp';
 import hound from './images/hound.json';
 import houndSheet from './images/hound.webp';
+import minotaur from './images/minotaur.json';
+import minotaurSheet from './images/minotaur.webp';
 import werewolf from './images/werewolf.json';
 import werewolfSheet from './images/werewolf.webp';
 import worm from './images/worm.json';
@@ -36,7 +38,7 @@ interface FiendArt {
     cells?: number[][];
   };
   /** Onde cortar o primeiro quadro em pedaços, para o agarrão e a morte. O que sobra é o tronco. */
-  cuts: Partial<Record<VictimPart, Box>>;
+  cuts: Partial<Record<VictimPart, Box | readonly Box[]>>;
   hip: { x: number; y: number };
   barsHeight: number;
   /** Tamanho na sala. Sem isto, um pixel do desenho é um pixel do jogo. */
@@ -126,6 +128,25 @@ export const FIEND_ART: Record<FiendKind, FiendArt> = {
     plunge: { ground: 240, from: 11, to: 25 },
     backlight: 0xb0584a,
   },
+  // GIFs do dono: references/minotauro-*.gif. O andar move só as pernas do próprio desenho.
+  minotaur: {
+    url: minotaurSheet,
+    atlas: minotaur,
+    cuts: {
+      // A lâmina do machado, que se solta do cabo.
+      held: [
+        [228, 126, 268, 202],
+        [206, 203, 268, 233],
+      ],
+      head: [146, 126, 201, 182],
+      legBack: [127, 238, 192, 300],
+      legFront: [193, 229, 242, 308],
+    },
+    hip: { x: 172, y: 214 },
+    barsHeight: 118,
+    scale: 0.6,
+    backlight: 0x8a5a78,
+  },
 };
 
 /** Valor de Phaser.Textures.FilterMode.LINEAR. Importar o Phaser aqui quebraria os testes, que rodam sem navegador. */
@@ -182,8 +203,10 @@ export function createFiendTexture(textures: Phaser.Textures.TextureManager, kin
   }
 }
 
-const inside = (box: Box | undefined, x: number, y: number): boolean =>
-  box !== undefined && x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+const isOne = (cut: Box | readonly Box[]): cut is Box => typeof cut[0] === 'number';
+const inside = (cut: Box | readonly Box[] | undefined, x: number, y: number): boolean =>
+  cut !== undefined &&
+  (isOne(cut) ? [cut] : cut).some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom);
 
 /** O primeiro quadro cortado em pedaços. */
 export function fiendParts(kind: FiendKind): BodyPart[] {

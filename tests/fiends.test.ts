@@ -3,6 +3,7 @@ import { combatConfig, fiendConfigs, projectilesConfig, type FiendKind } from '.
 import type { EnemyParts } from '../src/enemies/Enemy';
 import { Fiend } from '../src/enemies/fiend/Fiend';
 import bat from '../src/enemies/fiend/images/bat.json';
+import minotaur from '../src/enemies/fiend/images/minotaur.json';
 import werewolf from '../src/enemies/fiend/images/werewolf.json';
 import { RUMBLE_TIME } from '../src/enemies/fiend/states/BurrowState';
 import { arena, FLOOR } from './arena';
@@ -223,17 +224,61 @@ describe('monstros do Vale do Enxofre e do Vômito do Belzebu', () => {
     expect(fiend.motor.flying).toBe(true);
   });
 
-  it.each(Object.entries({ werewolf, bat }))('%s: os quadros cabem na folha e no quadro inteiro', (kind, art) => {
-    const { width, height, cells, anims } = art;
-    for (const [x, y, w, h, left, top] of cells as [number, number, number, number, number, number][]) {
-      expect(Math.min(x, y, left, top)).toBeGreaterThanOrEqual(0);
-      expect(left + w).toBeLessThanOrEqual(width);
-      expect(top + h).toBeLessThanOrEqual(height);
-    }
-    for (const list of Object.values(anims)) for (const index of list) expect(cells[index]).toBeDefined();
-    // Todos os quadros da morte do GIF do dono.
-    expect(anims.death.length).toBe({ werewolf: 39, bat: 44 }[kind]);
+  it('a machadada do minotauro avisa por bastante tempo e acerta longe, mas não nas costas', () => {
+    const { fiend, until, vitals } = face('minotaur', 95, 'chop');
+    until(() => fiend.attackPhase === 'windup', 3);
+    let warned = 0;
+    until(() => {
+      warned++;
+      return fiend.attackPhase === 'active';
+    }, 2);
+    expect(warned / 60).toBeGreaterThan(0.7);
+    until(() => vitals.health.current < vitals.health.max, 1);
+
+    const dodged = face('minotaur', 60, 'chop');
+    dodged.until(() => dodged.fiend.attackPhase === 'windup', 3);
+    dodged.body.x = dodged.fiend.x + 70;
+    dodged.until(() => dodged.fiend.attackPhase === null, 4);
+    expect(dodged.vitals.health.current).toBe(dodged.vitals.health.max);
   });
+
+  it('o salto do minotauro tem a altura do GIF, e o machado crava no alvo', () => {
+    const { fiend, until, vitals, player } = face('minotaur', 190, 'leap');
+    until(() => fiend.isAirborne, 3);
+    let top = fiend.y;
+    until(() => {
+      top = Math.min(top, fiend.y);
+      return !fiend.isAirborne;
+    }, 2);
+    expect(FLOOR - top).toBeGreaterThan(56);
+    expect(FLOOR - top).toBeLessThan(64);
+    expect(vitals.health.current).toBeLessThan(vitals.health.max);
+    expect(Math.abs(fiend.x - player.x)).toBeGreaterThan(50);
+  });
+
+  it('golpe comum não interrompe o minotauro; quebrar a postura, sim', () => {
+    const { fiend, until } = face('minotaur', 90, 'chop');
+    until(() => fiend.attackPhase === 'windup', 3);
+    fiend.takeHit(blow(5));
+    expect(fiend.attackPhase).toBe('windup');
+    fiend.takeHit({ ...blow(5), posture: 999 });
+    expect([fiend.state, fiend.isWeak]).toEqual(['broken', true]);
+  });
+
+  it.each(Object.entries({ werewolf, bat, minotaur }))(
+    '%s: os quadros cabem na folha e no quadro inteiro',
+    (kind, art) => {
+      const { width, height, cells, anims } = art;
+      for (const [x, y, w, h, left, top] of cells as [number, number, number, number, number, number][]) {
+        expect(Math.min(x, y, left, top)).toBeGreaterThanOrEqual(0);
+        expect(left + w).toBeLessThanOrEqual(width);
+        expect(top + h).toBeLessThanOrEqual(height);
+      }
+      for (const list of Object.values(anims)) for (const index of list) expect(cells[index]).toBeDefined();
+      // Todos os quadros da morte do GIF do dono. No do minotauro, os 7 primeiros são ele parado.
+      expect(anims.death.length).toBe({ werewolf: 39, bat: 44, minotaur: 37 }[kind]);
+    },
+  );
 
   it('no máximo dois atacam ao mesmo tempo', () => {
     const pack: Fiend[] = [];

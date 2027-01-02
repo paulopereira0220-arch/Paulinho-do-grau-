@@ -9,6 +9,7 @@ import butcherJson from './enemies/butcher.json';
 import houndJson from './enemies/hound.json';
 import widowJson from './enemies/widow.json';
 import batJson from './enemies/bat.json';
+import minotaurJson from './enemies/minotaur.json';
 import werewolfJson from './enemies/werewolf.json';
 import wormJson from './enemies/worm.json';
 import bellRingerJson from './enemies/bellRinger.json';
@@ -751,6 +752,7 @@ export const fiendConfigs = {
   worm: fiendSchema(wormJson, 'enemies/worm'),
   werewolf: fiendSchema(werewolfJson, 'enemies/werewolf'),
   bat: fiendSchema(batJson, 'enemies/bat'),
+  minotaur: fiendSchema(minotaurJson, 'enemies/minotaur'),
 } as const;
 export const widowConfig = widowSchema(widowJson, 'enemies/widow');
 export type FiendKind = keyof typeof fiendConfigs;

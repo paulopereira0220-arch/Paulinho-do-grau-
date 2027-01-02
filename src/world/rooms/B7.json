@@ -9,7 +9,9 @@
     {"id": "west", "area": {"x": 0, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 3, "y": 17}, "to": {"room": "B6", "door": "east"}, "gate": null, "seal": null, "needs": null},
     {"id": "east", "area": {"x": 39, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 17}, "to": {"room": "B8", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
-  "enemies": [],
+  "enemies": [
+    {"kind": "minotaur", "x": 11, "y": 17, "once": "guardiao-derrotado"}
+  ],
   "hordes": [],
   "props": [
     {"kind": "altar", "x": 20, "y": 17, "flag": null, "needs": null}

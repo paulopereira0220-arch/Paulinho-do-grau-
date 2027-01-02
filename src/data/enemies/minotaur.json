@@ -1,0 +1,105 @@
+{
+  "maxHealth": 130,
+  "maxPosture": 110,
+  "postureRecovery": 9,
+  "postureDelay": 2.5,
+  "hurtTime": 0.28,
+  "parriedTime": 1.3,
+  "brokenTime": 2.8,
+  "dyingTime": 3.26,
+  "gore": 1.2,
+  "ashes": 20,
+  "coins": 10,
+  "push": 10,
+  "gravity": 684,
+  "body": {
+    "width": 44,
+    "height": 92
+  },
+  "walkSpeed": 55,
+  "rest": {
+    "min": 0.5,
+    "max": 1.1
+  },
+  "keep": 84,
+  "steady": true,
+  "flight": null,
+  "dormant": null,
+  "grab": {
+    "below": 0.7,
+    "head": {
+      "x": 4,
+      "y": 40
+    },
+    "lay": 1.5708,
+    "raise": 0.6,
+    "thick": 23,
+    "belly": 0
+  },
+  "moves": [
+    {
+      "name": "chop",
+      "kind": "strike",
+      "near": 0,
+      "far": 100,
+      "weight": 3,
+      "attack": {
+        "damage": 28,
+        "posture": 0,
+        "windup": 0.84,
+        "active": 0.24,
+        "recovery": 0.54,
+        "range": 76,
+        "top": -92,
+        "height": 92,
+        "lunge": 0,
+        "hitStop": 0.07
+      },
+      "ember": {
+        "x": 8,
+        "y": -112
+      },
+      "slams": true,
+      "around": false,
+      "combo": null,
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 0,
+      "time": 0,
+      "strikesAt": 0
+    },
+    {
+      "name": "leap",
+      "kind": "pounce",
+      "near": 96,
+      "far": 280,
+      "weight": 3,
+      "attack": {
+        "damage": 32,
+        "posture": 0,
+        "windup": 0.6,
+        "active": 0.14,
+        "recovery": 0.7,
+        "range": 84,
+        "top": -90,
+        "height": 90,
+        "lunge": 0,
+        "hitStop": 0.08
+      },
+      "ember": {
+        "x": 18,
+        "y": -106
+      },
+      "slams": false,
+      "around": false,
+      "combo": null,
+      "quake": null,
+      "shots": null,
+      "spout": null,
+      "speed": 240,
+      "time": 0.84,
+      "strikesAt": 0.7
+    }
+  ]
+}

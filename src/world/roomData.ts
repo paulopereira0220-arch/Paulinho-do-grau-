@@ -18,6 +18,7 @@ export const ENEMY_KINDS = [
   'worm',
   'werewolf',
   'bat',
+  'minotaur',
   'widow',
 ] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];

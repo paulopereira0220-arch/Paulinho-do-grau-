@@ -484,6 +484,29 @@
     ]
   },
   {
+    "id": "minotaur1",
+    "group": "killer",
+    "once": false,
+    "flag": null,
+    "unless": null,
+    "deaths": 0,
+    "killer": "minotaur",
+    "lines": [
+      {
+        "who": "ringer",
+        "text": "Ouvi cascos e ferro arrastando. O minotauro rachou você como lenha."
+      },
+      {
+        "who": "hero",
+        "text": "Morri para um churrasco que ainda anda."
+      },
+      {
+        "who": "ringer",
+        "text": "O machado dele pesa. Espere a lâmina cravar no chão e bata. Quando ele saltar, passe por baixo com o dash."
+      }
+    ]
+  },
+  {
     "id": "butcher1",
     "group": "killer",
     "once": false,

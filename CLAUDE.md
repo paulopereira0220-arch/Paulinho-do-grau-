@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.3. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
-Aprovado: lobisomem (B1 a B3), morcego gigante (`bat`, B4 a B6) no tamanho menor e o conserto das travadinhas. Esperando os GIFs do próximo inimigo. Depois de todos, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
+**Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.4. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
+Aprovado: lobisomem (B1 a B3), morcego gigante (`bat`, B4 a B6) no tamanho menor e o conserto das travadinhas. Aguardando aprovação: **minotauro** (`minotaur`, B6, B7 e sala T12), o último comum. Depois, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
 
@@ -110,10 +110,11 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Mundos no save:** cada sala tem `world`; `camps` guarda o último altar de cada mundo, e `App.continueGame` volta para ele. O mapa só mostra o mundo atual.
 - **Monstros do Vale:** uma classe só, `src/enemies/fiend/Fiend.ts`, com golpes descritos em `data/enemies/{butcher,hound,bones,worm}.json` (`fiendSchema`). Golpe novo costuma ser só um item em `moves`.
   Só podem ser agarrados com a **barra amarela** cheia (`grabReady`): ela enche com os golpes, até a vida cair a 70% (`grab.below`), ou de uma vez ao quebrar a postura. Testes em `tests/fiends.test.ts`.
-- **Monstros do Vômito do Belzebu:** mesma classe `Fiend` e mesmo `FiendView`, mas o desenho é o **GIF do dono, pixel por pixel** (`references/lobisomem-*.gif`, `morcego-*.gif`). **Não repintar nem redesenhar.**
+- **Monstros do Vômito do Belzebu:** mesma classe `Fiend` e mesmo `FiendView`, mas o desenho é o **GIF do dono, pixel por pixel** (`references/lobisomem-*.gif`, `morcego-*.gif`, `minotauro-*.gif`). **Não repintar nem redesenhar.**
   A folha (`fiend/images/werewolf.webp`) tem os quadros recortados, e o JSON tem `cells` (lugar na folha e no quadro) e `anims` (lista de quadros). Nomes: `<golpe>Ready`, `<golpe>`, `<golpe>End`; `<golpe>2` para o segundo da sequência; `death` toca a morte desenhada no lugar dos pedaços.
   Nos quadros do salto, a subida do GIF foi tirada do desenho e é feita pela física (`gravity` e `time` iguais aos do GIF). `strikesAt` diz quando as garras começam a ferir. `backlight`, em `fiendArt.ts`, é uma luz atrás do corpo, para bicho preto não sumir no escuro.
   `scale`, em `fiendArt.ts`, muda só o tamanho na sala: o morcego usa 0,75, com os pixels misturados para não perder linhas. O desenho não muda.
+  O minotauro (`scale` 0,6) não tem GIF andando: no `walk`, as pernas do próprio desenho mudam de lugar, linha por linha, sem pixel novo. O da B7 guarda a entrada, antes do altar, e não volta depois de morto (`guardiao-derrotado`). `cuts` aceita várias caixas por pedaço.
   **Quem voa** tem `flight` no JSON (altura, subida, tempo da batida de asas; `null` em quem anda) e usa `HoverState` no lugar de `StalkState`: paira ao alcance da espada, contorna plataformas e sai dos cantos.
   O golpe `swoop` (`SwoopState`) recua subindo, mergulha em diagonal e passa rasgando. Golpe comum não derruba; aparo e postura quebrada, sim. `plunge`, em `fiendArt.ts`, leva a queda da morte desenhada até o chão de verdade.
 - **Chefe do Vale:** `src/enemies/widow/`. `Widow` é um `Fiend` com golpes extras (puxão de cabelo, poças, chuva de ácido, rastro) em `data/enemies/widow.json`; `fury: true` só depois do rugido, com metade da vida.
@@ -169,7 +170,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Hordas** em S2, S4, S5 e S7. Não trancam as portas, voltam ao entrar de novo na sala e dão um frasco a quem vence. S8 fica sem inimigos, por causa do altar.
 - **Golpes dos inimigos:** brutamontes: murro, salto esmagador, giro, mergulho e fogo. Herege: fogo, leque, colunas, mergulho e giro. Lanceiro: estocada, estocada dupla e investida.
   As chances ficam em `chance`, nos arquivos de cada inimigo. Continua valendo: 2 atacam ao mesmo tempo e 1 atira.
-- **Vida dos monstros comuns** (pedido do dono): "quantidade razoável", para dar tempo de agarrar. Brutamontes 45, herege 40, lanceiro 60 (o Corte ainda o mata), cão 80, açougueiro 100, lobisomem 110, morcego 90, túmulo 110, verme 120. Uma sequência de três golpes enche a barra amarela. No primeiro mundo não há barra: dá para agarrar desde o começo. Chefes ficam de fora. A bola de fogo devolvida pelo aparo causa 45, para continuar matando quem atirou.
+- **Vida dos monstros comuns** (pedido do dono): "quantidade razoável", para dar tempo de agarrar. Brutamontes 45, herege 40, lanceiro 60 (o Corte ainda o mata), cão 80, açougueiro 100, lobisomem 110, morcego 90, minotauro 130, túmulo 110, verme 120. Uma sequência de três golpes enche a barra amarela. No primeiro mundo não há barra: dá para agarrar desde o começo. Chefes ficam de fora. A bola de fogo devolvida pelo aparo causa 45, para continuar matando quem atirou.
 - **Agarrão** (pedido do dono, a partir de um vídeo de outro jogo: copiamos só a ideia do movimento, com os nossos desenhos): corta as pernas e bate a cara do inimigo no chão três vezes. Sempre mata inimigo comum, passa pelo escudo
   e ninguém acerta o Paulinho durante a cena. Por isso tem 5 s de espera. Não funciona no demônio nem no boneco de treino. No vazio, só estica a mão e não gasta a espera.
 - **Moedas** (pedido do dono): 10 por inimigo e 2.000 pelo chefe (`coins` em cada inimigo). Não se perdem ao morrer; as cinzas, sim. Boneco de treino não dá nada.
@@ -180,7 +181,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Ligar e desligar** tremor e vibração fica para as opções da Etapa 8.
 - **Laranja** é aviso de golpe em todos os inimigos: uma brasa na arma, sem pintar o desenho. O **Demônio de Chifres** (código `bell-ringer`, antigo Sineiro) é o minichefe, tem barra de vida grande e não é interrompido por golpes comuns; só pelo aparo ou pela postura.
 - **Inimigos mortos** voltam quando se entra de novo na sala. As arenas não trancam as portas.
-- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T9` (Viúva), `T10` (lobisomem), `T11` (morcego), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
+- Salas de teste em linha, só pelo link ou debug: `T3` (treino), `T4` (diabretes), `T5` (escudo), `T6` (Sineiro), `T7` (açougueiro e cão), `T8` (túmulo e verme), `T9` (Viúva), `T10` (lobisomem), `T11` (morcego), `T12` (minotauro), `T1`, `T2`. A sala inicial é definida em `START_ROOM_ID`.
 
 - **Vômito do Belzebu:** três ambientes a partir das imagens do dono (adro com lua laranja, campanário com sinos, salão da fonte de sangue), pintados por nós no mesmo estilo. As referências parecem ser de jogos comerciais: não copiar para o projeto. Ele quer bastante sombra, textura e sangue.
 
@@ -197,6 +198,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `references/chefe-vale.gif`: a chefe do Vale, para usar **exatamente** como está.
 - `references/lobisomem-*.gif`: o lobisomem (garras, salto, corrida e morte), para usar **exatamente** como está.
 - `references/morcego-*.gif`: o morcego gigante (voo, mergulho e morte), para usar **exatamente** como está.
+- `references/minotauro-*.gif`: o minotauro (machadada, salto e morte), para usar **exatamente** como está.
 - `references/barra-chefe.jpg`: barra de vida dos chefes.
 - `references/chefe-fase1.jpg`: Azhariel, **descartado pelo dono**. Não usar.
 - As imagens mandam sobre o texto do GDD.

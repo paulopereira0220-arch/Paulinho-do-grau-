@@ -134,6 +134,7 @@ const FACTORIES: Record<EnemyKind, Factory> = {
   worm: fiendFactory('worm'),
   werewolf: fiendFactory('werewolf'),
   bat: fiendFactory('bat'),
+  minotaur: fiendFactory('minotaur'),
   widow: (scene, parts) => {
     const enemy = new Widow(widowConfig, parts);
     return { enemy, view: new WidowView(scene, enemy) };
