@@ -10,7 +10,7 @@
     {"id": "east", "area": {"x": 39, "y": 14, "w": 1, "h": 4}, "arrive": {"x": 36, "y": 17}, "to": {"room": "B8", "door": "west"}, "gate": null, "seal": null, "needs": null}
   ],
   "enemies": [
-    {"kind": "minotaur", "x": 11, "y": 17, "once": "guardiao-derrotado"}
+    {"kind": "minotaur", "x": 13, "y": 17, "once": "guardiao-derrotado"}
   ],
   "hordes": [],
   "props": [
