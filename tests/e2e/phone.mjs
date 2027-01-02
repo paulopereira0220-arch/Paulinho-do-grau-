@@ -1294,6 +1294,13 @@ async function loot() {
   await phone.wait(900);
   await page.keyboard.up('ArrowRight');
   while (Date.now() < limit && (await coins()) === before) {
+    // Um empurrão pode jogá-lo de volta pela porta, e na outra sala só há o boneco de treino.
+    if ((await phone.stats()).room !== 'S2') {
+      await page.keyboard.down('ArrowRight');
+      await phone.waitFor(async () => (await phone.stats()).room === 'S2', 5000);
+      await phone.wait(700);
+      await page.keyboard.up('ArrowRight');
+    }
     await phone.tap('shoot');
     await phone.wait(450);
   }
