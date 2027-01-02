@@ -109,7 +109,7 @@ export class BlessingPowers {
     this.system.strike(
       {
         attacker: this.owner,
-        attack: { ...TIMING, damage, posture, hitStop: id === 'scar' ? 0.05 : 0.02 },
+        attack: { ...TIMING, damage, posture, hitStop: id === 'scar' ? 0.03 : 0.01 },
         strength,
         critical: false,
         plain: true,

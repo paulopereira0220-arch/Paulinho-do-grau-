@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { cameraConfig } from '../data';
+import { snap } from './pixelSnap';
 
 /** Pedaço do mundo que cabe na tela, em pixels do jogo. */
 export function viewOf(scene: Phaser.Scene): { width: number; height: number } {
@@ -51,8 +52,12 @@ export class GameCamera extends Phaser.Cameras.Scene2D.Camera {
   }
 
   override preRender(): void {
-    // O Phaser calcula a área visível a partir do meio; aqui a ampliação parte do canto.
+    // O Phaser corta a posição da câmera no pixel do jogo; aqui ela encaixa no pixel da tela, junto com os personagens.
+    this.setScroll(snap(this.scrollX), snap(this.scrollY)).setRoundPixels(false);
     super.preRender();
+    this.setRoundPixels(true);
+    Object.assign(this, { renderRoundPixels: Number.isInteger(this.zoom) });
+    // Ele também calcula a área visível a partir do meio; aqui a ampliação parte do canto.
     this.worldView.setTo(this.scrollX, this.scrollY, this.viewWidth, this.viewHeight);
   }
 }

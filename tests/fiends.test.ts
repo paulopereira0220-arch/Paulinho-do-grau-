@@ -93,8 +93,8 @@ describe('monstros do Vale do Enxofre e do Vômito do Belzebu', () => {
       step(2);
       return fiend.state === 'grabbed';
     };
-    expect(grabs('bat', reach + 12)).toBe(true);
-    expect(grabs('bat', reach + 20)).toBe(false);
+    expect(grabs('bat', reach + 8)).toBe(true);
+    expect(grabs('bat', reach + 16)).toBe(false);
   });
 
   it('apertar Agarrar no meio de um golpe emenda o agarrão', () => {

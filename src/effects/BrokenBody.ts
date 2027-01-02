@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { EventBus } from '../services/EventBus';
 import type { BodyPart } from './bodyPart';
+import { snap } from '../core/pixelSnap';
 
 const GRAVITY = 820;
 const QUARTER = Math.PI / 2;
@@ -191,6 +192,6 @@ export class BrokenBody<Name extends string> {
 
   private draw({ image, x, y, size }: Piece): void {
     const scale = this.scale * size;
-    image.setPosition(Math.round(x), Math.round(y)).setScale(this.place.facing * scale, scale);
+    image.setPosition(snap(x), snap(y)).setScale(this.place.facing * scale, scale);
   }
 }

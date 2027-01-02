@@ -28,7 +28,9 @@ import { CameraRig } from '../world/CameraRig';
 import { Exploration } from '../world/Exploration';
 import { Hordes } from '../world/Hordes';
 import { GroundShadows } from '../world/GroundShadows';
-import { createPlaceholderTextures } from '../world/placeholderTextures';
+import { castOf } from '../world/cast';
+import { prepareTextures } from '../world/placeholderTextures';
+import { rooms } from '../world/roomRegistry';
 import { isSolidAt, roomPixelSize, TILE_SIZE, tileToWorld, type DoorData, type RoomData } from '../world/roomData';
 import { RoomProps } from '../world/RoomProps';
 import { buildRoom } from '../world/RoomView';
@@ -84,6 +86,8 @@ export class RoomScene extends Phaser.Scene {
   private shadows!: GroundShadows;
   private effects!: CombatEffects;
   private hitStop = 0;
+  /** O último passo foi de parada: ninguém andou, então não há o que suavizar. */
+  private frozen = false;
   /** Cena em que o chefe acaba com o Paulinho. */
   private devouring: DeathScene | null = null;
   private skipCinema = false;
@@ -110,7 +114,7 @@ export class RoomScene extends Phaser.Scene {
     this.leaving = false;
     this.crossing = false;
     this.stepper = new FixedStepper();
-    createPlaceholderTextures(this.textures);
+    prepareTextures(this.textures, castOf(this.room, rooms.values()));
     this.camera = GameCamera.install(this);
     this.scenery = new LivingScenery(this, this.room, bus);
     const ground = buildRoom(this, this.room);
@@ -183,6 +187,7 @@ export class RoomScene extends Phaser.Scene {
     this.specials = new SpecialsView(this, bus, () => this.player.strikes);
     this.blessed = new BlessingsView(this, bus, this.player);
     this.hitStop = 0;
+    this.frozen = false;
     this.devouring = null;
     this.skipCinema = false;
     this.spotlight = null;
@@ -220,13 +225,13 @@ export class RoomScene extends Phaser.Scene {
     const dt = Math.min(delta, 100) / 1000;
     const now = this.feet();
     // Desenha entre o passo anterior e o atual: movimento liso também em telas de 90 e 120 Hz.
-    const x = Phaser.Math.Linear(this.previous.x, now.x, alpha);
-    const y = Phaser.Math.Linear(this.previous.y, now.y, alpha);
+    const actorAlpha = this.hitStop > 0 || this.frozen ? 1 : alpha;
+    const x = Phaser.Math.Linear(this.previous.x, now.x, actorAlpha);
+    const y = Phaser.Math.Linear(this.previous.y, now.y, actorAlpha);
     // Na parada do golpe (hit stop) os personagens congelam, mas os efeitos continuam.
     const actorDt = this.hitStop > 0 ? 0 : dt;
     if (!this.crossing) this.playerView.render(x, y, actorDt);
     this.renderDevouring(actorDt, { x, y });
-    const actorAlpha = this.hitStop > 0 ? 1 : alpha;
     for (const { view } of this.enemies) view.render(actorDt, actorAlpha);
     this.projectilesView.render(actorDt, actorAlpha);
     const actors = this.enemies.map(({ enemy }) => enemy);
@@ -300,7 +305,8 @@ export class RoomScene extends Phaser.Scene {
   private step(): void {
     if (this.leaving) return;
     this.previous = this.feet();
-    if (this.hitStop > 0) {
+    this.frozen = this.hitStop > 0;
+    if (this.frozen) {
       this.hitStop -= STEP_SECONDS;
       return;
     }

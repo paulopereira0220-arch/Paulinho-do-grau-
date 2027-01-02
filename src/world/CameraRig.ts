@@ -1,6 +1,7 @@
 import type { GameCamera } from '../core/GameCamera';
 import { cameraConfig } from '../data';
 import { clampScroll, smooth } from './cameraMath';
+import { snap } from '../core/pixelSnap';
 
 /** Câmera que segue um ponto com suavidade, mostra mais do que vem pela frente e não sai da sala. */
 export class CameraRig {
@@ -37,9 +38,6 @@ export class CameraRig {
 
   private write(x: number, y: number, shake = { x: 0, y: 0 }): void {
     // Arredonda junto com o personagem; separados, ele tremeria 1 pixel ao correr.
-    this.camera.setScroll(
-      Math.round(x) - Math.round(x - this.x) + shake.x,
-      Math.round(y) - Math.round(y - this.y) + shake.y,
-    );
+    this.camera.setScroll(snap(x) - snap(x - this.x) + shake.x, snap(y) - snap(y - this.y) + shake.y);
   }
 }

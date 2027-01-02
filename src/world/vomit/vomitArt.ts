@@ -48,13 +48,18 @@ export async function loadVomitArt(): Promise<void> {
   ]);
 }
 
-export function createVomitTextures(textures: Phaser.Textures.TextureManager): void {
-  for (const [key, image] of images) if (!textures.exists(key)) textures.addImage(key, image);
-  const sheet = textures.get(VOMIT_PROPS);
+/** Pedras e fundo de um ambiente. */
+export function createVomitTextures(textures: Phaser.Textures.TextureManager, theme: VomitTheme): void {
+  const keys = [`tiles-${theme}`, ...Object.keys(LAYERS[theme]).map((layer) => vomitLayer(theme, layer))];
+  for (const key of keys) if (!textures.exists(key)) textures.addImage(key, images.get(key)!);
+}
+
+/** Enfeites dos três ambientes. */
+export function createVomitProps(textures: Phaser.Textures.TextureManager): void {
+  if (textures.exists(VOMIT_PROPS)) return;
+  const sheet = textures.addImage(VOMIT_PROPS, images.get(VOMIT_PROPS)!)!;
   for (const [name, { w, h, at }] of Object.entries(atlas))
-    at.forEach(([x, y], i) => {
-      if (!sheet.has(`${name}-${i}`)) sheet.add(`${name}-${i}`, 0, x!, y!, w, h);
-    });
+    at.forEach(([x, y], i) => sheet.add(`${name}-${i}`, 0, x!, y!, w, h));
 }
 
 export const vomitFrames = (name: VomitProp): number => atlas[name].at.length;

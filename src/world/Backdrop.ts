@@ -6,6 +6,7 @@ import { GIANT_FRAME, GIANTS, MIDDLE_GROUND } from './graveyardArt';
 import { TEXTURES } from './placeholderTextures';
 import { swayFrame, TREE_FRAME, TREE_KINDS, TREE_SWAYS, WISP_FRAME, WISP_FRAMES } from './scenery/livingArt';
 import type { Wind } from './scenery/Wind';
+import { snap } from '../core/pixelSnap';
 
 const FOG_Y = 196;
 const FOG_HEIGHT = 128;
@@ -87,7 +88,7 @@ export class Backdrop {
   update(scrollX: number, wind: Wind): void {
     const time = wind.seconds;
     for (const { sprite, factor, drift } of this.layers) {
-      sprite.tilePositionX = Math.round(scrollX * factor + time * drift);
+      sprite.tilePositionX = snap(scrollX * factor + time * drift);
     }
     this.place(this.trees, TREE_SPACING, TREES_FACTOR, 205, scrollX, (image, slot) =>
       image.setFrame(`${wrap(slot, TREE_KINDS)}-${swayFrame(wind.sway(slot * 90, 1.5), TREE_SWAYS)}`),
@@ -107,7 +108,7 @@ export class Backdrop {
       image
         .setPosition(
           this.anchor(x + Math.sin(t * 0.35) * 26, MIDDLE, scrollX),
-          Math.round(y + Math.sin(t * 1.3) * 7 + Math.sin(t * 0.5) * 6),
+          snap(y + Math.sin(t * 1.3) * 7 + Math.sin(t * 0.5) * 6),
         )
         .setFrame(`${Math.floor(t * 9) % WISP_FRAMES}`)
         // Cada um aparece e some no seu ritmo.
@@ -137,7 +138,7 @@ export class Backdrop {
     const first = Math.floor((scrollX * factor - start) / spacing);
     images.forEach((image, i) => {
       const slot = first + i;
-      image.setX(Math.round(slot * spacing + start - scrollX * factor));
+      image.setX(snap(slot * spacing + start - scrollX * factor));
       dress(image, slot);
     });
   }
@@ -145,6 +146,6 @@ export class Backdrop {
   /** Posição na tela de algo preso a uma camada que se repete. */
   private anchor(x: number, factor: number, scrollX: number): number {
     const shifted = x - scrollX * factor + 40;
-    return Math.round(shifted - Math.floor(shifted / LAYER_WIDTH) * LAYER_WIDTH) - 40;
+    return snap(shifted - Math.floor(shifted / LAYER_WIDTH) * LAYER_WIDTH) - 40;
   }
 }

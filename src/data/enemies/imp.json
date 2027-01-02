@@ -32,7 +32,7 @@
     "top": -36,
     "height": 26,
     "lunge": 60,
-    "hitStop": 0.05
+    "hitStop": 0.03
   },
   "secondPunchChance": 0.3,
   "secondPunchWindup": 0.25,
@@ -51,7 +51,7 @@
     "top": -40,
     "height": 40,
     "lunge": 0,
-    "hitStop": 0.08
+    "hitStop": 0.05
   },
   "smashJump": { "chance": 0.26, "near": 52, "far": 150, "time": 0.56, "maxSpeed": 260 },
   "spin": {
@@ -64,7 +64,7 @@
     "top": -40,
     "height": 34,
     "lunge": 0,
-    "hitStop": 0.06
+    "hitStop": 0.04
   },
   "spinMove": { "chance": 0.24, "speed": 135, "distance": 84 },
   "dive": {
@@ -77,7 +77,7 @@
     "top": -44,
     "height": 44,
     "lunge": 0,
-    "hitStop": 0.06
+    "hitStop": 0.04
   },
   "diveSpeed": 250,
   "diveDistance": 150,

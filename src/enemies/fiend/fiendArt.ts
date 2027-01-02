@@ -39,6 +39,8 @@ interface FiendArt {
   cuts: Partial<Record<VictimPart, Box>>;
   hip: { x: number; y: number };
   barsHeight: number;
+  /** Tamanho na sala. Sem isto, um pixel do desenho é um pixel do jogo. */
+  scale?: number;
   /** Morte desenhada de quem voa: linha do chão no quadro, e em que quadros o corpo cai até ela. */
   plunge?: { ground: number; from: number; to: number };
   /** Cor da luz por trás do corpo, para um bicho preto não sumir no escuro. O desenho em si não muda. */
@@ -119,12 +121,15 @@ export const FIEND_ART: Record<FiendKind, FiendArt> = {
       legFront: [195, 110, 257, 186],
     },
     hip: { x: 175, y: 128 },
-    barsHeight: 120,
+    barsHeight: 90,
+    scale: 0.75,
     plunge: { ground: 240, from: 11, to: 25 },
     backlight: 0xb0584a,
   },
 };
 
+/** Valor de Phaser.Textures.FilterMode.LINEAR. Importar o Phaser aqui quebraria os testes, que rodam sem navegador. */
+const SMOOTH = 0;
 const images = new Map<FiendKind, HTMLImageElement>();
 const victims = new Map<FiendKind, BodyPart[]>();
 
@@ -139,6 +144,7 @@ export async function loadFiendArt(): Promise<void> {
   );
 }
 
+export const fiendScale = (kind: FiendKind): number => FIEND_ART[kind].scale ?? 1;
 export const fiendTexture = (kind: FiendKind): string => `fiend-${kind}`;
 
 export const hasAnimation = (kind: FiendKind, name: string): boolean => name in FIEND_ART[kind].atlas.anims;
@@ -153,24 +159,25 @@ export function fiendFrames(kind: FiendKind, name: string): number {
   return cells ? anims[name]!.length : anims[name]![1]!;
 }
 
-export function createFiendTextures(textures: Phaser.Textures.TextureManager): void {
-  for (const [kind, image] of images) {
-    if (textures.exists(fiendTexture(kind))) continue;
-    const { width, height, columns, anims, cells } = FIEND_ART[kind].atlas;
-    const texture = textures.addImage(fiendTexture(kind), image)!;
-    if (cells) {
-      for (const [name, list] of Object.entries(anims))
-        list.forEach((index, i) => {
-          const [x, y, w, h, left, top] = cells[index] as [number, number, number, number, number, number];
-          texture.add(`${name}-${i}`, 0, x, y, w, h)!.setTrim(width, height, left, top, w, h);
-        });
-      continue;
-    }
-    for (const [name, [start, count]] of Object.entries(anims)) {
-      for (let i = 0; i < count!; i++) {
-        const at = start! + i;
-        texture.add(`${name}-${i}`, 0, (at % columns) * width, Math.floor(at / columns) * height, width, height);
-      }
+export function createFiendTexture(textures: Phaser.Textures.TextureManager, kind: FiendKind): void {
+  if (textures.exists(fiendTexture(kind))) return;
+  const { atlas, scale } = FIEND_ART[kind];
+  const { width, height, columns, anims, cells } = atlas;
+  const texture = textures.addImage(fiendTexture(kind), images.get(kind)!)!;
+  // Reduzido, o desenho perderia linhas inteiras de pixels; assim eles só se misturam com os vizinhos.
+  if (scale) texture.setFilter(SMOOTH);
+  if (cells) {
+    for (const [name, list] of Object.entries(anims))
+      list.forEach((index, i) => {
+        const [x, y, w, h, left, top] = cells[index] as [number, number, number, number, number, number];
+        texture.add(`${name}-${i}`, 0, x, y, w, h)!.setTrim(width, height, left, top, w, h);
+      });
+    return;
+  }
+  for (const [name, [start, count]] of Object.entries(anims)) {
+    for (let i = 0; i < count!; i++) {
+      const at = start! + i;
+      texture.add(`${name}-${i}`, 0, (at % columns) * width, Math.floor(at / columns) * height, width, height);
     }
   }
 }

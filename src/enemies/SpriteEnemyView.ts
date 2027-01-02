@@ -10,6 +10,7 @@ import { victimParts } from './sprites/victimParts';
 import { UPRIGHT } from '../core/combat/grabScript';
 import type { Enemy, EnemyParts, EnemyView } from './Enemy';
 import { EnemyBars } from './EnemyBars';
+import { snap } from '../core/pixelSnap';
 
 export interface EnemySprite {
   art: EnemyArtId;
@@ -89,7 +90,7 @@ export class SpriteEnemyView implements EnemyView {
     this.side = turned ? (enemy.facing === 1 ? -1 : 1) : enemy.facing;
     this.image
       .setFrame(frame)
-      .setPosition(Math.round(x), Math.round(y))
+      .setPosition(snap(x), snap(y))
       .setScale(this.side * scale, scale);
     if (this.flash.isOn) this.image.setTintFill(0xffffff);
     else this.image.clearTint();
@@ -137,7 +138,7 @@ export class SpriteEnemyView implements EnemyView {
     const [name, index] = frame.split('-') as [string, string];
     const point = pointIn(rig, poses[name]![Number(index)]!, SHOTS.has(enemy.state) ? rig.mouth : rig.weapon);
     glow
-      .setPosition(Math.round(x + point.x * scale * enemy.facing), Math.round(y + point.y * scale))
+      .setPosition(snap(x + point.x * scale * enemy.facing), snap(y + point.y * scale))
       .setScale(0.8 + Math.min(1, this.time * 2.5) * 0.5 + Math.sin(this.time * WARNING_SPEED) * 0.12);
   }
 
@@ -153,7 +154,7 @@ export class SpriteEnemyView implements EnemyView {
     const step = Math.min(SLASH_STEPS - 1, Math.floor(time * (spinning ? 60 : 40)));
     swing
       .setFrame(`${enemy.state === 'punch' || spinning ? 'attack1' : 'attack3'}-${step}`)
-      .setPosition(Math.round(x + side * enemy.hurtbox.width * 1.3), Math.round(y - enemy.hurtbox.height * 0.55))
+      .setPosition(snap(x + side * enemy.hurtbox.width * 1.3), snap(y - enemy.hurtbox.height * 0.55))
       .setScale(side * scale, scale)
       .setTintFill(0xe6dcc0);
   }

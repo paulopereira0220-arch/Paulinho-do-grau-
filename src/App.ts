@@ -6,6 +6,8 @@ import { GamepadSource } from './input/GamepadSource';
 import { InputManager } from './input/InputManager';
 import { KeyboardSource } from './input/KeyboardSource';
 import { TouchSource } from './input/TouchSource';
+import { FramePacer } from './core/FramePacer';
+import { setPixelDensity } from './core/pixelSnap';
 import { RoomScene } from './scenes/RoomScene';
 import { TitleScene } from './scenes/TitleScene';
 import type { Services } from './services';
@@ -23,10 +25,6 @@ import { Armory } from './weapons/Armory';
 import { UiRoot } from './ui/UiRoot';
 import { rooms, START_ROOM_ID } from './world/roomRegistry';
 
-/** Abaixo disto por SLOW_MS, o jogo baixa a resolução sozinho. */
-const SLOW_FPS = 42;
-const SLOW_MS = 3000;
-
 /** Monta todas as peças e controla o caminho título -> jogo -> título. */
 export class App {
   private readonly services: Services;
@@ -35,8 +33,10 @@ export class App {
   private readonly ui: UiRoot;
   /** Pixels da tela para cada pixel do jogo. Com 2, os inimigos 1,5 vez maiores continuam com pixels quadrados. */
   private resolution = 2;
-  private slowTime = 0;
+  /** Aparelho que não dá conta cai para um ritmo regular e, depois, para a resolução simples. */
+  private readonly pacer = new FramePacer(() => this.setResolution(1));
   private playing = false;
+  private titleOpen = false;
   /** Salas abertas pelo link ou pelo debug são só para teste e não mexem no save. */
   private savingEnabled = true;
 
@@ -98,13 +98,13 @@ export class App {
     );
 
     if (params.get('res') === '1') this.resolution = 1;
+    setPixelDensity(this.resolution);
     this.game = this.createGame();
-    this.game.events.on(Phaser.Core.Events.STEP, (_time: number, delta: number) => {
-      gamepad.poll();
-      this.watchSpeed(delta);
-    });
+    this.game.events.on(Phaser.Core.Events.STEP, () => gamepad.poll());
+    bus.on('room:entered', () => this.pacer.rest());
     this.watchScreen();
     this.game.events.once(Phaser.Core.Events.READY, () => {
+      this.paceFrames();
       const requested = params.get('room');
       if (requested && this.services.router.has(requested)) {
         this.openTestRoom(requested);
@@ -129,12 +129,16 @@ export class App {
         arcade: { customUpdate: true, fixedStep: false, fps: STEPS_PER_SECOND, gravity: { x: 0, y: 0 } },
       },
       fps: { smoothStep: false },
+      render: { powerPreference: 'high-performance' },
       // Comandos e som são cuidados por InputManager e AudioManager.
       input: { keyboard: false, mouse: false, touch: false, gamepad: false },
       audio: { noAudio: true },
       banner: false,
       // O Phaser abre sozinho só a primeira cena da lista.
-      scene: [new TitleScene(), new RoomScene(this.services)],
+      scene: [
+        new TitleScene(() => (this.titleOpen ? this.services.router.currentEntry().room : null)),
+        new RoomScene(this.services),
+      ],
     });
   }
 
@@ -204,6 +208,7 @@ export class App {
 
   private showTitle(): void {
     this.playing = false;
+    this.titleOpen = true;
     // A loja e o perfil também abrem no título, com as moedas e as espadas do save.
     const saved = this.loadSave();
     if (saved) this.services.state.restore(saved);
@@ -231,12 +236,23 @@ export class App {
     return { width: width * this.resolution, height: height * this.resolution };
   }
 
-  /** Aparelho que não dá conta da resolução dobrada cai para a simples e fica liso. */
-  private watchSpeed(delta: number): void {
-    if (!this.playing || this.services.pause.paused || this.resolution === 1) return;
-    this.slowTime = this.game.loop.actualFps < SLOW_FPS ? this.slowTime + delta : 0;
-    if (this.slowTime < SLOW_MS) return;
-    this.resolution = 1;
+  /** Fica entre o relógio da tela e o jogo: mede os atrasos e, se preciso, pula quadros de modo regular. */
+  private paceFrames(): void {
+    const { loop } = this.game;
+    const play = loop.callback;
+    loop.callback = (time: number, delta: number) => {
+      const elapsed = this.pacer.tick(delta);
+      if (elapsed === null) return;
+      if (this.playing && !this.services.pause.paused) this.pacer.watch(elapsed);
+      else this.pacer.rest();
+      play(time, elapsed);
+    };
+  }
+
+  private setResolution(value: number): void {
+    if (value === this.resolution) return;
+    this.resolution = value;
+    setPixelDensity(value);
     this.fitCanvas();
   }
 

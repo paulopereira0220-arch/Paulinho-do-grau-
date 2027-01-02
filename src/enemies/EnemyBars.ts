@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { Health } from '../core/components/Health';
 import type { Posture } from '../core/components/Posture';
+import { snap } from '../core/pixelSnap';
 
 const DEFAULT_WIDTH = 32;
 
@@ -35,8 +36,8 @@ export class EnemyBars {
     this.time += dt;
     const g = this.graphics.clear();
     if (!visible) return;
-    const left = Math.round(x - this.width / 2);
-    const top = Math.round(y);
+    const left = snap(x - this.width / 2);
+    const top = snap(y);
     // A barra amarela entra entre a vida e a postura, empurrando a vida para cima.
     const life = grabReady === null ? top : top - 4;
     g.fillStyle(0x0b0e16, 0.85).fillRect(left - 1, life - 1, this.width + 2, top - life + 8);
@@ -58,7 +59,7 @@ export class EnemyBars {
     g.fillStyle(0xe8edf2).fillRect(left + Math.round((this.width - broken) / 2), top + 4, broken, 2);
     if (!isExecutable && !isCounterOpen) return;
     const beat = Math.sin(this.time * 12) > 0 ? 1 : 0;
-    const middle = Math.round(x);
+    const middle = snap(x);
     g.fillStyle(isExecutable ? 0xd02a22 : 0xffd23e);
     g.fillTriangle(middle - 6, life - 14 + beat, middle + 6, life - 14 + beat, middle, life - 5 + beat);
   }

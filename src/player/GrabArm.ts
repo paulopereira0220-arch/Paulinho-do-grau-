@@ -4,6 +4,7 @@ import { combatConfig } from '../data';
 import { TEXTURES } from '../world/placeholderTextures';
 import type { Grab } from './PlayerCombat';
 import { HERO_FRAME } from './sprites/heroArt';
+import { snap } from '../core/pixelSnap';
 
 const { cutAt, fallenAt, missTime } = combatConfig.grab;
 /** Quadros da cena: espada para trás, corte de lado, curvado e de pé com a espada no ombro. */
@@ -61,7 +62,7 @@ export class GrabArm {
       length = Math.min(this.image.width * 1.3, Math.max(this.image.width * 0.7, Math.hypot(dx, dy)));
     }
     this.image
-      .setPosition(Math.round(x) + from.x * facing, Math.round(y) + from.y)
+      .setPosition(snap(x) + from.x * facing, snap(y) + from.y)
       .setScale(((length * reach) / this.image.width) * facing, 1)
       .setRotation(angle * facing);
   }

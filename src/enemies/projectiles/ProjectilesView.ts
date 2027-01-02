@@ -7,6 +7,7 @@ import { Puddle } from './Puddle';
 import type { Projectile } from './Projectile';
 import { GEYSER_FRAMES, PROJECTILE_FRAME, PROJECTILE_FRAMES } from './projectileArt';
 import type { Projectiles } from './Projectiles';
+import { snap } from '../../core/pixelSnap';
 
 const MAX_SHOWN = 34;
 /** Cor da luz e das faíscas de cada tiro. */
@@ -84,7 +85,7 @@ export class ProjectilesView {
     { x, y, age, warning, progress, look }: Geyser,
     spark: boolean,
   ): void {
-    const px = Math.round(x);
+    const px = snap(x);
     const step = Math.min(GEYSER_FRAMES - 1, Math.max(0, Math.floor(progress * GEYSER_FRAMES)));
     const column = COLUMNS[look];
     image
@@ -109,7 +110,7 @@ export class ProjectilesView {
       .setVisible(size > 0)
       .setTexture(WIDOW.acid, `puddle-${Math.floor(age * 7 + x) % 4}`)
       .setOrigin(0.5, 0.86)
-      .setPosition(Math.round(x), y + 1)
+      .setPosition(snap(x), y + 1)
       .setScale(size, 0.5 + size / 2)
       .clearTint();
     glow
@@ -130,7 +131,7 @@ export class ProjectilesView {
       .setVisible(age >= 0)
       .setTexture(WIDOW.acid, `drop-${Math.floor(this.time * 12 + x) % 4}`)
       .setOrigin(0.5, 1)
-      .setPosition(Math.round(x), Math.round(Phaser.Math.Linear(previous.y, y, alpha)))
+      .setPosition(snap(x), snap(Phaser.Math.Linear(previous.y, y, alpha)))
       .setScale(1)
       .clearTint();
     const heat = Math.min(1, Math.max(0, warning));
@@ -143,8 +144,8 @@ export class ProjectilesView {
 
   private place(image: Phaser.GameObjects.Image, projectile: Projectile, alpha: number, spark: boolean): void {
     const { kind, previous, velocityX, team } = projectile;
-    const x = Math.round(Phaser.Math.Linear(previous.x, projectile.x, alpha));
-    const y = Math.round(Phaser.Math.Linear(previous.y, projectile.y, alpha));
+    const x = snap(Phaser.Math.Linear(previous.x, projectile.x, alpha));
+    const y = snap(Phaser.Math.Linear(previous.y, projectile.y, alpha));
     const frame = Math.floor(this.time * 14) % PROJECTILE_FRAMES;
     image
       .setTexture(kind === 'skull' || kind === 'acid' ? TEXTURES.fiendShots : TEXTURES.projectile, `${kind}-${frame}`)

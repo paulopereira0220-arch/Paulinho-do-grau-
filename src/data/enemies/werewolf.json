@@ -53,7 +53,7 @@
         "top": -112,
         "height": 112,
         "lunge": 0,
-        "hitStop": 0.09
+        "hitStop": 0.05
       },
       "ember": {
         "x": 14,
@@ -88,7 +88,7 @@
         "top": -92,
         "height": 92,
         "lunge": 0,
-        "hitStop": 0.12
+        "hitStop": 0.07
       },
       "ember": {
         "x": 30,

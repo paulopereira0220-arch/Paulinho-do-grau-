@@ -56,7 +56,7 @@
         "top": -54,
         "height": 50,
         "lunge": 50,
-        "hitStop": 0.14
+        "hitStop": 0.08
       },
       "ember": {
         "x": 24,
@@ -88,7 +88,7 @@
         "top": -40,
         "height": 40,
         "lunge": 0,
-        "hitStop": 0.1
+        "hitStop": 0.06
       },
       "ember": {
         "x": -36,
@@ -120,7 +120,7 @@
         "top": -10,
         "height": 10,
         "lunge": 0,
-        "hitStop": 0.08
+        "hitStop": 0.05
       },
       "ember": {
         "x": 36,
@@ -158,7 +158,7 @@
         "top": -110,
         "height": 110,
         "lunge": 0,
-        "hitStop": 0.14
+        "hitStop": 0.08
       },
       "ember": {
         "x": 10,

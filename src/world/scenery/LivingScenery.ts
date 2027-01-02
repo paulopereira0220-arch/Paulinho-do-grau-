@@ -15,6 +15,7 @@ import { Foreground } from './Foreground';
 import { GrassField } from './GrassField';
 import { GRASS_LOOKS, type GrassTheme } from './livingArt';
 import { Wind } from './Wind';
+import { snap } from '../../core/pixelSnap';
 
 /** O que cai no ar de cada ambiente: folhas lá fora, poeira na cripta e neve perto do chefe. No salão do demônio pinga sangue. */
 const FALLING: Record<
@@ -122,7 +123,7 @@ export class LivingScenery {
       crows.update(player, width, dt);
       foreground.update(camera, this.wind);
     }
-    this.gloom.setPosition(Math.round(player.x), Math.round(player.y - 30));
+    this.gloom.setPosition(snap(player.x), snap(player.y - 30));
     // Na rajada caem mais folhas.
     this.nextLeaf -= dt * FALLING[this.room.theme].pace * (0.4 + this.wind.strength(scrollX) * 1.6);
     if (this.nextLeaf > 0) return;

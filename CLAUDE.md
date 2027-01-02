@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.2. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
-Aprovado: lobisomem (B1 a B3). Pronto e aguardando aprovação: **morcego gigante** (`bat`, B4 a B6 e sala T11). Depois de todos, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
+**Etapa atual:** inimigos comuns do Vômito do Belzebu, versão 0.9.3. O cenário (B1 a B8) está aprovado. O dono quer **um inimigo por vez**: ele manda os GIFs, fazemos exatamente igual, ele aprova e manda o próximo.
+Aprovado: lobisomem (B1 a B3). Aguardando aprovação: **morcego gigante** (`bat`, B4 a B6 e sala T11), já diminuído a pedido do dono, e o conserto das travadinhas. Depois de todos, o chefe na B8. Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
 
@@ -58,7 +58,12 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   o nome em `ENEMY_KINDS`, o desenho em `sprites/enemyArt.ts` e a fábrica em `createEnemy.ts`. Variação só de números: basta outro JSON
   (o herege voador é um `Imp` com `heretic.json`).
 - Tela: o jogo pensa em 360 px de altura, mas é desenhado com 2 pixels por pixel (`resolution` em `App.ts`, `core/GameCamera.ts`).
-  Se ficar lento, cai sozinho para 1. `?res=1` força a simples. Use `viewOf(scene)`, nunca `camera.width`.
+  Use `viewOf(scene)`, nunca `camera.width`. `?res=1` força a simples.
+- **Fluidez** (o dono reclamou de travadinhas; não desfazer):
+  - Posição de quem se mexe usa `snap` (`core/pixelSnap.ts`), nunca `Math.round`: arredondar para o pixel do jogo faz o passo sair 2, 3, 2, 3.
+  - `core/FramePacer.ts` conta quadros atrasados: em tela rápida passa a desenhar metade, em ritmo igual; se não bastar, a resolução cai para 1.
+  - `prepareTextures` deixa na memória só os desenhos do mundo atual (`world/cast.ts`). Desenho novo entra no grupo do ambiente ou do inimigo, em `placeholderTextures.ts`.
+  - Na interface durante o jogo, nada de animação sem fim nem de medir a tela (`offsetWidth`).
 - Efeitos: `src/effects/CombatEffects.ts` só escuta eventos. Nenhuma regra de jogo entra ali.
 - Sangue: `src/effects/Blood.ts` (gotas, manchas, pedaços e poças, tudo reaproveitado). Quantidades em `effects.json`. `bleeds` diz quem sangra.
 - Luz e sombra: `GroundShadows.ts` (sombra dos personagens), `RoomView.ts` (sombra das plataformas), `gloom` (breu em volta do Paulinho).
@@ -108,6 +113,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Monstros do Vômito do Belzebu:** mesma classe `Fiend` e mesmo `FiendView`, mas o desenho é o **GIF do dono, pixel por pixel** (`references/lobisomem-*.gif`, `morcego-*.gif`). **Não repintar nem redesenhar.**
   A folha (`fiend/images/werewolf.webp`) tem os quadros recortados, e o JSON tem `cells` (lugar na folha e no quadro) e `anims` (lista de quadros). Nomes: `<golpe>Ready`, `<golpe>`, `<golpe>End`; `<golpe>2` para o segundo da sequência; `death` toca a morte desenhada no lugar dos pedaços.
   Nos quadros do salto, a subida do GIF foi tirada do desenho e é feita pela física (`gravity` e `time` iguais aos do GIF). `strikesAt` diz quando as garras começam a ferir. `backlight`, em `fiendArt.ts`, é uma luz atrás do corpo, para bicho preto não sumir no escuro.
+  `scale`, em `fiendArt.ts`, muda só o tamanho na sala: o morcego usa 0,75, com os pixels misturados para não perder linhas. O desenho não muda.
   **Quem voa** tem `flight` no JSON (altura, subida, tempo da batida de asas; `null` em quem anda) e usa `HoverState` no lugar de `StalkState`: paira ao alcance da espada, contorna plataformas e sai dos cantos.
   O golpe `swoop` (`SwoopState`) recua subindo, mergulha em diagonal e passa rasgando. Golpe comum não derruba; aparo e postura quebrada, sim. `plunge`, em `fiendArt.ts`, leva a queda da morte desenhada até o chão de verdade.
 - **Chefe do Vale:** `src/enemies/widow/`. `Widow` é um `Fiend` com golpes extras (puxão de cabelo, poças, chuva de ácido, rastro) em `data/enemies/widow.json`; `fury: true` só depois do rugido, com metade da vida.
@@ -140,6 +146,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - **Pulo duplo** vem desde o começo (`STARTING_ABILITIES`), com dois toques em Pular. Pedido do dono. O segundo toque ainda vale até 0,14 s depois de pousar (`lateJumpTime`).
   O segundo pulo completa a altura que faltou no primeiro e não é cortado ao soltar o botão: dois toques rápidos sempre chegam a 7 tiles.
 - **Cenário da fase 1** é o cemitério diante do mosteiro, **igual ao primeiro quadro** de `references/cenarios-por-fase.jpg`, a pedido do dono. Ver `docs/ART_GUIDE.md`.
+- **Parada do golpe** (`hitStop`) é curta, de 0,02 a 0,08 s: mais longa, parecia travamento.
 - **Execução** usa o botão de golpe, perto de um inimigo com a postura quebrada.
 - **Crítico** é sempre x2 e nunca se acumula: o Corte Dimensional causa 60 mesmo em inimigo atordoado.
 - **Arma: espadona** (chave `sword` em `combat.json`), no lugar das garras, a pedido do dono. Mais alcance e dano, um pouco mais lenta: 10, 10 e 20; no ar, 12.

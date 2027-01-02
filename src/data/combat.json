@@ -25,7 +25,7 @@
         "top": -62,
         "height": 66,
         "lunge": 30,
-        "hitStop": 0.05
+        "hitStop": 0.03
       },
       {
         "damage": 10,
@@ -37,7 +37,7 @@
         "top": -48,
         "height": 40,
         "lunge": 30,
-        "hitStop": 0.05
+        "hitStop": 0.03
       },
       {
         "damage": 20,
@@ -49,7 +49,7 @@
         "top": -46,
         "height": 32,
         "lunge": 150,
-        "hitStop": 0.1
+        "hitStop": 0.06
       }
     ],
     "air": {
@@ -62,7 +62,7 @@
       "top": -64,
       "height": 74,
       "lunge": 0,
-      "hitStop": 0.05
+      "hitStop": 0.03
     }
   },
   "dimensional": {
@@ -79,7 +79,7 @@
       "top": -40,
       "height": 34,
       "lunge": 0,
-      "hitStop": 0.14
+      "hitStop": 0.08
     }
   },
   "healing": {
@@ -97,7 +97,7 @@
     "window": 0.15,
     "recovery": 0.35,
     "safeTime": 0.3,
-    "hitStop": 0.1
+    "hitStop": 0.06
   },
   "grab": {
     "reach": 72,
@@ -124,7 +124,7 @@
       "top": -44,
       "height": 44,
       "lunge": 0,
-      "hitStop": 0.14
+      "hitStop": 0.08
     }
   }
 }

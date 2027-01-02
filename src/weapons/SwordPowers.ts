@@ -8,7 +8,7 @@ const BLAST_RADIUS = 64;
 /** O frio da espada de fogo e gelo: metade da velocidade. */
 const DUALITY_CHILL = 0.5;
 /** Chefes sentem menos o frio. */
-const NO_HIT = { windup: 0, active: 0.1, recovery: 0, range: 1, top: 0, height: 1, lunge: 0, hitStop: 0.04 } as const;
+const NO_HIT = { windup: 0, active: 0.1, recovery: 0, range: 1, top: 0, height: 1, lunge: 0, hitStop: 0.02 } as const;
 
 /**
  * Poder de cada espada. `amount` e `time` em swords.json:

@@ -50,10 +50,19 @@ export async function loadValeArt(): Promise<void> {
   ]);
 }
 
-export function createValeTextures(textures: Phaser.Textures.TextureManager): void {
-  for (const [key, image] of images) if (!textures.exists(key)) textures.addImage(key, image);
-  cutNest(textures.get(NEST));
-  const sheet = textures.get(VALE_PROPS);
+const add = (textures: Phaser.Textures.TextureManager, key: string): Phaser.Textures.Texture =>
+  textures.exists(key) ? textures.get(key) : textures.addImage(key, images.get(key)!)!;
+
+/** Pedras, fundo e ninho de um ambiente do Vale. */
+export function createValeTextures(textures: Phaser.Textures.TextureManager, theme: ValeTheme): void {
+  add(textures, `tiles-${theme}`);
+  for (const layer of Object.keys(LAYERS[theme])) add(textures, valeLayer(theme, layer as ValeLayer));
+  if (theme === 'waxcave') cutNest(add(textures, NEST));
+}
+
+/** Enfeites pequenos, que também aparecem no Vômito do Belzebu. */
+export function createValeProps(textures: Phaser.Textures.TextureManager): void {
+  const sheet = add(textures, VALE_PROPS);
   for (const [name, { w, h, at }] of Object.entries(atlas))
     at.forEach(([x, y], i) => {
       if (!sheet.has(`${name}-${i}`)) sheet.add(`${name}-${i}`, 0, x!, y!, w, h);

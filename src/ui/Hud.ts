@@ -26,6 +26,8 @@ interface Slot {
   element: HTMLElement;
   time: HTMLElement;
   waiting: boolean;
+  /** O que está escrito, em vigésimos de segundo. */
+  shown: number;
 }
 
 /** Globos de vida e fervor com as habilidades no meio, embaixo; a barra do chefe fica no alto. */
@@ -119,14 +121,17 @@ export class Hud {
     element.innerHTML = `<svg viewBox="0 0 32 32">${ICONS[ability]}</svg>`;
     element.append(el('i', 'slot-shade'), time);
     element.style.setProperty('--index', `${index}`);
-    this.slots.set(ability, { element, time, waiting: false });
+    this.slots.set(ability, { element, time, waiting: false, shown: -1 });
     this.panel.append(element);
   }
 
   /** Sombra que gira como um relógio e os segundos que faltam. */
   private showWait(slot: Slot, { left, total }: Wait): void {
     const waiting = left > 0;
-    if (waiting) {
+    // Vinte vezes por segundo bastam; a cada passo, o navegador repintaria a barra sem parar.
+    const ticks = Math.ceil(left * 20);
+    if (waiting && ticks !== slot.shown) {
+      slot.shown = ticks;
       slot.element.style.setProperty('--wait', (left / total).toFixed(3));
       const text = Math.max(0.1, left).toFixed(1).replace('.', ',');
       if (slot.time.textContent !== text) slot.time.textContent = text;
@@ -140,8 +145,8 @@ export class Hud {
 
   /** Reinicia uma animação CSS, mesmo que ela ainda esteja tocando. */
   private restart(element: HTMLElement, name: string): void {
+    // No quadro seguinte, para não obrigar o navegador a medir a tela no meio do golpe.
     element.classList.remove(name);
-    void element.offsetWidth;
-    element.classList.add(name);
+    requestAnimationFrame(() => element.classList.add(name));
   }
 }

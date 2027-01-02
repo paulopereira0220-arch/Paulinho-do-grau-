@@ -69,7 +69,7 @@ export class Puddle implements Projectile {
     const timing = { windup: 0, active: 1, recovery: 0 };
     return {
       attacker: this,
-      attack: { damage, posture: 0, hitStop: 0.04, range: width, top: -height, height, lunge: 0, ...timing },
+      attack: { damage, posture: 0, hitStop: 0.02, range: width, top: -height, height, lunge: 0, ...timing },
       strength: 'light',
       critical: false,
       direction: this.direction,

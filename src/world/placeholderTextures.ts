@@ -25,11 +25,11 @@ import { poseFrames } from '../enemies/spriteFrames';
 import { DUMMY_FRAME, DUMMY_POSES, drawDummy, type DummyFrame } from '../enemies/training-dummy/dummyArtist';
 import { HERO_FRAME, HERO_SHEET, heroFrame } from '../player/sprites/heroArt';
 import { drawGiantTree, GIANT_FRAME, GIANTS, paintFar, paintFog, paintMiddle, paintSky } from './graveyardArt';
-import { ENEMY_ART, enemySource, type EnemyArt } from '../enemies/sprites/enemyArt';
+import { ENEMY_ART, enemySource, type EnemyArt, type EnemyArtId } from '../enemies/sprites/enemyArt';
 import { victimParts, VICTIMS } from '../enemies/sprites/victimParts';
 import { demonParts } from '../enemies/sprites/demonParts';
 import { drawPose, frameOf } from '../enemies/sprites/rig';
-import { createFiendTextures, FIEND_ART, fiendParts } from '../enemies/fiend/fiendArt';
+import { createFiendTexture, FIEND_ART, fiendParts } from '../enemies/fiend/fiendArt';
 import {
   createWidowTextures,
   MELT_FRAMES,
@@ -56,9 +56,10 @@ import {
   PROP_FRAME,
   PROP_FRAMES,
 } from './propArt';
-import { createValeTextures } from './vale/valeArt';
-import { createVomitTextures } from './vomit/vomitArt';
-import type { RoomTheme } from './roomData';
+import { createValeProps, createValeTextures } from './vale/valeArt';
+import { createVomitProps, createVomitTextures } from './vomit/vomitArt';
+import type { Cast } from './cast';
+import { isValeTheme, isVomitTheme, type EnemyKind, type RoomTheme } from './roomData';
 import { CRYPT_STONE, FROST_STONE, GRAVEYARD_STONE, paintTiles } from './tileArt';
 import {
   CROW_FRAME,
@@ -226,25 +227,11 @@ const slashFrames = () =>
 const digitFrames = () =>
   Array.from({ length: 10 }, (_, digit) => ({ name: `${digit}`, draw: () => drawDigit(digit) }));
 
-export function createPlaceholderTextures(textures: Phaser.Textures.TextureManager): void {
+/** O que serve em qualquer mundo: o Paulinho, as espadas, os efeitos e os objetos das salas. */
+function createCommonTextures(textures: Phaser.Textures.TextureManager): void {
   createSwordTextures(textures);
-  createFiendTextures(textures);
+  createValeProps(textures);
   createShotTextures(textures);
-  createValeTextures(textures);
-  createVomitTextures(textures);
-  createWidowTextures(textures);
-  for (const kind of Object.keys(FIEND_ART) as FiendKind[]) addParts(textures, victimTexture(kind), fiendParts(kind));
-  addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
-  addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
-  addPixels(textures, tilesTexture('frost'), () => paintTiles(FROST_STONE));
-  addPixels(textures, tilesTexture('blood'), () => paintTiles(BLOOD_STONE));
-  addPixels(textures, TEXTURES.hallWall, paintHallWall);
-  addPixels(textures, TEXTURES.hallColumns, paintHallColumns);
-  addPixels(textures, TEXTURES.hallFloor, paintHallFloor);
-  addPixels(textures, TEXTURES.cryptWall, () => paintCryptWall(CRYPT));
-  addPixels(textures, TEXTURES.cryptColumns, () => paintCryptColumns(CRYPT));
-  addPixels(textures, TEXTURES.frostWall, () => paintCryptWall(FROST));
-  addPixels(textures, TEXTURES.frostColumns, () => paintCryptColumns(FROST));
   addSheet(
     textures,
     TEXTURES.props,
@@ -265,23 +252,8 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addSheet(textures, TEXTURES.flame, FLAME_FRAME, strip(FLAME_FRAMES, drawFlame));
   addPixels(textures, TEXTURES.spikes, drawSpikes);
   addPixels(textures, TEXTURES.water, drawWater);
-  addPixels(textures, TEXTURES.sky, paintSky);
-  addPixels(textures, TEXTURES.far, paintFar);
-  addPixels(textures, TEXTURES.middle, paintMiddle);
-  addPixels(textures, TEXTURES.clouds, paintClouds);
-  addPixels(textures, TEXTURES.bell, drawBell);
   addPixels(textures, TEXTURES.leaf, drawLeaf);
   addPixels(textures, TEXTURES.puff, drawPuff);
-  addSheet(textures, TEXTURES.tree, TREE_FRAME, grid(TREE_KINDS, TREE_SWAYS, drawTree), 6);
-  addSheet(textures, TEXTURES.giant, GIANT_FRAME, strip(GIANTS, drawGiantTree));
-  for (const theme of Object.keys(GRASS_LOOKS) as GrassTheme[])
-    addSheet(
-      textures,
-      grassTexture(theme),
-      GRASS_FRAME,
-      grid(GRASS_KINDS, GRASS_SWAYS, (kind, sway) => drawGrass(theme, kind, sway)),
-    );
-  addSheet(textures, TEXTURES.wisp, WISP_FRAME, strip(WISP_FRAMES, drawWisp));
   addSheet(textures, TEXTURES.crow, CROW_FRAME, crowFrames());
   addSheet(textures, TEXTURES.front, FRONT_FRAME, frontFrames());
   addPixels(textures, TEXTURES.fog, paintFog);
@@ -291,22 +263,8 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
   addSheet(textures, TEXTURES.slash, SLASH_FRAME, slashFrames());
   addSheet(textures, TEXTURES.digits, DIGIT_FRAME, digitFrames());
   addPixels(textures, TEXTURES.spark, drawSpark);
-  for (const [id, { rig, poses }] of Object.entries<EnemyArt>(ENEMY_ART)) {
-    addSheet(
-      textures,
-      enemyTexture(id),
-      frameOf(rig),
-      poseFrames(poses, (pose) => drawPose(enemySource(id), rig, pose)),
-      8,
-    );
-  }
-  addParts(textures, TEXTURES.demonParts, demonParts());
   addParts(textures, TEXTURES.heroParts, heroParts());
-  addParts(textures, WIDOW.parts, widowParts());
-  addParts(textures, WIDOW.skeleton, skeletonParts());
-  addSheet(textures, WIDOW.melt, HERO_FRAME, strip(MELT_FRAMES, meltedHero), 7);
   addPixels(textures, TEXTURES.heroArm, heroArm);
-  for (const id of VICTIMS) addParts(textures, victimTexture(id), victimParts(id));
   addSheet(textures, TEXTURES.geyser, GEYSER_FRAME, strip(GEYSER_FRAMES, drawGeyser));
   addSheet(textures, TEXTURES.blood, BLOOD_FRAME, bloodFrames());
   addTexture(textures, TEXTURES.groundShadow, 40, 7, paintGroundShadow);
@@ -316,4 +274,113 @@ export function createPlaceholderTextures(textures: Phaser.Textures.TextureManag
     paintGloom(ctx, texture);
     texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   });
+}
+
+type Textures = Phaser.Textures.TextureManager;
+
+/** Cenário de cada ambiente. */
+function createThemeTextures(textures: Textures, theme: RoomTheme): void {
+  if (theme in GRASS_LOOKS)
+    addSheet(
+      textures,
+      grassTexture(theme as GrassTheme),
+      GRASS_FRAME,
+      grid(GRASS_KINDS, GRASS_SWAYS, (kind, sway) => drawGrass(theme as GrassTheme, kind, sway)),
+    );
+  if (isValeTheme(theme)) return createValeTextures(textures, theme);
+  if (isVomitTheme(theme)) return createVomitTextures(textures, theme);
+  switch (theme) {
+    case 'graveyard':
+      addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
+      addPixels(textures, TEXTURES.sky, paintSky);
+      addPixels(textures, TEXTURES.far, paintFar);
+      addPixels(textures, TEXTURES.middle, paintMiddle);
+      addPixels(textures, TEXTURES.clouds, paintClouds);
+      addPixels(textures, TEXTURES.bell, drawBell);
+      addSheet(textures, TEXTURES.tree, TREE_FRAME, grid(TREE_KINDS, TREE_SWAYS, drawTree), 6);
+      addSheet(textures, TEXTURES.giant, GIANT_FRAME, strip(GIANTS, drawGiantTree));
+      addSheet(textures, TEXTURES.wisp, WISP_FRAME, strip(WISP_FRAMES, drawWisp));
+      break;
+    case 'crypt':
+      addPixels(textures, tilesTexture('crypt'), () => paintTiles(CRYPT_STONE));
+      addPixels(textures, TEXTURES.cryptWall, () => paintCryptWall(CRYPT));
+      addPixels(textures, TEXTURES.cryptColumns, () => paintCryptColumns(CRYPT));
+      break;
+    case 'frost':
+      addPixels(textures, tilesTexture('frost'), () => paintTiles(FROST_STONE));
+      addPixels(textures, TEXTURES.frostWall, () => paintCryptWall(FROST));
+      addPixels(textures, TEXTURES.frostColumns, () => paintCryptColumns(FROST));
+      break;
+    case 'blood':
+      addPixels(textures, tilesTexture('blood'), () => paintTiles(BLOOD_STONE));
+      addPixels(textures, TEXTURES.hallWall, paintHallWall);
+      addPixels(textures, TEXTURES.hallColumns, paintHallColumns);
+      addPixels(textures, TEXTURES.hallFloor, paintHallFloor);
+  }
+}
+
+/** Inimigos desenhados pelo dono que se mexem por partes inteiras (sprites/rig.ts). */
+function createRigTextures(textures: Textures, id: EnemyArtId): void {
+  const { rig, poses } = ENEMY_ART[id] as EnemyArt;
+  addSheet(
+    textures,
+    enemyTexture(id),
+    frameOf(rig),
+    poseFrames(poses, (pose) => drawPose(enemySource(id), rig, pose)),
+    8,
+  );
+  if ((VICTIMS as readonly string[]).includes(id)) addParts(textures, victimTexture(id), victimParts(id));
+}
+
+const RIGS: Partial<Record<EnemyKind, readonly EnemyArtId[]>> = {
+  imp: ['flailBrute', 'clubBrute'],
+  impFlying: ['heretic'],
+  shieldBearer: ['brownPikeman', 'blackPikeman'],
+  bellRinger: ['hornedDemon'],
+};
+
+function createEnemyTextures(textures: Textures, kind: EnemyKind): void {
+  for (const id of RIGS[kind] ?? []) createRigTextures(textures, id);
+  if (kind === 'bellRinger') {
+    addParts(textures, TEXTURES.demonParts, demonParts());
+  } else if (kind === 'widow') {
+    createWidowTextures(textures);
+    addParts(textures, WIDOW.parts, widowParts());
+    addParts(textures, WIDOW.skeleton, skeletonParts());
+    addSheet(textures, WIDOW.melt, HERO_FRAME, strip(MELT_FRAMES, meltedHero), 7);
+  } else if (kind in FIEND_ART) {
+    createFiendTexture(textures, kind as FiendKind);
+    addParts(textures, victimTexture(kind), fiendParts(kind as FiendKind));
+  }
+}
+
+/** O que já está na memória, por grupo, e as texturas de cada um. */
+const ready = new Map<string, string[]>();
+
+/**
+ * Deixa na memória só os desenhos que o mundo atual usa. Todos juntos passam de 160 MB, e o celular trava
+ * quando precisa trocar memória no meio do jogo.
+ */
+export function prepareTextures(textures: Textures, { themes, kinds }: Cast): void {
+  const groups = new Map<string, () => void>([
+    ['common', () => createCommonTextures(textures)],
+    // Serve para mais de um ambiente, por isso é um grupo só dele.
+    ...([...themes].some(isVomitTheme) ? [['vomitProps', () => createVomitProps(textures)] as const] : []),
+    ...[...themes].map((theme) => [theme, () => createThemeTextures(textures, theme)] as const),
+    ...[...kinds].map((kind) => [kind, () => createEnemyTextures(textures, kind)] as const),
+  ]);
+  for (const [name, keys] of ready) {
+    if (groups.has(name)) continue;
+    for (const key of keys) textures.remove(key);
+    ready.delete(name);
+  }
+  for (const [name, create] of groups) {
+    if (ready.has(name)) continue;
+    const before = new Set(textures.getTextureKeys());
+    create();
+    ready.set(
+      name,
+      textures.getTextureKeys().filter((key) => !before.has(key)),
+    );
+  }
 }

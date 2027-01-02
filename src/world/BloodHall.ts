@@ -3,6 +3,7 @@ import { HALL } from './bloodHallArt';
 import { TEXTURES } from './placeholderTextures';
 import { isSolid, roomPixelSize, TILE_SIZE, type RoomData } from './roomData';
 import type { Wind } from './scenery/Wind';
+import { snap } from '../core/pixelSnap';
 
 /** A parede anda um pouco mais devagar que as colunas, para dar fundura. */
 const WALL = 0.85;
@@ -44,9 +45,9 @@ export class BloodHall {
   update(scrollX: number, wind: Wind, _scrollY: number, player: { x: number; y: number }): void {
     const { width, zoom } = this.scene.cameras.main;
     const limit = Math.max(0, scrollX + width / zoom / 2 - this.wall.width / 2);
-    this.wall.tilePositionX = -Math.round(limit * (1 - WALL));
+    this.wall.tilePositionX = -snap(limit * (1 - WALL));
     const pulse = Math.sin(wind.seconds * 2.1);
-    this.glow.setPosition(Math.round(player.x), Math.round(player.y - 46)).setAlpha(0.42 + pulse * 0.06);
+    this.glow.setPosition(snap(player.x), snap(player.y - 46)).setAlpha(0.42 + pulse * 0.06);
     this.lights.forEach((light, i) => light.setAlpha(0.3 + Math.sin(wind.seconds * 1.7 + i * 2) * 0.08));
   }
 

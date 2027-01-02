@@ -5,6 +5,7 @@ import { TEXTURES } from '../placeholderTextures';
 import { flicker, frameAt } from '../scenery/ornament';
 import type { Wind } from '../scenery/Wind';
 import { VALE_PROPS, valeFrames, type ValeProp } from '../vale/valeArt';
+import { snap } from '../../core/pixelSnap';
 
 /** Cada pintura tem 1024 x 448 pontos e se repete de lado. `ground` é a linha do chão pintado. */
 export const PAINTED = { width: 1024, height: 448, ground: 392 } as const;
@@ -102,18 +103,18 @@ export abstract class PaintedBackdrop {
 
   update(scrollX: number, wind: Wind, scrollY: number): void {
     const up = scrollY - this.bottom;
-    const top = ({ up: rise, sink = 0 }: LayerMove) => GROUND_Y - PAINTED.ground - Math.round(up * rise) + sink;
+    const top = ({ up: rise, sink = 0 }: LayerMove) => GROUND_Y - PAINTED.ground - snap(up * rise) + sink;
     for (const { name, sprite } of this.sheets) {
       const move = this.moves[name]!;
       const alone = (move.drift ?? 0) * wind.seconds + (move.sway ?? 0) * wind.sway(200, 1.2);
-      sprite.tilePositionX = Math.round(scrollX * move.side + alone);
+      sprite.tilePositionX = snap(scrollX * move.side + alone);
       sprite.y = top(move);
     }
     for (const { sprite, factor, drift } of this.fog)
-      sprite.tilePositionX = Math.round(scrollX * factor + wind.seconds * drift);
+      sprite.tilePositionX = snap(scrollX * factor + wind.seconds * drift);
     for (const piece of this.pieces) {
       const move = this.moves[piece.layer]!;
-      const travel = piece.x - Math.round(scrollX * move.side) + MARGIN;
+      const travel = piece.x - snap(scrollX * move.side) + MARGIN;
       const x = Phaser.Math.Wrap(travel, 0, PAINTED.width) - MARGIN;
       const visible = x < this.width + MARGIN;
       for (const image of piece.images) image.setVisible(visible);

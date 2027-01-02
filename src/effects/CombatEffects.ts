@@ -9,6 +9,7 @@ import { viewOf } from '../core/GameCamera';
 import { Blood } from './Blood';
 import { DIGIT_FRAME } from './effectArt';
 import { RiftPipeline } from './RiftPipeline';
+import { snap } from '../core/pixelSnap';
 
 const VIOLET = 0x8a3ffc;
 const CRITICAL = 0xffd23e;
@@ -246,7 +247,7 @@ export class CombatEffects {
     number.digits.forEach((image, i) => {
       if (i >= number.text.length) return;
       image
-        .setPosition(Math.round(number.x + (i - (number.text.length - 1) / 2) * step), Math.round(number.y - rise))
+        .setPosition(snap(number.x + (i - (number.text.length - 1) / 2) * step), snap(number.y - rise))
         .setAlpha(progress > 0.7 ? 1 - (progress - 0.7) / 0.3 : 1);
       if (number.life <= 0) image.setVisible(false);
     });
@@ -258,7 +259,7 @@ export class CombatEffects {
     const { x, y, facing, range, seconds } = this.charge;
     this.charge.time += dt;
     const progress = Math.min(1, this.charge.time / seconds);
-    const from = Math.round(x + facing * 7);
+    const from = snap(x + facing * 7);
     const length = Math.round(range * Math.min(1, progress * 2.5));
     const left = facing === 1 ? from : from - length;
     this.graphics.fillStyle(0xffffff, 0.35 + progress * 0.6).fillRect(left, Math.round(y), length, 1);

@@ -9,6 +9,7 @@ import { FLAME_FRAMES, FLAMES, PROP_FRAME, type PropFrame } from './propArt';
 import { NestView } from './vale/NestView';
 import { FountainView } from './vomit/FountainView';
 import { isValeTheme, isVomitTheme, TILE_CHARS, TILE_SIZE, tileToWorld, type RoomData } from './roomData';
+import { snap } from '../core/pixelSnap';
 
 const CANDLE = 0xffd088;
 const MOTES = 3;
@@ -91,7 +92,7 @@ export class RoomProps {
     this.ashes.forEach((mote, i) => {
       if (!dropped) return;
       const t = this.time * 1.6 + (i * Math.PI * 2) / MOTES;
-      mote.setPosition(Math.round(dropped.x + Math.sin(t) * 9), Math.round(dropped.y - 20 + Math.cos(t * 1.3) * 7));
+      mote.setPosition(snap(dropped.x + Math.sin(t) * 9), snap(dropped.y - 20 + Math.cos(t * 1.3) * 7));
     });
   }
 

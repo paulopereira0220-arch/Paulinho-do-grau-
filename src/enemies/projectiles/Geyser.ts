@@ -35,7 +35,7 @@ export class Geyser implements Projectile {
     const reach = { range: width, top: -height, height, lunge: 0 };
     this.swing = {
       attacker: this,
-      attack: { damage, posture: 0, hitStop: 0.08, ...timing, ...reach },
+      attack: { damage, posture: 0, hitStop: 0.05, ...timing, ...reach },
       strength: 'heavy',
       critical: false,
       direction: 1,

@@ -7,9 +7,10 @@ import { TEXTURES, victimTexture } from '../../world/placeholderTextures';
 import type { EnemyParts, EnemyView } from '../Enemy';
 import { EnemyBars } from '../EnemyBars';
 import type { VictimPart } from '../sprites/victimParts';
-import { FIEND_ART, fiendFrame, fiendFrames, fiendParts, fiendTexture, hasAnimation } from './fiendArt';
+import { FIEND_ART, fiendFrame, fiendFrames, fiendParts, fiendScale, fiendTexture, hasAnimation } from './fiendArt';
 import type { Fiend } from './Fiend';
 import { LANDED } from './states/PounceState';
+import { snap } from '../../core/pixelSnap';
 
 const WARNING_SPEED = 32;
 const BACKLIGHT = 0.8;
@@ -26,6 +27,7 @@ const SCATTER: readonly { part: VictimPart; vx: number; vy: number; size: number
 
 /** Desenho dos monstros do Vale e do Vômito do Belzebu: quadros prontos, brasa de aviso, barrinhas e o corpo em pedaços. */
 export class FiendView implements EnemyView {
+  private readonly scale: number;
   private readonly image: Phaser.GameObjects.Image;
   private readonly glow: Phaser.GameObjects.Image;
   private readonly bars: EnemyBars;
@@ -50,6 +52,7 @@ export class FiendView implements EnemyView {
     private readonly stage: Pick<EnemyParts, 'bus' | 'solidAt'>,
   ) {
     const { atlas, backlight } = FIEND_ART[kind];
+    this.scale = fiendScale(kind);
     const origin = [atlas.originX / atlas.width, atlas.originY / atlas.height] as const;
     this.image = scene.add
       .image(fiend.x, fiend.y, fiendTexture(kind))
@@ -66,7 +69,7 @@ export class FiendView implements EnemyView {
         .image(0, 0, TEXTURES.glow)
         .setDepth(5.5)
         .setTint(backlight)
-        .setScale(3.4, 3)
+        .setScale(3.4 * this.scale, 3 * this.scale)
         .setBlendMode(Phaser.BlendModes.ADD);
     if (fiend.config.moves.some((move) => move.kind === 'burrow'))
       this.mound = scene.add.image(0, 0, TEXTURES.fiendShots, 'mound-0').setOrigin(0.5, 1).setDepth(9);
@@ -83,13 +86,13 @@ export class FiendView implements EnemyView {
       this.seenHits = fiend.hitCount;
       this.flash.trigger();
     }
-    const x = Math.round(Phaser.Math.Linear(fiend.previous.x, fiend.x, alpha));
-    const y = Math.round(Phaser.Math.Linear(fiend.previous.y, fiend.y, alpha));
+    const x = snap(Phaser.Math.Linear(fiend.previous.x, fiend.x, alpha));
+    const y = snap(Phaser.Math.Linear(fiend.previous.y, fiend.y, alpha));
     const shake = fiend.state === 'waking' ? Math.round(Math.sin(this.time * 70) * (1 + this.time * 2)) : 0;
     this.image
       .setFrame(this.pick())
       .setPosition(x + shake, y)
-      .setScale(fiend.facing, 1)
+      .setScale(fiend.facing * this.scale, this.scale)
       .setVisible(!fiend.isBuried && !this.grabbed && !this.wreck);
     this.backlight
       ?.setPosition(x, y - fiend.config.body.height * 0.55)
@@ -176,8 +179,8 @@ export class FiendView implements EnemyView {
       texture: victimTexture(this.kind),
       parts: fiendParts(this.kind),
       hip,
-      legs: atlas.originY - hip.y,
-      scale: 1,
+      legs: (atlas.originY - hip.y) * this.scale,
+      scale: this.scale,
       shape: this.fiend.grabShape,
     };
     return new GrabbedBody(this.scene, victim, this.stage.bus, this.stage.solidAt);
@@ -191,7 +194,7 @@ export class FiendView implements EnemyView {
     const { from, floor } = this.fallen;
     const frame = (this.dying / FALLING_PART) * fiendFrames(this.kind, 'death');
     const fall = Phaser.Math.Clamp((frame - plunge.from) / (plunge.to - plunge.from), 0, 1) ** 2;
-    this.image.setY(Math.round(from + (floor - (plunge.ground - atlas.originY) - from) * fall));
+    this.image.setY(snap(from + (floor - (plunge.ground - atlas.originY) * this.scale - from) * fall));
   }
 
   /** Explode em pedaços, ou toca a morte desenhada. No agarrão, o corpo já está despedaçado e só some. */
@@ -216,7 +219,7 @@ export class FiendView implements EnemyView {
         victimTexture(kind),
         fiendParts(kind),
         feet,
-        1,
+        this.scale,
         8.5,
         stage.bus,
         stage.solidAt,

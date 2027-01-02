@@ -28,7 +28,7 @@
     "top": -40,
     "height": 24,
     "lunge": 90,
-    "hitStop": 0.08
+    "hitStop": 0.05
   },
   "secondThrust": { "chance": 0.4, "windup": 0.34 },
   "bash": {
@@ -41,7 +41,7 @@
     "top": -44,
     "height": 40,
     "lunge": 0,
-    "hitStop": 0.08
+    "hitStop": 0.05
   },
   "bashRun": { "chance": 0.45, "near": 70, "far": 190, "speed": 200, "crashStun": 1.1 }
 }

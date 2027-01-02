@@ -38,7 +38,7 @@ export class AcidDrop implements Projectile {
     const timing = { windup: 0, active: 1, recovery: 0 };
     this.swing = {
       attacker: this,
-      attack: { damage, posture: 0, hitStop: 0.05, range: size, top: -size, height: size, lunge: 0, ...timing },
+      attack: { damage, posture: 0, hitStop: 0.03, range: size, top: -size, height: size, lunge: 0, ...timing },
       strength: 'light',
       critical: false,
       direction: 1,

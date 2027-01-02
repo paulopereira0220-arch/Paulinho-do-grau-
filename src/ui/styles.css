@@ -1182,7 +1182,7 @@ body {
   border-radius: 50% 50% 50% 50% / 75% 75% 30% 30%;
   background: linear-gradient(var(--gore), var(--wet) 70%, #ffd0c4);
   opacity: 0;
-  animation: blood-fall 1.9s infinite cubic-bezier(0.6, 0, 1, 0.7);
+  animation: blood-fall 1.9s 3 cubic-bezier(0.6, 0, 1, 0.7);
 }
 @keyframes blood-fall {
   0% {

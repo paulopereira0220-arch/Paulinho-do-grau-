@@ -41,7 +41,7 @@ export class Shockwave implements Projectile {
         top: -height,
         height,
         lunge: 0,
-        hitStop: 0.08,
+        hitStop: 0.05,
       },
       strength: 'heavy',
       critical: false,

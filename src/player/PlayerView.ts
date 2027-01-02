@@ -12,6 +12,7 @@ import type { PlayerAction } from './PlayerCombat';
 import { HeldSword } from './HeldSword';
 import { HERO_ACTIONS, HERO_ANIMATIONS, HERO_FRAME, SPECIAL_POSES } from './sprites/heroArt';
 import type { PlayerStateName } from './states/types';
+import { snap } from '../core/pixelSnap';
 
 const TRAIL_TINT = 0x8a4cff;
 type TimedAnimation = keyof typeof playerViewConfig.animations;
@@ -106,7 +107,7 @@ export class PlayerView {
     this.stretch = smooth(this.stretch, 1, playerViewConfig.squashTime, dt);
     const { frame, shift } = this.pickFrame();
     const alpha = this.blink > 0 && Math.floor(this.blink * 16) % 2 ? 0.35 : 1;
-    const place = { x: Math.round(x) + shift * facing, y: Math.round(y), facing, stretch: this.stretch };
+    const place = { x: snap(x) + shift * facing, y: snap(y), facing, stretch: this.stretch };
     this.image
       .setFrame(`${frame}`)
       .setPosition(place.x, place.y)

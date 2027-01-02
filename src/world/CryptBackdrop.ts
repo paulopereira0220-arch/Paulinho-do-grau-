@@ -3,6 +3,7 @@ import { viewOf } from '../core/GameCamera';
 import { TEXTURES } from './placeholderTextures';
 import { CRYPT_SIZE } from './cryptArt';
 import type { Wind } from './scenery/Wind';
+import { snap } from '../core/pixelSnap';
 
 const WALL = 0.3;
 const COLUMNS = 0.55;
@@ -52,11 +53,11 @@ export class CryptBackdrop {
       [this.wall, WALL],
       [this.columns, COLUMNS],
     ] as const) {
-      sprite.tilePositionX = Math.round(scrollX * factor);
-      sprite.tilePositionY = Math.round(up * factor) - FLOOR_Y + CRYPT_SIZE.height;
+      sprite.tilePositionX = snap(scrollX * factor);
+      sprite.tilePositionY = snap(up * factor) - FLOOR_Y + CRYPT_SIZE.height;
     }
     for (const { sprite, factor, drift } of this.fog) {
-      sprite.tilePositionX = Math.round(scrollX * factor + wind.seconds * drift);
+      sprite.tilePositionX = snap(scrollX * factor + wind.seconds * drift);
     }
   }
 

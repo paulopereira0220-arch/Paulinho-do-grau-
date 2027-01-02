@@ -3,6 +3,7 @@ import { effectsConfig } from '../data';
 import { TEXTURES } from '../world/placeholderTextures';
 import { TILE_SIZE } from '../world/roomData';
 import { BLOOD_FRAME, DROP_KINDS, GIBS, SMEAR_KINDS, STAIN_KINDS } from './bloodArt';
+import { snap } from '../core/pixelSnap';
 
 const GRAVITY = 720;
 const config = effectsConfig.blood;
@@ -119,7 +120,7 @@ export class Blood {
     drop.vy += GRAVITY * dt;
     drop.x += drop.vx * dt;
     drop.y += drop.vy * dt;
-    drop.image.setPosition(Math.round(drop.x), Math.round(drop.y));
+    drop.image.setPosition(snap(drop.x), snap(drop.y));
     if (!this.solidAt(drop.x, drop.y)) return;
     drop.alive = false;
     drop.image.setVisible(false);
@@ -150,7 +151,7 @@ export class Blood {
       gib.vx *= 0.55;
       gib.spin *= 0.5;
     }
-    gib.image.setPosition(Math.round(gib.x), Math.round(gib.y));
+    gib.image.setPosition(snap(gib.x), snap(gib.y));
   }
 
   private splashFloor(x: number, y: number): void {

@@ -3,6 +3,7 @@ import { cameraConfig } from '../../data';
 import { TEXTURES } from '../placeholderTextures';
 import { FRONT_FRAME, FRONT_SWAYS, swayFrame, type FrontKind } from './livingArt';
 import type { Wind } from './Wind';
+import { snap } from '../../core/pixelSnap';
 
 const FACTOR = 1.45;
 const DEPTH = 42;
@@ -47,7 +48,7 @@ export class Foreground {
     this.front.forEach((image, i) => {
       const slot = first + i;
       const kind = ORDER[(((slot * 7) % ORDER.length) + ORDER.length) % ORDER.length]!;
-      const x = Math.round(slot * SPACING - travel + ((slot * 53) % 40));
+      const x = snap(slot * SPACING - travel + ((slot * 53) % 40));
       image.setPosition(x, base).setFrame(`${kind}-${swayFrame(wind.sway(slot * 60, 2.6), FRONT_SWAYS)}`);
     });
   }

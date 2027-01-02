@@ -14,7 +14,7 @@ const attackOf = (damage: number, size: number): AttackConfig => ({
   top: 0,
   height: size,
   lunge: 0,
-  hitStop: 0.05,
+  hitStop: 0.03,
 });
 
 /** Bola de fogo, caveira ou ácido. As garras a destroem, e o aparo a devolve para quem atirou. */

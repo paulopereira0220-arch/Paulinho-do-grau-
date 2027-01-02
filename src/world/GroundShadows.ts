@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { TEXTURES } from './placeholderTextures';
 import { isSolidAt, TILE_SIZE, type RoomData } from './roomData';
+import { snap } from '../core/pixelSnap';
 
 /** Distância do chão em que a sombra some. */
 const REACH = 130;
@@ -33,7 +34,7 @@ export class GroundShadows {
       const closeness = 1 - (floor - caster.y) / REACH;
       // A luz vem da esquerda: a sombra puxa um pouco para a direita.
       image
-        .setPosition(Math.round(caster.x + 3), floor + 1)
+        .setPosition(snap(caster.x + 3), floor + 1)
         .setScale((caster.width / image.width) * (0.5 + closeness * 0.5), 1)
         .setAlpha(0.25 + closeness * 0.65);
     });

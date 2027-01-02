@@ -205,7 +205,7 @@ export class Specials {
       this.system.strike(
         {
           attacker: owner,
-          attack: { ...attack, hitStop: 0.05 },
+          attack: { ...attack, hitStop: 0.03 },
           strength: 'dimensional',
           critical: false,
           direction: direction.side,

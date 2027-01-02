@@ -200,7 +200,7 @@ Cada acerto das garras dá 8 de fervor.
 - **Corte:** uma fenda horizontal de 120 px rasga a tela à frente. Atinge todos no caminho e **ignora escudos**.
 - **Dano:** 30 de base, sempre **crítico (x2) = 60**. Causa também muito dano de postura.
 - **Recuperação de 0,40 s**, que o dash só cancela na segunda metade. É forte, mas errar custa caro.
-- **Visual:** fenda violeta com borda branca, o cenário se desloca alguns pixels ao longo do corte e volta ao lugar, hit stop de 0,14 s. Deve ser o momento mais impressionante do combate.
+- **Visual:** fenda violeta com borda branca, o cenário se desloca alguns pixels ao longo do corte e volta ao lugar, hit stop de 0,08 s (era 0,14; o dono sentiu como travadinha). Deve ser o momento mais impressionante do combate.
 - Pode ser usado no ar: ele flutua durante a preparação e não ganha altura, para não substituir o pulo duplo.
 
 **Sistema de crítico**
@@ -214,7 +214,7 @@ Cada acerto das garras dá 8 de fervor.
 - **Cancelamentos:** dash cancela a recuperação das garras, mas não a preparação.
 - **Aparo com as garras:** janela de 0,15 s. Se acertar, atordoa o inimigo e garante um contra-ataque crítico. Se errar, 0,35 s de vulnerabilidade.
 - **Postura:** inimigos têm barra de postura. Quando zera, podem ser executados com um golpe especial.
-- **Peso:** hit stop de 0,05 s (golpe normal) e 0,10 s (golpe forte), recuo, flash branco, partículas e tremor de câmera leve e desligável.
+- **Peso:** hit stop de 0,03 s (golpe normal) e 0,06 s (golpe forte), recuo, flash branco, partículas e tremor de câmera leve e desligável.
 - **Dano recebido:** 0,8 s de invencibilidade.
 
 ### Recursos

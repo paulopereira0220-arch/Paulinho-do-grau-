@@ -16,6 +16,7 @@ import { TEXTURES } from '../world/placeholderTextures';
 import { BrokenBody } from './BrokenBody';
 import { POUR, SCREAM_AT } from './meltTimes';
 import { holdEquipped, type DeathScene, type Holder } from './deathScene';
+import { snap } from '../core/pixelSnap';
 
 /** Passos da cena, em segundos depois que as veias de ouro o prendem. */
 const BIND_TIME = 0.4;
@@ -129,7 +130,7 @@ export class Melting implements DeathScene {
     this.sword.moveTo(place);
     this.flesh
       .setFrame(`${Math.round(melted * (MELT_FRAMES - 1))}`)
-      .setPosition(Math.round(place.x), Math.round(place.y))
+      .setPosition(snap(place.x), snap(place.y))
       .setScale(place.facing, 1)
       .setRotation(place.rotation)
       .setVisible(melted < 1);
@@ -158,7 +159,7 @@ export class Melting implements DeathScene {
     const show = (image: Phaser.GameObjects.Image, frame: string, visible: boolean) =>
       image
         .setFrame(frame)
-        .setPosition(Math.round(holder.x), Math.round(holder.y))
+        .setPosition(snap(holder.x), snap(holder.y))
         .setScale(holder.facing * WIDOW_ART.scale, WIDOW_ART.scale)
         .setVisible(visible);
     // As veias sobem, apertam e depois voltam para o chão.

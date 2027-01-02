@@ -6,6 +6,7 @@ import type { Strike } from '../weapons/Specials';
 import { SHOP_TEXTURES } from '../weapons/swordArt';
 import { swordById } from '../weapons/swords';
 import { TEXTURES } from '../world/placeholderTextures';
+import { snap } from '../core/pixelSnap';
 
 type Image = Phaser.GameObjects.Image;
 type Place = { x: number; y: number };
@@ -140,7 +141,7 @@ export class SpecialsView {
         draw: (age, { x, y }) => {
           const grown = spring(age / 0.16) * fade(age);
           image
-            .setPosition(Math.round(x), Math.round(y) + 2)
+            .setPosition(snap(x), snap(y) + 2)
             .setScale(size * facing * (0.55 + 0.45 * Math.min(1, grown)), Math.max(0.01, size * grown))
             .setRotation(Math.sin(age * 15 + index) * sway);
         },

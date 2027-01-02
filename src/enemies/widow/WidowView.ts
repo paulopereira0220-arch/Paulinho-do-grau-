@@ -20,6 +20,7 @@ import {
   type WidowFx,
   type WidowPart,
 } from './widowArt';
+import { snap } from '../../core/pixelSnap';
 
 const { scale: SCALE, height: HEIGHT } = WIDOW_ART;
 /** Por cima do cabelo: mais alto, ficaria atrás da barra do chefe. */
@@ -106,8 +107,8 @@ export class WidowView implements EnemyView {
       this.seenHits = widow.hitCount;
       this.flash.trigger();
     }
-    const x = Math.round(Phaser.Math.Linear(widow.previous.x, widow.x, alpha));
-    const y = Math.round(Phaser.Math.Linear(widow.previous.y, widow.y, alpha));
+    const x = snap(Phaser.Math.Linear(widow.previous.x, widow.x, alpha));
+    const y = snap(Phaser.Math.Linear(widow.previous.y, widow.y, alpha));
     if (widow.state === 'dying') return this.die(dt, x, y);
 
     const [target, pace] = this.posture();
