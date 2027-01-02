@@ -1,7 +1,7 @@
 import type { InputManager } from '../input/InputManager';
 import type { EventBus } from './EventBus';
 
-export type PauseReason = 'menu' | 'map' | 'hero' | 'talk' | 'blessing' | 'portrait';
+export type PauseReason = 'menu' | 'map' | 'hero' | 'talk' | 'blessing' | 'portrait' | 'film';
 
 /** O jogo fica parado enquanto existir pelo menos um motivo. */
 export class PauseController {

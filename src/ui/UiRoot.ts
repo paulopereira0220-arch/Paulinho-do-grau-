@@ -8,6 +8,7 @@ import { HeroScreen, type HeroTab } from './hero/HeroScreen';
 import { Hud } from './Hud';
 import { MapScreen } from './MapScreen';
 import { PauseScreen } from './PauseScreen';
+import { FilmPlayer } from './film/FilmPlayer';
 import { TalkPanel } from './talk/TalkPanel';
 import { swordById } from '../weapons/swords';
 import { TitleScreen, type TitleCallbacks } from './TitleScreen';
@@ -36,6 +37,7 @@ export class UiRoot {
   private readonly hero: HeroScreen;
   private readonly blessing: BlessingScreen;
   private readonly talk: TalkPanel;
+  private readonly film: FilmPlayer;
   private readonly bagButton = el('button', 'pause-button bag-button');
   /** Nome do golpe especial, que aparece quando ele sai. */
   private readonly special = el('p', 'special-name');
@@ -59,6 +61,7 @@ export class UiRoot {
     this.hero = new HeroScreen(services, () => this.closeHero());
     this.blessing = new BlessingScreen(services);
     this.talk = new TalkPanel(services);
+    this.film = new FilmPlayer(services);
     this.title = new TitleScreen(bus, { ...callbacks, onHero: (tab) => this.openHero(tab) });
     this.pauseScreen = new PauseScreen({
       onResume: () => pause.set('menu', false),
@@ -99,6 +102,7 @@ export class UiRoot {
       this.hero.element,
       this.blessing.element,
       this.talk.element,
+      this.film.element,
       this.toast,
       rotate,
     );
@@ -118,6 +122,8 @@ export class UiRoot {
       if (this.mode === 'game') this.blessing.open(shrine, choices);
     });
     bus.on('npc:talk', ({ lines }) => this.talk.open(lines));
+    bus.on('film:prepare', ({ film }) => void this.film.prepare(film).catch(() => undefined));
+    bus.on('film:play', ({ film }) => this.film.open(film));
     bus.on('relic:taken', ({ health }) => this.showToast(`Coração do santo: vida máxima ${health}`));
     bus.on('notice', ({ text }) => this.showToast(text));
     bus.on('horde:wave', ({ wave, total }) => this.showToast(`Horda ${wave} de ${total}`));
@@ -132,6 +138,10 @@ export class UiRoot {
     bus.on('room:unknown', ({ roomId }) => this.showToast(`A sala "${roomId}" não existe`));
     bus.on('input:pressed', ({ action }) => {
       if (pause.has('portrait')) return;
+      if (this.film.isOpen) {
+        this.film.askToSkip();
+        return;
+      }
       if (this.hero.isOpen) {
         if (action === 'pause') this.closeHero();
       } else if (this.blessing.isOpen) this.blessing.handle(action);
@@ -173,6 +183,7 @@ export class UiRoot {
     this.hero.close();
     this.blessing.close();
     this.talk.close();
+    this.film.close();
     this.endCinema();
     if (mode === 'title') this.title.open();
     else this.title.close();

@@ -4,7 +4,7 @@ import type { LordState } from './types';
 /** A barra volta a encher nesta parte da transformação. */
 const REFILL_FROM = 0.45;
 
-/** Sangra, fala, e a mosca rompe a pele dele. Nada o fere até o fim; quem sai daqui é a segunda forma. */
+/** Sangra, fala, passa o filme do dono, e a mosca rompe a pele dele. Nada o fere até o fim; quem sai daqui é a segunda forma. */
 export const ChangeState: LordState<BeelzebubMan> = {
   name: 'change',
   enter(lord) {
@@ -19,7 +19,7 @@ export const ChangeState: LordState<BeelzebubMan> = {
     lord.parts.bus.emit('enemy:roar', { x: lord.x, y: lord.y });
   },
   update(lord, dt) {
-    const { speakAt, startAt, time, burstAt, push } = lord.change;
+    const { speakAt, filmAt, startAt, time, burstAt, push } = lord.change;
     const { bus, player } = lord.parts;
     const now = lord.timeInState();
     lord.motor.walk(0, dt);
@@ -27,8 +27,13 @@ export const ChangeState: LordState<BeelzebubMan> = {
       lord.step = 1;
       bus.emit('boss:speak', { boss: 'beelzebub', scene: 'change' });
     }
-    if (lord.step === 1 && now >= startAt + burstAt) {
+    // A conversa e o filme param o jogo: cada um só começa quando o anterior acaba.
+    if (lord.step === 1 && now >= filmAt) {
       lord.step = 2;
+      bus.emit('film:play', { film: 'metamorphosis' });
+    }
+    if (lord.step === 2 && now >= startAt + burstAt) {
+      lord.step = 3;
       bus.emit('enemy:roar', { x: lord.x, y: lord.y });
       bus.emit('enemy:slam', { x: lord.x, y: lord.y, small: false });
       player.yank?.((Math.sign(player.x - lord.x) || -1) * push);

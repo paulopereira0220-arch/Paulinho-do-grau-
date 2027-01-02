@@ -24,7 +24,8 @@ function serviceWorkerManifest(): Plugin {
     closeBundle() {
       const files = listFiles(outDir)
         .map((path) => relative(outDir, path).replaceAll('\\', '/'))
-        .filter((path) => path !== 'sw.js' && !/\.(md|txt)$/.test(path));
+        // Os filmes só baixam na hora da luta (public/sw.js os guarda depois disso).
+        .filter((path) => path !== 'sw.js' && !/\.(md|txt|mp4|webm)$/.test(path));
       const target = join(outDir, 'sw.js');
       const source = readFileSync(target, 'utf8')
         .replace('__CACHE_VERSION__', `${pkg.version}-${build}-${Date.now()}`)

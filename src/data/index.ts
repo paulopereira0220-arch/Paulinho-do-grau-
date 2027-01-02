@@ -477,11 +477,19 @@ const beelzebubForm = obj({
   /** Chega até o Paulinho caído, para a cena da morte. */
   devour: obj({ speed: num(1), reach: num(1), maxTime: num(0.1) }),
   /**
-   * A transformação. Com a vida em `below` nada mais o fere: ele fala em `speakAt`, começa a mudar em `startAt`, leva `time`,
+   * A transformação. Com a vida em `below` nada mais o fere: ele fala em `speakAt`, passa o filme em `filmAt`, começa a mudar em `startAt`, leva `time`,
    * e a mosca rompe o corpo em `burstAt`, empurrando o Paulinho com a força `push`. null = já é a última forma.
    */
   change: nullable(
-    obj({ below: num(0, 1), speakAt: num(0), startAt: num(0), time: num(0.1), burstAt: num(0), push: num(0) }),
+    obj({
+      below: num(0, 1),
+      speakAt: num(0),
+      filmAt: num(0),
+      startAt: num(0),
+      time: num(0.1),
+      burstAt: num(0),
+      push: num(0),
+    }),
   ),
 });
 const beelzebubSchema = obj({ man: beelzebubForm, fly: beelzebubForm });

@@ -16,6 +16,8 @@ const TYPES = {
   '.css': 'text/css',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.webmanifest': 'application/manifest+json',
 };
 
@@ -955,6 +957,16 @@ async function hearBoss(phone) {
   return voices;
 }
 
+/** A cutscene do dono passa inteira, e a luta espera por ela. */
+async function watchFilm(phone) {
+  const film = phone.page.locator('.film');
+  check('a cutscene começa depois da fala', await phone.waitFor(() => film.isVisible(), 6000));
+  const time = () => phone.page.locator('.film-video').evaluate((video) => video.currentTime);
+  check('e o vídeo anda', await phone.waitFor(async () => (await time()) > 4, 15000), `${await time()} s`);
+  await phone.shot('52-cutscene');
+  check('e termina sozinha', await phone.waitFor(async () => !(await film.isVisible()), 20000), `${await time()} s`);
+}
+
 /** O Belzebu inteiro, com vida infinita: a conversa, a primeira forma, a transformação, a mosca e o portal. */
 async function beelzebub() {
   const phone = await openSave(AT_THE_FOUNTAIN);
@@ -980,6 +992,7 @@ async function beelzebub() {
       await phone.wait(1000);
       await phone.shot('52-belzebu-muda');
       await hearBoss(phone);
+      await watchFilm(phone);
       await phone.wait(3300);
       await phone.shot('53-belzebu-mosca');
     }

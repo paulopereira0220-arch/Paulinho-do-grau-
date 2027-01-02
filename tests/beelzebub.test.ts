@@ -89,8 +89,10 @@ describe('Belzebu, primeira forma', () => {
     expect(Math.min(off(), Math.PI * 2 - off())).toBeLessThanOrEqual(Math.min(before, Math.PI * 2 - before) + 0.05);
   });
 
-  it('não morre: no fim da vida fala, muda de forma e a barra enche de novo', () => {
-    const { lord, said, until, step } = faceMan(200, ['combo']);
+  it('não morre: no fim da vida fala, passa o filme, muda de forma e a barra enche de novo', () => {
+    const { lord, said, until, step, bus } = faceMan(200, ['combo']);
+    const films: string[] = [];
+    bus.on('film:play', ({ film }) => films.push(film));
     lord.takeHit(blow(99999));
     expect(lord.health.current).toBeCloseTo(MAN.maxHealth * MAN.change!.below);
     step();
@@ -98,6 +100,9 @@ describe('Belzebu, primeira forma', () => {
     expect(lord.takeHit(blow(50))).toBe('ignored');
     until(() => said.length > 0, 2);
     expect(said).toEqual(['change']);
+    expect(films).toEqual([]);
+    until(() => films.length > 0, 1);
+    expect(lord.changed).toBe(0);
     const low = lord.health.current;
     until(() => lord.health.current > low * 3, 5);
     until(() => lord.isGone, 3);

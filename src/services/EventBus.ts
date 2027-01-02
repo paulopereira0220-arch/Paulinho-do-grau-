@@ -13,6 +13,9 @@ interface Place {
 }
 
 /** Todos os eventos do jogo e o que cada um carrega. */
+/** Filmes que passam no meio do jogo (ui/film). */
+export type FilmId = 'metamorphosis';
+
 export interface GameEvents {
   'input:pressed': { action: Action };
   'input:device': { device: InputDevice };
@@ -143,6 +146,10 @@ export interface GameEvents {
   'enemy:buzz': undefined;
   /** O chefe vai falar: a sala escolhe as falas. */
   'boss:speak': { boss: string; scene: BossScene };
+  /** O filme vai passar daqui a pouco: já pode baixar. */
+  'film:prepare': { film: FilmId };
+  /** Passa o filme em tela cheia. A luta espera. */
+  'film:play': { film: FilmId };
   /** A câmera fica no chefe por este tempo. */
   'boss:focus': { seconds: number };
   'enemy:laugh': undefined;

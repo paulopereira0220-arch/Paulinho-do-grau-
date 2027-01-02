@@ -17,11 +17,24 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key.startsWith('paulinho-') && key !== CACHE).map((key) => caches.delete(key))),
+        Promise.all(
+          keys.filter((key) => key.startsWith('paulinho-') && key !== CACHE).map((key) => caches.delete(key)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
 });
+
+/** Filme não vem na instalação, para o jogo abrir rápido. Depois da primeira vez fica guardado e passa sem internet. */
+async function keepFilm(request, response) {
+  if (response.status === 200 && /\.(mp4|webm)$/.test(new URL(request.url).pathname)) {
+    const copy = response.clone();
+    const cache = await caches.open(CACHE);
+    // Sem espaço no celular, só não guarda.
+    cache.put(request, copy).catch(() => {});
+  }
+  return response;
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -32,5 +45,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request.url, { cache: 'no-store' }).catch(() => caches.match('./')));
     return;
   }
-  event.respondWith(caches.match(request).then((cached) => cached ?? fetch(request)));
+  event.respondWith(
+    caches.match(request).then((cached) => cached ?? fetch(request).then((fresh) => keepFilm(request, fresh))),
+  );
 });
