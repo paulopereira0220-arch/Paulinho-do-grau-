@@ -6,8 +6,18 @@ import { Backdrop } from '../Backdrop';
 import { BloodHall } from '../BloodHall';
 import { CryptBackdrop } from '../CryptBackdrop';
 import { TEXTURES } from '../placeholderTextures';
-import { isOutdoors, isValeTheme, isVomitTheme, roomPixelSize, type RoomData, type RoomTheme } from '../roomData';
+import {
+  isInfernoTheme,
+  isOutdoors,
+  isPaintedTheme,
+  isValeTheme,
+  isVomitTheme,
+  roomPixelSize,
+  type RoomData,
+  type RoomTheme,
+} from '../roomData';
 import { ValeBackdrop } from '../vale/ValeBackdrop';
+import { InfernoBackdrop } from '../inferno/InfernoBackdrop';
 import { VomitBackdrop } from '../vomit/VomitBackdrop';
 import { Ambience } from './Ambience';
 import { Crows } from './Crows';
@@ -53,10 +63,14 @@ const FALLING: Record<
   },
   belfry: { texture: TEXTURES.spark, tints: [0xd83a50, 0x7c8474, 0xffb060], speed: 0.14, fall: 0.5, pace: 1.6 },
   fountain: { texture: TEXTURES.spark, tints: [0xff3018, 0xff7a30, 0xa01010], speed: 0.12, fall: -0.8, pace: 2.8 },
+  // No Inferno Absoluto chove cinza no portão, e as brasas sobem da lava e do chão do salão.
+  gate: { texture: TEXTURES.spark, tints: [0x8a8084, 0xff5030, 0x5c5054], speed: 0.6, fall: 0.9, pace: 2.4 },
+  lava: { texture: TEXTURES.spark, tints: [0xffd060, 0xff8020, 0xff4010], speed: 0.16, fall: -1.3, pace: 4.2 },
+  throne: { texture: TEXTURES.spark, tints: [0xff3060, 0xff80a0, 0xc01030], speed: 0.1, fall: -0.7, pace: 2.6 },
 };
 const RISING_FROM = 130;
 
-type RoomBackdrop = Backdrop | CryptBackdrop | BloodHall | ValeBackdrop | VomitBackdrop;
+type RoomBackdrop = Backdrop | CryptBackdrop | BloodHall | ValeBackdrop | VomitBackdrop | InfernoBackdrop;
 
 /** Junta tudo o que se mexe no cenário. É só desenho: nada aqui muda as regras do jogo. */
 export class LivingScenery {
@@ -87,8 +101,8 @@ export class LivingScenery {
     const { texture, tints, speed, fall, life = 6000 } = FALLING[room.theme];
     // Só há luz perto do Paulinho; o resto do cenário cai no breu. Os personagens ficam por cima, com as cores cheias.
     const { scale } = sceneryConfig.gloom;
-    const strength =
-      sceneryConfig.gloom[isValeTheme(room.theme) ? 'vale' : isVomitTheme(room.theme) ? 'vomit' : 'strength'];
+    const world = isValeTheme(room.theme) ? 'vale' : isVomitTheme(room.theme) ? 'vomit' : 'inferno';
+    const strength = sceneryConfig.gloom[isPaintedTheme(room.theme) ? world : 'strength'];
     this.gloom = scene.add.image(0, 0, TEXTURES.gloom).setScale(scale).setAlpha(strength).setDepth(7.5);
     // Atrás e na frente do personagem, para dar profundidade.
     this.leaves = [
@@ -147,6 +161,7 @@ export class LivingScenery {
     const bottom = roomPixelSize(this.room).height + cameraConfig.bottomMargin - cameraConfig.viewHeight;
     if (isValeTheme(theme)) return new ValeBackdrop(this.scene, theme, bottom);
     if (isVomitTheme(theme)) return new VomitBackdrop(this.scene, theme, bottom);
+    if (isInfernoTheme(theme)) return new InfernoBackdrop(this.scene, theme, bottom);
     return new CryptBackdrop(this.scene, theme, bottom);
   }
 }

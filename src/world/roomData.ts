@@ -2,7 +2,7 @@ import { ABILITIES } from '../abilities/abilities';
 import { bool, DataError, list, nullable, num, obj, oneOf, str, type Parsed } from '../data/schema';
 
 export const TILE_SIZE = 16;
-/** Desenho de cada sala: um caractere por tile. Espinhos ferem; água é só enfeite. */
+/** Desenho de cada sala: um caractere por tile. Espinhos ferem (na caverna do Inferno eles são lava); água é só enfeite. */
 export const TILE_CHARS = { empty: '.', solid: '#', spikes: '^', water: '~' } as const;
 
 export const ENEMY_KINDS = [
@@ -36,6 +36,9 @@ export const ROOM_THEMES = [
   'terrace',
   'belfry',
   'fountain',
+  'gate',
+  'lava',
+  'throne',
 ] as const;
 export type RoomTheme = (typeof ROOM_THEMES)[number];
 /** Ambientes do Vale do Enxofre: floresta, caverna de cera e pântano dos gigantes. Desenhos em vale/. */
@@ -48,8 +51,14 @@ export const VOMIT_THEMES = ['terrace', 'belfry', 'fountain'] as const satisfies
 export type VomitTheme = (typeof VOMIT_THEMES)[number];
 export const isVomitTheme = (theme: RoomTheme): theme is VomitTheme =>
   (VOMIT_THEMES as readonly RoomTheme[]).includes(theme);
+/** Ambientes do Inferno Absoluto: portão das caveiras, caverna de lava e salão do trono. Desenhos em inferno/. */
+export const INFERNO_THEMES = ['gate', 'lava', 'throne'] as const satisfies readonly RoomTheme[];
+export type InfernoTheme = (typeof INFERNO_THEMES)[number];
+export const isInfernoTheme = (theme: RoomTheme): theme is InfernoTheme =>
+  (INFERNO_THEMES as readonly RoomTheme[]).includes(theme);
 /** Ambientes com pedra e fundo pintados em folhas grandes. */
-export const isPaintedTheme = (theme: RoomTheme): boolean => isValeTheme(theme) || isVomitTheme(theme);
+export const isPaintedTheme = (theme: RoomTheme): boolean =>
+  isValeTheme(theme) || isVomitTheme(theme) || isInfernoTheme(theme);
 /** Ambientes a céu aberto: o alto da sala é o céu, e há corvos e silhuetas na frente. */
 export const isOutdoors = (theme: RoomTheme): boolean =>
   theme === 'graveyard' || theme === 'swamp' || theme === 'titans' || theme === 'terrace';
@@ -68,6 +77,7 @@ export const PROP_KINDS = [
   'web',
   'eggs',
   'fountain',
+  'throne',
 ] as const;
 export type PropKind = (typeof PROP_KINDS)[number];
 

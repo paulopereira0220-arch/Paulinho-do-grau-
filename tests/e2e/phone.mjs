@@ -1,6 +1,6 @@
 // Abre o jogo já compilado em um navegador com tamanho de celular e joga com toques simulados.
 // Uso: npm run build && npm run test:phone
-// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, locks, arena, werewolf, bat, minotaur, melted, beelzebub, hellPortal, feasted)
+// Para rodar só uma parte: npm run test:phone -- fight (ou controls, journey, keyboard, arenas, world, danger, boss, portal, horde, grab, devour, tower, shop, specials, vale, butchery, tombs, widow, widowPortal, vomit, vomitRooms, inferno, infernoRooms, lava, locks, arena, werewolf, bat, minotaur, melted, beelzebub, hellPortal, feasted)
 // Precisa do Playwright, que já vem no ambiente do Claude Code na nuvem (não é dependência do jogo).
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -891,6 +891,71 @@ async function vomit() {
   await phone.shot('47-mapa-do-vomito');
 }
 
+const IN_HELL = {
+  ...IN_THE_VOMIT,
+  world: 'Inferno Absoluto',
+  flags: [...FREED, 'belzebu-derrotado', 'mundo-vencido:vomit'],
+};
+
+/** O último mundo: entrar pela escolha de mundo, descansar no altar, atravessar o portão e ver o mapa. */
+async function inferno() {
+  const phone = await openSave({ ...IN_HELL, roomId: 'I1', altarRoomId: 'I1', camps: ['S8', 'V8', 'B7'] });
+  check('o Inferno Absoluto abre na primeira sala', (await phone.stats()).room === 'I1');
+  await phone.shot('60-portao');
+  check('há um altar na entrada', await phone.reach(216));
+  await phone.tap('interact');
+  check('descansar salva o altar de lá', await phone.waitFor(async () => (await phone.saved()).camps.includes('I1')));
+  // Anda e pula para a direita, como quem joga, até a sala seguinte.
+  const { page } = phone;
+  await page.keyboard.down('ArrowRight');
+  const limit = Date.now() + 60000;
+  while (Date.now() < limit && (await phone.stats()).room === 'I1') {
+    await page.keyboard.press('Space', { delay: 260 });
+    await page.keyboard.press('Space', { delay: 260 });
+    await phone.wait(250);
+  }
+  await page.keyboard.up('ArrowRight');
+  check('o portão leva à muralha', (await phone.stats()).room === 'I2');
+  await phone.wait(900);
+  await page.getByRole('button', { name: 'Mapa' }).tap();
+  await phone.wait(300);
+  await phone.shot('61-mapa-do-inferno');
+}
+
+/** Cada ambiente do último mundo abre pelas suas portas. */
+async function infernoRooms() {
+  const visit = async ([roomId, doorId]) => {
+    const phone = await openSave({ ...IN_HELL, roomId, doorId, altarRoomId: 'I1' });
+    await phone.wait(1500);
+    const { room } = await phone.stats();
+    check(`${roomId} abre pela porta ${doorId}`, room === roomId, room);
+    await phone.shot(`62-${roomId}-${doorId}`);
+  };
+  const doors = [
+    ['I4', 'east'],
+    ['I5', 'west'],
+    ['I8', 'east'],
+    ['I10', 'west'],
+    ['I12', 'west'],
+  ];
+  // De duas em duas, para não demorar.
+  for (let i = 0; i < doors.length; i += 2) await Promise.all(doors.slice(i, i + 2).map(visit));
+}
+
+/** A lava da caverna fere como os espinhos e devolve ao último chão seguro. */
+async function lava() {
+  const phone = await openSave({ ...IN_HELL, roomId: 'I6', doorId: 'west', altarRoomId: 'I4' });
+  const health = () => phone.page.locator('.hud-health .hud-fill').evaluate((fill) => parseFloat(fill.style.height));
+  const before = await health();
+  await phone.page.keyboard.down('ArrowRight');
+  const hurt = await phone.waitFor(async () => (await health()) < before, 12000);
+  await phone.page.keyboard.up('ArrowRight');
+  check('cair na lava fere', hurt, `vida ${await health()}%`);
+  await phone.wait(900);
+  check('e devolve ao chão seguro', (await phone.stats()).x < 290, JSON.stringify(await phone.stats()));
+  await phone.shot('63-lago-de-fogo');
+}
+
 /** Grades: a saída só abre com a sala vencida, e a do chefe prende dos dois lados. */
 async function locks() {
   const pushes = async (save, key, warning) => {
@@ -1458,6 +1523,9 @@ const scenarios = {
   widowPortal,
   vomit,
   vomitRooms,
+  inferno,
+  infernoRooms,
+  lava,
   locks,
   arena,
   werewolf,

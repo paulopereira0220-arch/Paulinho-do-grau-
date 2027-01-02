@@ -8,6 +8,7 @@ import { isSolid, isValeTheme, isVomitTheme, TILE_SIZE, type RoomData, type Room
 import { planAmbience, type AmbienceKind, type AmbienceSpot } from './ambiencePlan';
 import { BEHIND, flicker, frameAt, SHINING, Swing, type Moment, type Ornament, type Point } from './ornament';
 import { valeOrnaments } from './valeOrnaments';
+import { infernoOrnaments } from './infernoOrnaments';
 import { vomitOrnaments } from './vomitOrnaments';
 import type { Wind } from './Wind';
 
@@ -22,6 +23,9 @@ const DRIPS: Partial<Record<RoomTheme, number>> = {
   terrace: 0xd01812,
   belfry: 0xa81410,
   fountain: 0xe02018,
+  gate: 0xc81410,
+  lava: 0xff8020,
+  throne: 0xe01838,
 };
 const ACID = 0x9cff3a;
 /** Ponta do braço do poste, em relação ao pé dele. */
@@ -140,6 +144,7 @@ export class Ambience {
       bubble: (spot) => this.bubble(spot),
       ...valeOrnaments(this.scene),
       ...vomitOrnaments(this.scene),
+      ...infernoOrnaments(this.scene),
     };
   }
 

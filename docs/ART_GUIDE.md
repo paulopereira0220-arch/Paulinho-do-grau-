@@ -125,3 +125,11 @@ Pintado por nós no estilo das referências do dono, que são de outros autores 
 - **Campanário (`belfry`):** tijolo verde-escuro, sinos de bronze que balançam, com um enforcado no lugar do badalo, engrenagens e vitrais quebrados com o céu vermelho atrás.
 - **Salão da fonte (`fountain`):** tijolo em brasa, raízes de carne, espinheiros e a fonte com três mortos que respiram e choram sangue.
 - Camadas de 1024 x 448, com o chão pintado na linha 392, como no Vale.
+
+## Inferno Absoluto
+
+Três ambientes, a partir das imagens do dono, pintados por nós no mesmo estilo (as referências parecem ser de jogos: não copiar).
+
+- **Portão (`gate`):** céu vermelho, cidade queimada, muralha de pedra com três caveiras que vomitam sangue, dentes de lança e pedras flutuando.
+- **Caverna (`lava`):** cascatas de lava que nunca param atrás da rocha, rostos com chifres esculpidos, teto negro. Os buracos são lava.
+- **Trono (`throne`):** parede de costelas roxas, janelas em fogo, espinhos de cristal, luz rosada do teto e o rei encapuzado, que abre os olhos.

@@ -16,8 +16,9 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** movimentos novos do Demônio de Chifres e da Viúva e a cutscene do portal do Belzebu (0.13.0), esperando aprovação.
-Depois: cenário do Inferno Absoluto, o último mundo. Esperando as imagens do dono; primeiro só o cenário, depois os monstros, um por um, e o chefe.
+**Etapa atual:** cenário do Inferno Absoluto, o último mundo (0.14.0), esperando aprovação. Salas ainda vazias, de propósito. Depois os monstros, um por um, pelos GIFs do dono, e o chefe.
+O dono pediu que este mundo tenha **mapa maior e mais inimigos** que os outros: são 12 salas compridas, com arenas; ao pôr os monstros, usar mais deles por sala e hordas maiores.
+Aprovado na 0.13.0: movimentos novos do Demônio de Chifres e da Viúva e a cutscene do portal do Belzebu.
 Mais à frente: polimento (opções, copiar o save) e o APK.
 
 ## Comandos
@@ -120,7 +121,7 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
 - `tests/level.test.ts` tenta subir na saliência de 6 tiles com a colisão do mapa real. Repita a ideia nas salas da fase.
 - Interface em HTML por cima do jogo (`src/ui/`), para textos nítidos e botões em pixels reais de tela.
 - Salas: cada `.json` em `src/world/rooms/` vira uma sala sozinho. `#` é sólido, `.` é vazio, `^` espinho, `~` água rasa. As portas são de mão dupla.
-- **Sala nova:** siga `docs/NEW_ROOM.md`. Banho Sangrento: `S1` a `S8` e `S10`. Vale do Enxofre: `V1` a `V9` (a V9 é o ninho da chefe). Vômito do Belzebu: `B1` a `B3` (adro), `B4` a `B6` (campanário), `B7` e `B8` (salão da fonte, lugar do chefe).
+- **Sala nova:** siga `docs/NEW_ROOM.md`. Banho Sangrento: `S1` a `S8` e `S10`. Vale do Enxofre: `V1` a `V9` (a V9 é o ninho da chefe). Vômito do Belzebu: `B1` a `B3` (adro), `B4` a `B6` (campanário), `B7` e `B8` (salão da fonte, lugar do chefe). Inferno Absoluto: `I1` a `I4` (portão), `I5` a `I9` (caverna de lava), `I10` e `I11` (corredores do trono), `I12` (trono, lugar do chefe).
 - **Mundos no save:** cada sala tem `world`; `camps` guarda o último altar de cada mundo, e `App.continueGame` volta para ele. O mapa só mostra o mundo atual.
 - **Monstros do Vale:** uma classe só, `src/enemies/fiend/Fiend.ts`, com golpes descritos em `data/enemies/{butcher,hound,bones,worm}.json` (`fiendSchema`). Golpe novo costuma ser só um item em `moves`.
   Só podem ser agarrados com a **barra amarela** cheia (`grabReady`): ela enche com os golpes, até a vida cair a 70% (`grab.below`), ou de uma vez ao quebrar a postura. Testes em `tests/fiends.test.ts`.
@@ -155,6 +156,8 @@ Opções no link: `?debug=1` abre o menu de debug; `?room=T2` abre direto em uma
   As pedras são um desenho grande cortado em tiles (`valeTiles.ts`), por isso a textura continua de um tile para o outro.
 - **Cenário do Vômito do Belzebu:** `src/world/vomit/`, com temas `terrace`, `belfry` e `fountain`. `VomitBackdrop` e `ValeBackdrop` herdam de `world/painted/PaintedBackdrop.ts` (camadas que se repetem e peças vivas de `livingSpots.json`).
   `FountainView` é a fonte da B8 (objeto `fountain` da sala); `scenery/vomitOrnaments.ts`, os enfeites. No adro a primeira linha da sala é céu: segura o jogador, mas não aparece. A lua abre o olho a cada 13 s.
+- **Cenário do Inferno Absoluto:** `src/world/inferno/`, com temas `gate`, `lava` e `throne`. `InfernoBackdrop` é como os outros dois; `fall`, em `LayerMove`, faz a camada escorrer para baixo (as cascatas de lava).
+  `LavaPools` desenha lava no lugar dos espinhos (`^`) da caverna: a regra é a mesma dos espinhos. `ThroneView` é o trono da I12 com o vulto sentado (objeto `throne`), só enfeite até o chefe existir. `scenery/infernoOrnaments.ts`, os enfeites, um tom mais escuros que os personagens (`DIM`).
 - `world/Exploration.ts` tem as regras fora da luta (altar, alavanca, passagens, espinhos, dicas, cinzas), testáveis sem Phaser.
   `world/RoomProps.ts` só desenha. `world/mapModel.ts` monta o mapa e `ui/MapScreen.ts` mostra.
 - `tests/world.test.ts` percorre todas as salas com a física real (`tests/reach.ts`): caminho possível, sem ficar preso, da esquerda para a direita.

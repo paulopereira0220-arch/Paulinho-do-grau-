@@ -27,6 +27,8 @@ export interface LayerMove {
   drift?: number;
   /** Quanto balança com o vento. */
   sway?: number;
+  /** Pontos por segundo que a pintura escorre para baixo, como a lava. Só para desenho que se repete na altura. */
+  fall?: number;
 }
 export interface Spot {
   layer: string;
@@ -108,6 +110,7 @@ export abstract class PaintedBackdrop {
       const move = this.moves[name]!;
       const alone = (move.drift ?? 0) * wind.seconds + (move.sway ?? 0) * wind.sway(200, 1.2);
       sprite.tilePositionX = snap(scrollX * move.side + alone);
+      if (move.fall) sprite.tilePositionY = -snap(wind.seconds * move.fall);
       sprite.y = top(move);
     }
     for (const { sprite, factor, drift } of this.fog)

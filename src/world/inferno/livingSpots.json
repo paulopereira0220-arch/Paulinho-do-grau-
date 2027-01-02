@@ -1,0 +1,47 @@
+{
+  "gate": [
+    {"layer": "far", "kind": "floatRock", "x": 236, "y": 262, "variant": 0, "length": 0},
+    {"layer": "far", "kind": "floatRock", "x": 452, "y": 238, "variant": 1, "length": 0},
+    {"layer": "far", "kind": "floatRock", "x": 626, "y": 272, "variant": 1, "length": 0},
+    {"layer": "far", "kind": "floatRock", "x": 812, "y": 246, "variant": 0, "length": 0},
+    {"layer": "mid", "kind": "bloodfall", "x": 512, "y": 236, "variant": 0, "length": 112},
+    {"layer": "mid", "kind": "bloodfall", "x": 108, "y": 258, "variant": 0, "length": 118},
+    {"layer": "mid", "kind": "bloodfall", "x": 913, "y": 258, "variant": 0, "length": 118},
+    {"layer": "mid", "kind": "gaze", "x": 512, "y": 181, "variant": 0, "length": 12},
+    {"layer": "mid", "kind": "gaze", "x": 102, "y": 206, "variant": 1, "length": 0},
+    {"layer": "mid", "kind": "gaze", "x": 920, "y": 207, "variant": 1, "length": 0},
+    {"layer": "mid", "kind": "bead", "x": 30, "y": 300, "variant": 0, "length": 70},
+    {"layer": "mid", "kind": "bead", "x": 342, "y": 142, "variant": 0, "length": 60},
+    {"layer": "mid", "kind": "bead", "x": 690, "y": 142, "variant": 0, "length": 70}
+  ],
+  "lava": [
+    {"layer": "mid", "kind": "heat", "x": 182, "y": 250, "variant": 0, "length": 0},
+    {"layer": "mid", "kind": "heat", "x": 410, "y": 250, "variant": 1, "length": 0},
+    {"layer": "mid", "kind": "heat", "x": 752, "y": 240, "variant": 0, "length": 0},
+    {"layer": "mid", "kind": "heat", "x": 968, "y": 280, "variant": 0, "length": 0},
+    {"layer": "mid", "kind": "gaze", "x": 604, "y": 189, "variant": 0, "length": 15},
+    {"layer": "mid", "kind": "gaze", "x": 290, "y": 244, "variant": 0, "length": 12},
+    {"layer": "mid", "kind": "gaze", "x": 864, "y": 221, "variant": 0, "length": 12},
+    {"layer": "mid", "kind": "bead", "x": 592, "y": 244, "variant": 0, "length": 90},
+    {"layer": "mid", "kind": "bead", "x": 614, "y": 244, "variant": 0, "length": 110},
+    {"layer": "mid", "kind": "bead", "x": 284, "y": 292, "variant": 0, "length": 70},
+    {"layer": "mid", "kind": "bead", "x": 870, "y": 262, "variant": 0, "length": 80},
+    {"layer": "near", "kind": "hook", "x": 250, "y": 110, "variant": 0, "length": 0},
+    {"layer": "near", "kind": "hook", "x": 700, "y": 96, "variant": 0, "length": 0}
+  ],
+  "throne": [
+    {"layer": "far", "kind": "window", "x": 48, "y": 250, "variant": 0, "length": 0},
+    {"layer": "far", "kind": "window", "x": 176, "y": 270, "variant": 0, "length": 0},
+    {"layer": "far", "kind": "window", "x": 260, "y": 250, "variant": 0, "length": 0},
+    {"layer": "far", "kind": "window", "x": 764, "y": 250, "variant": 0, "length": 0},
+    {"layer": "far", "kind": "window", "x": 848, "y": 270, "variant": 0, "length": 0},
+    {"layer": "far", "kind": "window", "x": 976, "y": 250, "variant": 0, "length": 0},
+    {"layer": "far", "kind": "beam", "x": 512, "y": 150, "variant": 0, "length": 0},
+    {"layer": "mid", "kind": "hook", "x": 470, "y": 96, "variant": 0, "length": 0},
+    {"layer": "mid", "kind": "hook", "x": 570, "y": 84, "variant": 0, "length": 0},
+    {"layer": "mid", "kind": "bead", "x": 262, "y": 180, "variant": 0, "length": 170},
+    {"layer": "mid", "kind": "bead", "x": 730, "y": 190, "variant": 0, "length": 160},
+    {"layer": "mid", "kind": "bead", "x": 152, "y": 200, "variant": 0, "length": 150},
+    {"layer": "mid", "kind": "bead", "x": 864, "y": 226, "variant": 0, "length": 130}
+  ]
+}

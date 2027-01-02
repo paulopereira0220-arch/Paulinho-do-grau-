@@ -54,8 +54,9 @@ import {
 } from './propArt';
 import { createValeProps, createValeTextures } from './vale/valeArt';
 import { createVomitProps, createVomitTextures } from './vomit/vomitArt';
+import { createInfernoProps, createInfernoTextures } from './inferno/infernoArt';
 import type { Cast } from './cast';
-import { isValeTheme, isVomitTheme, type EnemyKind, type RoomTheme } from './roomData';
+import { isInfernoTheme, isValeTheme, isVomitTheme, type EnemyKind, type RoomTheme } from './roomData';
 import { CRYPT_STONE, FROST_STONE, GRAVEYARD_STONE, paintTiles } from './tileArt';
 import {
   CROW_FRAME,
@@ -286,6 +287,7 @@ function createThemeTextures(textures: Textures, theme: RoomTheme): void {
     );
   if (isValeTheme(theme)) return createValeTextures(textures, theme);
   if (isVomitTheme(theme)) return createVomitTextures(textures, theme);
+  if (isInfernoTheme(theme)) return createInfernoTextures(textures, theme);
   switch (theme) {
     case 'graveyard':
       addPixels(textures, tilesTexture('graveyard'), () => paintTiles(GRAVEYARD_STONE));
@@ -366,6 +368,7 @@ export function prepareTextures(textures: Textures, { themes, kinds }: Cast): vo
     ['common', () => createCommonTextures(textures)],
     // Serve para mais de um ambiente, por isso é um grupo só dele.
     ...([...themes].some(isVomitTheme) ? [['vomitProps', () => createVomitProps(textures)] as const] : []),
+    ...([...themes].some(isInfernoTheme) ? [['infernoProps', () => createInfernoProps(textures)] as const] : []),
     ...[...themes].map((theme) => [theme, () => createThemeTextures(textures, theme)] as const),
     ...[...kinds].map((kind) => [kind, () => createEnemyTextures(textures, kind)] as const),
   ]);

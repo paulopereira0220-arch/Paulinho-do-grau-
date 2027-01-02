@@ -20,7 +20,12 @@ const STARTS: (string | null)[] = worldsConfig.map(({ start }) => start);
 const doorTile = ({ arrive }: DoorData) => `${arrive.x},${arrive.y}`;
 const room = (id: string): RoomData => rooms.get(id)!;
 /** Salas que foram feitas para o pulo duplo. */
-const LATE = ['S7', 'S8', 'S10', ...[...inWorld('sulfur'), ...inWorld('vomit')].map(({ id }) => id)];
+const LATE = [
+  'S7',
+  'S8',
+  'S10',
+  ...[...inWorld('sulfur'), ...inWorld('vomit'), ...inWorld('inferno')].map(({ id }) => id),
+];
 
 describe('mundos', () => {
   it('cada mundo tem as suas salas e começa na primeira', () => {
@@ -28,6 +33,7 @@ describe('mundos', () => {
     expect(ids('blood').sort()).toEqual(['S1', 'S10', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8']);
     expect(ids('sulfur').sort()).toEqual(['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9']);
     expect(ids('vomit').sort()).toEqual(['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8']);
+    expect(ids('inferno')).toHaveLength(12);
     expect(START_ROOM_ID).toBe('S1');
     for (const { id, start } of worldsConfig) if (start) expect(room(start).world).toBe(id);
   });
@@ -57,7 +63,7 @@ describe('mundos', () => {
     }
   });
 
-  it.each(['blood', 'sulfur', 'vomit'])(
+  it.each(['blood', 'sulfur', 'vomit', 'inferno'])(
     '%s: cada sala ocupa um lugar só seu no mapa, encostada nas vizinhas',
     (world) => {
       const phase = inWorld(world);

@@ -2,6 +2,7 @@ import { random } from '../../art/noise';
 import { sceneryConfig } from '../../data';
 import { isSolid, TILE_SIZE, type RoomData } from '../roomData';
 import valeAtlas from '../vale/propsAtlas.json';
+import infernoAtlas from '../inferno/propsAtlas.json';
 import vomitAtlas from '../vomit/propsAtlas.json';
 import atlas from './livingAtlas.json';
 
@@ -38,6 +39,14 @@ const size = ({ w, h }: { w: number; h: number }) => ({ width: w, height: h });
 
 /** As maiores primeiro: as pequenas cabem no que sobra. */
 const SHAPES: Partial<Record<AmbienceKind, Shape>> = {
+  ribs: { hold: 'floor', ...size(infernoAtlas.ribs) },
+  flayed: { hold: 'floor', ...size(infernoAtlas.flayed) },
+  spikeCage: { hold: 'ceiling', ...size(infernoAtlas.hcage) },
+  meatHook: { hold: 'ceiling', ...size(infernoAtlas.meathook) },
+  brazier: { hold: 'floor', ...size(infernoAtlas.brazier) },
+  crystal: { hold: 'floor', ...size(infernoAtlas.crystal) },
+  geyser: { hold: 'floor', ...size(infernoAtlas.geyser) },
+  soul: { hold: 'floor', ...size(infernoAtlas.soul) },
   chandelier: { hold: 'ceiling', ...size(atlas.chandelier) },
   cage: { hold: 'ceiling', ...size(atlas.cage) },
   hanged: { hold: 'ceiling', ...size(atlas.hanged) },
@@ -90,7 +99,7 @@ export function planAmbience(room: RoomData): AmbienceSpot[] {
   const taken: Box[] = [
     ...room.doors.map(({ area }) => around(area.x, area.y, area.w, area.h, 1)),
     ...room.props.map(({ kind, x, y }) =>
-      kind === 'fountain' ? around(x - 9, y - 14, 19, 15, 1) : around(x - 1, y - 3, 3, 4, 1),
+      kind === 'fountain' || kind === 'throne' ? around(x - 9, y - 14, 19, 15, 1) : around(x - 1, y - 3, 3, 4, 1),
     ),
   ];
 
