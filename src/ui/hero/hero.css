@@ -1671,6 +1671,9 @@
   }
 }
 @media (max-width: 760px) {
+  .shop-stock {
+    font-size: 14px;
+  }
   .bag .text-button {
     display: none;
   }

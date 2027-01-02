@@ -145,7 +145,7 @@ export class ShopPage {
     else if (full) this.act.textContent = 'Bolsa cheia';
     else if (missing > 0) this.act.textContent = `Faltam ${missing.toLocaleString('pt-BR')} moedas`;
     else this.act.replaceChildren('Comprar', coinPicture(), selected.price.toLocaleString('pt-BR'));
-    if (stock) this.bars.replaceChildren(el('p', 'shop-stock', `Na bolsa: ${stock.count} de ${stock.limit}`));
+    if (stock) this.bars.replaceChildren(el('p', 'shop-stock', `Tenho ${stock.count} de ${stock.limit}`));
   }
 
   private present(item: ShopItem): void {

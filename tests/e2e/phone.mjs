@@ -117,7 +117,8 @@ async function startFrom(phone, button, world = 'Banho Sangrento') {
   await phone.wait(300);
   await touch('Escolher herói');
   await phone.page.locator('.worlds').waitFor();
-  await phone.wait(300);
+  // Espera os emblemas terminarem de cair: no caminho, um passa por cima do outro.
+  await phone.wait(1200);
   await touch(world);
   await phone.page.locator('.worlds').waitFor({ state: 'hidden' });
 }
