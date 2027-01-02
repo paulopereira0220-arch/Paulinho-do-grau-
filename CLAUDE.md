@@ -16,8 +16,8 @@ O documento completo do jogo é `docs/GDD.md`. Ele manda sobre qualquer dúvida 
 - Não acrescente bibliotecas sem aprovação. No jogo só entra o Phaser; Vite, Vitest e TypeScript são ferramentas.
 - A cada publicação com mudanças, aumente a versão em `package.json` (ela aparece na tela de título).
 
-**Etapa atual:** loja maior (poção, arcos e artefatos) e anéis de conquista, versão 0.11.0. Os três mundos, com chefes e cutscenes, estão prontos.
-Aguardando aprovação: **arcos, artefatos, poção e anéis**. Depois deles vem o cenário do Inferno Absoluto.
+**Etapa atual:** refazer o visual da tela de início e da loja, a pedido do dono (ele acha as duas feias). Ele vai mandar as referências: fazer parecido e melhor.
+Aprovado na versão 0.11.0: arcos, artefatos, poção e anéis. Depois do visual vem o cenário do Inferno Absoluto.
 Mais à frente: Inferno Absoluto, polimento (opções, copiar o save) e o APK.
 
 ## Comandos
