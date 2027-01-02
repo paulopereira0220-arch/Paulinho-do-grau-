@@ -398,6 +398,16 @@ async function fall() {
   );
 }
 
+/** Repete a pergunta até a resposta ser sim, ou o tempo acabar. */
+async function waitFor(test, ms = 6000) {
+  const limit = Date.now() + ms;
+  while (Date.now() < limit) {
+    if (await test()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+  return false;
+}
+
 // ---------- Arenas: um inimigo de cada tipo ----------
 async function arenas() {
   const enter = async (room) => {
@@ -423,7 +433,7 @@ async function arenas() {
       for (const label of labels) await debug(label);
       await phone.page.locator('.debug-button').first().tap();
     };
-    return { ...phone, tap, health, walk, cheat };
+    return { ...phone, tap, health, walk, cheat, waitFor };
   };
 
   const imps = async () => {
@@ -524,14 +534,6 @@ async function openSave({ version = 2, world = 'Banho Sangrento', ...changes }) 
       await phone.wait(25);
     }
     await phone.up(1);
-  };
-  const waitFor = async (test, ms = 6000) => {
-    const limit = Date.now() + ms;
-    while (Date.now() < limit) {
-      if (await test()) return true;
-      await phone.wait(60);
-    }
-    return false;
   };
   const canUse = () => phone.page.locator('.touch-interact').isVisible();
   /** Chega perto de algo que se usa. Se a máquina estiver lenta e ele passar do ponto, volta. */
